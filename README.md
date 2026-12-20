@@ -52,7 +52,8 @@ The hosted project is `ps99-values` (Mumbai). The static site uses the public br
 
 - Copy `.env.example` to `.env.local` and replace the publishable-key placeholder with the project's publishable key from the Supabase dashboard.
 - For Cloudflare Pages, configure these two `NEXT_PUBLIC_SUPABASE_...` environment variables for Preview builds only while developing. Next.js embeds public variables at build time.
-- The connection check at `/dev/supabase/` is unlinked, marked noindex, and read-only. It queries one title from `todos`, which is not created until the database change is separately approved.
+- Phase 0 verified the deployed development site could read a Supabase record. The temporary test table and page have been removed; both create and cleanup migrations remain in history.
+- The proposed next steps are documented in [Phase 1 database architecture](docs/phase-1-database-plan.md). No catalogue tables or data imports are approved yet.
 - `supabase/config.toml` was generated for local CLI use. Do not push its defaults to the hosted project. Store approved database migrations under `supabase/migrations/`.
 - Never commit service-role keys, database passwords, or private API keys. Future tables must use Row Level Security and explicit grants.
 
@@ -101,7 +102,7 @@ You need a free Cloudflare account and this project in a GitHub repository (the 
 
    | Setting | Value |
    | --- | --- |
-   | Production branch | `main` |
+   | Production branch | `part-12-integration` (existing project; do not change) |
    | Framework preset | **Next.js (Static HTML Export)**, or **None** if you do not see it |
    | Build command | `npm run build` |
    | Build output directory | `out` |
