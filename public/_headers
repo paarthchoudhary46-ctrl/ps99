@@ -1,0 +1,39 @@
+# Cloudflare Pages headers (copied to the site root by `npm run build`).
+# Docs: https://developers.cloudflare.com/pages/configuration/headers/
+#
+# Note: when several rules match a URL, Cloudflare MERGES them. Cache-Control is therefore
+# set only on the specific paths below (never on /*) so values never conflict.
+# HTML pages keep Cloudflare's default (always revalidated), so a new deploy shows up at once.
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Cross-Origin-Opener-Policy: same-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+
+# Hashed build files never change, so they can be cached for a year.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Files without a hash in the name: cache for a day.
+/icon.svg
+  Cache-Control: public, max-age=86400
+/manifest.webmanifest
+  Content-Type: application/manifest+json
+  Cache-Control: public, max-age=86400
+/robots.txt
+  Cache-Control: public, max-age=3600
+/sitemap.xml
+  Cache-Control: public, max-age=3600
+
+# The social preview image is a PNG saved without a file extension, so say what it is.
+/opengraph-image
+  Content-Type: image/png
+  Cache-Control: public, max-age=86400
+
+# Uploaded item pictures (public/images/...), if you add any.
+/images/*
+  Cache-Control: public, max-age=604800

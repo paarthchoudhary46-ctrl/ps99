@@ -1,0 +1,41 @@
+import { ArrowLeftRight, Calculator, Dices, Scale, Users, type LucideIcon } from 'lucide-react';
+
+export interface ToolInfo {
+  href: string;
+  name: string;
+  description: string;
+  icon: LucideIcon;
+}
+
+export const TOOLS: ToolInfo[] = [
+  {
+    href: '/tools/converter/',
+    name: 'Value Converter',
+    description: 'See how many of one item equal another, with the leftover gems spelled out.',
+    icon: ArrowLeftRight,
+  },
+  {
+    href: '/tools/compare/',
+    name: 'Compare Items',
+    description: 'Line up two to four items side by side and see which one wins on value, trend and demand.',
+    icon: Scale,
+  },
+  {
+    href: '/tools/gem-calculator/',
+    name: 'Gem Shorthand Calculator',
+    description: 'Add and subtract amounts like 1.5b + 300m - 20m and get the full number back.',
+    icon: Calculator,
+  },
+  {
+    href: '/tools/split/',
+    name: 'Trade Split Helper',
+    description: 'Split a total between two to ten players, evenly or by percentage, with the remainder shown.',
+    icon: Users,
+  },
+  {
+    href: '/tools/odds/',
+    name: 'Odds Calculator',
+    description: 'Turn "1 in N" odds into the chance of a success and the attempts you need.',
+    icon: Dices,
+  },
+];
