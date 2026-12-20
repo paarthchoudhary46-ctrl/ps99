@@ -2,7 +2,7 @@
 
 A fast, original values website for Pet Simulator 99. It is an **unofficial fan site**: not affiliated with, endorsed by, or connected to Roblox or BIG Games.
 
-There is no login, no database, no admin panel and no server code. The whole site is built into plain static files and hosted for free on Cloudflare Pages. All content lives in files in the `data/` folder.
+The site is currently a static export hosted for free on Cloudflare Pages. The development branch has a Supabase browser client foundation; authentication, the live catalogue, inventories and trading are not implemented yet. Current catalogue content still lives in the `data/` folder.
 
 > **Sample data:** everything that ships with the site is placeholder content marked `isSample: true`. While any sample entry exists, a "Sample data" banner shows on every page. Replace it with real data before you launch (see [Remove the sample data](#remove-the-sample-data)).
 
@@ -45,6 +45,18 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
 
 The build downloads the Inter and Sora fonts from Google Fonts once and then hosts them itself, so the **build machine needs internet access** (Cloudflare's does). Visitors never contact Google.
+
+## Supabase development setup
+
+The hosted project is `ps99-values` (Mumbai). The static site uses the public browser SDK; no private key belongs in the frontend or repository.
+
+- Copy `.env.example` to `.env.local` and replace the publishable-key placeholder with the project's publishable key from the Supabase dashboard.
+- For Cloudflare Pages, configure these two `NEXT_PUBLIC_SUPABASE_...` environment variables for Preview builds only while developing. Next.js embeds public variables at build time.
+- The connection check at `/dev/supabase/` is unlinked, marked noindex, and read-only. It queries one title from `todos`, which is not created until the database change is separately approved.
+- `supabase/config.toml` was generated for local CLI use. Do not push its defaults to the hosted project. Store approved database migrations under `supabase/migrations/`.
+- Never commit service-role keys, database passwords, or private API keys. Future tables must use Row Level Security and explicit grants.
+
+The production branch remains separate from development. Do not merge or deploy development to production until the owner approves.
 
 ## Edit the content
 
