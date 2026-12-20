@@ -1,6 +1,8 @@
 # Phase 1 — PS99 database foundation (proposal)
 
-Status: planned; no production changes, no catalogue migration or importer has been applied. Phase 0 connection was proven on the development preview, then the temporary test table and route were removed. The two test migrations remain part of the database history.
+Status: **Phase 1 complete** (2026-12-20). The hosted development Supabase project has all 11 business tables with RLS enabled and no imported provider rows. All applied SQL is versioned under supabase/migrations. Public reads, bounded RPCs, generated database types and browser adapters for catalogue, market data, attribution, history, community values, images and releases are implemented on development. SDK regression tests use synthetic data in memory only; public live reads have been verified against the empty database. The existing UI remains unchanged and the production deployment is untouched.
+
+Phase 2 is the collector/importer and snapshot pipeline. Source rights must be reviewed and capability approval recorded before storing or redistributing provider data; public endpoints alone do not grant those rights. The rest of this document is the original architectural proposal; deployed migrations and generated types take precedence over any differences in that proposal. Phase 0 connection was proven on the development preview and the temporary test table and route were removed.
 
 ## Goal and architecture
 
@@ -8,7 +10,7 @@ Keep Next.js 14 static export, Node 20, Cloudflare Pages, GitHub and the Mumbai 
 
 GitHub branches: development for changes/previews; part-12-integration for production; main remains the existing default/archive branch. Do not merge, change default branch, or deploy to production without approval.
 
-## Proposed tables (not yet created)
+## Original proposed tables (implemented with refinements; see migrations)
 
 Use identity bigint internal primary keys, foreign keys, unique stable source identifiers, UTC timestamptz, exact nonnegative numeric(20,0) values for whole gems and supply (validate provider precision; do not round silently). Expose numeric values as decimal strings in portable JSON when needed to avoid JS precision loss. Do not use floating point for gems. Distinguish missing from an explicitly reported zero. Never infer variant values.
 
@@ -65,7 +67,7 @@ Documentation was checked on 2026-12-20; endpoint response/field validation and 
 6. 1F: database-generated TypeScript types and static adapter contract/validation; keep existing pages working.
 7. Phase 2: approved bounded actual catalogue import, RAP/Exists collectors, snapshot exporter; source permission gates, validation and manual runs first.
 
-For each batch, Claude drafts only code in development. ChatGPT reviews SQL, security, build, and permissions and asks separately before applying a hosted migration. Keep all applied SQL under supabase/migrations with exact version recorded by hosted migration history. No direct DB push, config push, edge deploy, paid service, production change or credentials in prompts.
+For each batch, Claude drafts code only. ChatGPT reviews it, tests it and commits verified changes to development; the project owner's later standing approval covers routine development work, with source rights and production/paid-service gates remaining in place. Keep all applied SQL under supabase/migrations with exact version recorded by hosted migration history. No direct DB push, config push, edge deploy, paid service, production change or credentials in prompts.
 
 ## First small Claude prompt (1A)
 
