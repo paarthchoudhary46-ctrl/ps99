@@ -1,10 +1,10 @@
 'use client';
 import {Diamond} from '@/components/ui/GameArt';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { ArrowLeftRight, Plus, RefreshCw, Trash2, Search } from 'lucide-react';
+import { ArrowLeftRight, Plus, RefreshCw, Trash2, X, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { ItemArt, FetchTime, VariantPicker, DataNotice, inputClass } from '@/components/catalogue/Shared';
+import { ItemArt, compactValue, VariantPicker, DataNotice, inputClass } from '@/components/catalogue/Shared';
 import { loadCatalogue, loadCatalogueByVariantIds, COMMUNITY_SOURCE, dataErrorMessage, variantLabel, variantValue, type CataloguePage, type ItemView, type VariantView } from '@/lib/supabase/catalogue-view';
 import { MAX_QUANTITY, MAX_TRADE_LINES, formatGems, isWholeGemAmount, totalTrade, tradeDifference } from '@/lib/supabase/trade-math';
 
@@ -25,26 +25,36 @@ export function LiveTradeCalculator() {
   const [searching,setSearching]=useState(false);
   const [refreshing,setRefreshing]=useState(false);
   const [trade,setTrade]=useState<Trade>(EMPTY);
-  const [gems,setGems]=useState<Tabs>({give:'0',receive:'0'});
+  const [gems,setGems]=useState<Tabs>({give:'',receive:''});
   const [metric,setMetric]=useState<'rap'|'community'>('rap');
   const [selected,setSelected]=useState<Record<number,number>>({});
   const [notice,setNotice]=useState('');
   const [cursor,setCursor]=useState<number|null>(null);
-  const [activeSearch,setActiveSearch]=useState('');
+  const dialog=useRef<HTMLDialogElement>(null);
+  const [side,setSide]=useState<Side>('give');
+  const [category,setCategory]=useState('');
+  const [history,setHistory]=useState<number[]>([]);
+  const [linked,setLinked]=useState(false);
+  function openPicker(target:Side){
+    setSide(target);setHistory([]);setSearchAfter(0);setPage(null);setCursor(null);
+    setNotice('');setSearchRequest(x=>x+1);dialog.current?.showModal();
+  }
+  function resetPage(){setHistory([]);setCursor(null);setPage(null);setSearchAfter(0);}
+
   const [searchRequest,setSearchRequest]=useState(0);
   const [searchAfter,setSearchAfter]=useState(0);
 
   useEffect(()=>{
     if (!startSlug) return;
     let alive=true;
-    setSearching(true);
+    setLinked(true);
     loadCatalogue({slug:startSlug,limit:1}).then(p=>{
       if(!alive)return;
-      setPage(p);setCursor(null);
+
       const i=p.items[0]; const variant=startVariant?i?.variants.find(v=>String(v.variant.id)===startVariant):i?.variants[0];
       if(i&&variant) {setTrade(current=>current.give.some(x=>x.variantId===variant.variant.id)?current:{...current,give:[...current.give,{item:i,variantId:variant.variant.id,qty:1}].slice(0,MAX_TRADE_LINES)});setNotice('Item added from the published catalogue.');}
       else setNotice('The linked item or variant is not published.');
-    }).catch(e=>{if(alive)setSearchError(dataErrorMessage(e));}).finally(()=>{if(alive)setSearching(false);});
+    }).catch(e=>{if(alive)setNotice(dataErrorMessage(e));}).finally(()=>{if(alive)setLinked(false);});
     return ()=>{alive=false;};
   },[startSlug,startVariant]);
 
@@ -52,19 +62,19 @@ export function LiveTradeCalculator() {
     if(!searchRequest)return;
     let alive=true;
     setSearching(true);setSearchError(null);setPage(null);
-    loadCatalogue({...(activeSearch?{search:activeSearch}:{}),after:searchAfter,limit:12}).then(p=>{
+    const timer=setTimeout(()=>loadCatalogue({search:term.trim()||undefined,category:category||undefined,after:searchAfter,limit:12}).then(p=>{
       if(!alive)return;
       setPage(p);setCursor(p.nextCursor);setSelected({});
-    }).catch(e=>{if(alive)setSearchError(dataErrorMessage(e));}).finally(()=>{if(alive)setSearching(false);});
-    return ()=>{alive=false;};
-  },[activeSearch,searchRequest,searchAfter]);
+    }).catch(e=>{if(alive)setSearchError(dataErrorMessage(e));}).finally(()=>{if(alive)setSearching(false);}),220);
+    return ()=>{alive=false;clearTimeout(timer);};
+  },[term,category,searchRequest,searchAfter]);
 
-  function searchItems(e:FormEvent) {e.preventDefault();setActiveSearch(term.trim());setSearchAfter(0);setSearchRequest(x=>x+1);}
   const sourceKey=metric==='community'?COMMUNITY_SOURCE:'ps99rap';
 
   function add(item:ItemView, variantId:number, side:Side) {
     const v=item.variants.find(v=>v.variant.id===variantId);
     if(!v)return;
+    dialog.current?.close();
     setTrade(current=>{
       const lines=current[side], existing=lines.find(l=>l.variantId===variantId);
       return {...current,[side]:existing?lines.map(l=>l.variantId===variantId?{...l,qty:Math.min(MAX_QUANTITY,l.qty+1)}:l):[...lines,{item,variantId,qty:1}].slice(0,MAX_TRADE_LINES)};
@@ -80,49 +90,120 @@ export function LiveTradeCalculator() {
     setRefreshing(true);setNotice('');
     const ids=Array.from(new Set([...trade.give,...trade.receive].map(l=>l.variantId)));
     let refreshed:CataloguePage|null=null;
-    try {refreshed=await loadCatalogueByVariantIds(ids,true);}catch{/* unavailable on failure */}
+    try {refreshed=await loadCatalogueByVariantIds(ids,true);}catch{setRefreshing(false);setNotice('Refresh failed. Showing previous prices.');return;}
     const items=new Map((refreshed?.items??[]).map(i=>[i.item.id,i]));
     const update=(lines:Line[])=>lines.map(l=>({...l,item:items.get(l.item.item.id)??{...l.item,variants:l.item.variants.map(v=>({...v,market:[],community:[]}))}}));
     setTrade(t=>({give:update(t.give),receive:update(t.receive)}));
     setPage(null);setCursor(null);
-    setNotice(refreshed?'Published observations refreshed. Unpublished items have no usable value.':'Prices could not be refreshed; unavailable observations are excluded from totals.');
+    setNotice('Prices refreshed.');
     setRefreshing(false);
   }
-  const totals=(side:Side)=>totalTrade(trade[side].map(l=>({unit:variantValue(selectedVariant(l),sourceKey,metric),quantity:l.qty})),gems[side]);
+  const totals=(side:Side)=>totalTrade(trade[side].map(l=>({unit:variantValue(selectedVariant(l),sourceKey,metric),quantity:l.qty})),gems[side]||'0');
   const give=totals('give'),receive=totals('receive'),diff=tradeDifference(give,receive);
 
-  function renderSide(side:Side) {
-    const total=side==='give'?give:receive;
-    return <section className="rounded-2xl border border-border bg-surface p-5">
-      <h2 className="text-lg font-bold">{side==='give'?'You give':'You receive'}</h2>
-      <p className="mt-2 break-all font-display text-3xl font-bold tabular-nums">{total.value!=null && <Diamond/>}{formatGems(total.value)}</p>
-      {total.missing>0?<p className="mt-1 text-sm text-warning">{total.missing} item line(s) lack a published value. Known subtotal: {formatGems(total.known)}</p>:<p className="text-xs text-muted">Gems · {metric==='rap'?'RAP':'Community value'}</p>}
-      <label className="mt-5 block text-xs text-muted">Additional gems<input className={inputClass+' mt-1'} inputMode="numeric" value={gems[side]} onChange={e=>{const value=e.target.value||'0';if(isWholeGemAmount(value))setGems(s=>({...s,[side]:value}));}} maxLength={20} disabled={refreshing}/></label>
-      {!trade[side].length?<div className="mt-5 rounded-xl border border-dashed border-border p-5 text-sm text-muted">Search published items to add them here.</div>:<ul className="mt-5 divide-y divide-border">{trade[side].map(l=>{
-        const v=selectedVariant(l), unit=variantValue(v,sourceKey,metric);
-        const obs=metric==='community'?v?.community.find(r=>r.source_key===sourceKey)?.effective_at:v?.market.find(r=>r.source_key===sourceKey)?.rap?.fetched_at;
-        return <li key={l.variantId} className="flex flex-wrap items-center gap-3 py-3"><ItemArt compact image={v?.image} itemName={l.item.item.display_name} category={l.item.item.game_category} variant={v?.variant.variant_key}/><div className="min-w-[120px] flex-1"><p className="font-medium">{l.item.item.display_name}</p><p className="text-xs text-muted">{v?variantLabel(v.variant):'Variant unavailable'} · {unit===null?'Unavailable':formatGems(BigInt(unit))+' each'}</p>{obs&&<FetchTime label={metric==='community'?'Effective':'Fetched'} time={obs}/>}</div>
-        <label className="text-xs text-muted">Qty<input className={inputClass+' mt-1 w-24'} type="number" min={1} max={MAX_QUANTITY} value={l.qty} onChange={e=>qty(side,l.variantId,Number(e.target.value))} disabled={refreshing}/></label><Button size="sm" variant="ghost" aria-label={'Remove '+l.item.item.display_name} disabled={refreshing} onClick={()=>setTrade(t=>({...t,[side]:t[side].filter(x=>x.variantId!==l.variantId)}))}><Trash2 size={17}/></Button></li>;
-      })}</ul>}
+  const active=trade.give.length+trade.receive.length>0;
+  const busy=refreshing||linked;
+  const amount=give.known+receive.known;
+  const balance=amount?Number(give.known*10000n/amount)/100:50;
+  const hasCommunity=[...trade.give,...trade.receive].some(l=>selectedVariant(l)?.community.some(c=>c.source_key===COMMUNITY_SOURCE));
+  function offer(key:Side){
+    const mine=key==='give', total=mine?give:receive, lines=trade[key];
+    const title=mine?'You give':'You receive';
+    return <section className="offer" aria-label={title}>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-xl font-bold">{title}</h2>
+        <span className="text-sm text-muted">{lines.reduce((n,l)=>n+l.qty,0).toLocaleString()} items</span>
+      </div>
+      <p className="mt-1 break-all text-2xl font-bold tabular-nums" style={{color:'var(--team)'}}><Diamond/>{formatGems(total.value)}</p>
+      {total.missing>0&&<p className="text-sm text-muted">Missing prices for {total.missing} selections · Known subtotal {formatGems(total.known)}</p>}
+      <div className="my-4 grid gap-2">
+        {lines.map(l=>{
+          const v=selectedVariant(l), unit=variantValue(v,sourceKey,metric), name=l.item.item.display_name;
+          return <div key={l.variantId} className="flex flex-wrap items-center gap-2 rounded-xl bg-surface-2 p-2">
+            <ItemArt compact image={v?.image} itemName={name} category={l.item.item.game_category} variant={v?.variant.variant_key}/>
+            <div className="min-w-0 flex-[1_1_130px] break-words text-sm font-semibold">{name}
+              <p className="text-xs font-normal text-muted">{v?variantLabel(v.variant):'Unavailable'} · {unit===null?'No price':formatGems(BigInt(unit))+' each'}</p>
+            </div>
+            <div className="flex items-center gap-1">
+              <button aria-label={'Decrease '+name} disabled={l.qty===1} onClick={()=>qty(key,l.variantId,l.qty-1)}>−</button>
+              <input aria-label={'Quantity of '+name} className="w-16 rounded-lg bg-surface py-2 text-center text-sm" inputMode="numeric" value={l.qty} onFocus={e=>e.target.select()} onChange={e=>qty(key,l.variantId,Number(e.target.value))}/>
+              <button aria-label={'Increase '+name} disabled={l.qty===MAX_QUANTITY} onClick={()=>qty(key,l.variantId,l.qty+1)}>+</button>
+              <button aria-label={'Remove '+name} onClick={()=>{setNotice('');setTrade(t=>({...t,[key]:t[key].filter(x=>x.variantId!==l.variantId)}));}}><Trash2 size={16}/></button>
+            </div>
+          </div>;
+        })}
+        <button className={'pick-item '+(!lines.length?'min-h-32':'')} disabled={busy} onClick={()=>openPicker(key)}><Plus size={23}/> Add item</button>
+      </div>
+      <label className="flex items-center gap-3 rounded-xl border border-border bg-background px-3 py-2 font-semibold">
+        <span className="whitespace-nowrap"><Diamond/>Gems</span>
+        <input aria-label={title+' gems'} inputMode="numeric" placeholder="0" className="min-w-0 grow bg-transparent py-1 text-right tabular-nums" value={gems[key]} onChange={e=>{
+          const value=e.target.value.replace(/[, ]/g,'').replace(/^0+(?=\d)/,'');
+          if(!value||isWholeGemAmount(value)){setGems(g=>({...g,[key]:value}));setNotice('');}
+          else setNotice('Enter up to 20 whole digits for gems.');
+        }}/>
+      </label>
     </section>;
   }
-  const active=trade.give.length+trade.receive.length>0;
-  return <div className="space-y-5">
-    <div className="flex items-center justify-between gap-3"><label className="text-sm font-medium text-muted">Compare using<select className={inputClass+' mt-1'} value={metric} onChange={e=>setMetric(e.target.value as 'rap'|'community')}><option value="rap">RAP</option><option value="community" disabled={!trade.give.concat(trade.receive).some(l=>selectedVariant(l)?.community.some(v=>v.source_key===COMMUNITY_SOURCE))}>Community value (when available)</option></select></label><span className="text-xs text-muted">Unavailable prices are excluded from totals.</span></div>
-    <div className="grid gap-4 lg:grid-cols-2">{renderSide('give')}{renderSide('receive')}</div>
-    <div className="flex flex-wrap gap-2"><Button variant="secondary" disabled={refreshing} onClick={()=>{setTrade(t=>({give:t.receive,receive:t.give}));setGems(g=>({give:g.receive,receive:g.give}));}}><ArrowLeftRight size={15}/>Swap</Button><Button variant="secondary" disabled={!active||refreshing||searching} loading={refreshing} onClick={refreshPrices}><RefreshCw size={15}/>Refresh prices</Button><Button variant="ghost" disabled={refreshing} onClick={()=>{setTrade(EMPTY);setGems({give:'0',receive:'0'});setNotice('Trade cleared.');}}><Trash2 size={15}/>Clear</Button></div>
-    <div className="rounded-2xl border border-border bg-surface p-5"><p className="text-sm text-muted">Difference (receive − give)</p><p className={`mt-1 break-all text-2xl font-bold tabular-nums ${diff!==null&&diff>0n?'text-success':diff!==null&&diff<0n?'text-danger':''}`}>{diff===null?'Unavailable':formatGems(diff)}</p><p className="mt-1 text-xs text-muted">{diff===null?'All selected items need a recorded price before comparing offers.':'Arithmetic comparison only. RAP and community value do not guarantee that a trade is fair.'}</p></div>
-    <section className="rounded-2xl border border-border bg-surface p-5">
-      <h2 className="mb-4 text-lg font-bold">Find published items</h2>
-      <form onSubmit={searchItems} className="flex items-center gap-2"><label className="min-w-0 flex-1"><span className="sr-only">Search pet or item name</span><input className={inputClass} placeholder="Search pet or item name…" value={term} maxLength={80} onChange={e=>setTerm(e.target.value)} disabled={refreshing}/></label><Button type="submit" loading={searching} disabled={refreshing}><Search size={16}/>Search</Button></form>
-      {searchError&&<div className="mt-4"><DataNotice title="Search unavailable" text={searchError} error/></div>}
-      {page&&page.items.length===0&&<p className="mt-4 text-sm text-muted">No matching items. Try another search.</p>}
-      {page&&page.items.length>0&&<ul className="mt-4 divide-y divide-border">{page.items.map(item=>{
-        const view=item.variants.find(v=>v.variant.id===selected[item.item.id])??item.variants[0];
-        return <li key={item.item.id} className="flex flex-wrap items-center gap-3 py-3"><ItemArt compact image={view?.image} itemName={item.item.display_name} category={item.item.game_category} variant={view?.variant.variant_key}/><div className="min-w-[130px] flex-1"><p className="font-medium">{item.item.display_name}</p><VariantPicker item={item} selected={view} onChange={id=>setSelected(p=>({...p,[item.item.id]:id}))}/></div><Button size="sm" variant="secondary" disabled={!view||refreshing||trade.give.length>=MAX_TRADE_LINES} onClick={()=>view&&add(item,view.variant.id,'give')}><Plus size={15}/>Give</Button><Button size="sm" variant="secondary" disabled={!view||refreshing||trade.receive.length>=MAX_TRADE_LINES} onClick={()=>view&&add(item,view.variant.id,'receive')}><Plus size={15}/>Receive</Button></li>;
-      })}</ul>}
-      {cursor!==null&&<Button className="mt-3" variant="secondary" disabled={searching||refreshing} onClick={()=>{setSearchAfter(cursor);setSearchRequest(x=>x+1);}}>Next items</Button>}
-      <p aria-live="polite" className="mt-3 text-sm text-muted">{notice}</p>
+  return <div className="trade-board">
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <h1 className="text-3xl font-black tracking-tight">Trade calculator</h1>
+      <div className="flex flex-wrap items-center gap-2">
+        {hasCommunity||metric==='community'?<select aria-label="Price basis" className="rounded-xl bg-surface p-2" value={metric} onChange={e=>setMetric(e.target.value as typeof metric)}><option value="rap">RAP</option><option value="community">Community value</option></select>:<strong className="mr-2 text-sm text-muted">Using RAP</strong>}
+        <Button size="sm" variant="secondary" disabled={!active||busy} onClick={refreshPrices}><RefreshCw size={15}/>{refreshing?'Updating':'Refresh'}</Button>
+        <Button size="sm" variant="secondary" disabled={busy} onClick={()=>{setTrade(EMPTY);setGems({give:'',receive:''});setNotice('');setMetric('rap');setTerm('');setCategory('');}}><RotateCcw size={15}/>Reset</Button>
+      </div>
+    </div>
+    <div className="relative grid items-stretch gap-5 md:grid-cols-2 md:gap-10">
+      {offer('give')}{offer('receive')}
+      <button className="swap-trade" aria-label="Swap offers" disabled={busy} onClick={()=>{setTrade(t=>({give:t.receive,receive:t.give}));setGems(g=>({give:g.receive,receive:g.give}));setNotice('');}}><ArrowLeftRight size={20}/></button>
+    </div>
+    <section aria-live="polite" className="mt-5 rounded-2xl border border-border bg-surface p-5 text-center">
+      <h2 className="break-words text-xl font-bold">{diff===null?'Comparison unavailable':!amount?'Add items or gems to compare':diff===0n?'Even trade':<>{diff>0n?'You gain ':'You give '}<Diamond/>{formatGems(diff>0n?diff:-diff)}{diff<0n?' extra':''}</>}</h2>
+      {diff===null?<p className="text-sm text-muted">Some items have no price. Remove them to compare the rest.</p>:<>
+        <div className="my-3 flex h-3 overflow-hidden rounded-full bg-violet-400"><div className="bg-sky-400 transition-all" style={{width:balance+'%'}}/></div>
+        <div className="flex justify-between gap-3 break-all text-sm font-semibold"><span>You give · {formatGems(give.value)}</span><span>You receive · {formatGems(receive.value)}</span></div>
+      </>}
+      <p className="mt-2 text-sm text-muted">{linked?'Loading linked item…':notice}</p>
     </section>
+    <dialog ref={dialog} onClose={()=>{setSearchRequest(0);setSearching(false);}} aria-labelledby="pick-title" className="trade-dialog">
+      <div className="sticky top-0 z-10 bg-surface p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-xl font-bold" id="pick-title">{side==='give'?'Add to your offer':'Add to their offer'}</h2>
+          <button aria-label="Close" className="p-2" onClick={()=>dialog.current?.close()}><X/></button>
+        </div>
+        <div className="flex gap-2">
+          <input autoFocus type="search" maxLength={80} aria-label="Search items" className={inputClass+' min-w-0 flex-1'} placeholder="Search items" value={term} onChange={e=>{resetPage();setTerm(e.target.value);}}/>
+          <select aria-label="Category" className={inputClass+' max-w-[45%]'} value={category} onChange={e=>{resetPage();setCategory(e.target.value);}}>
+            <option value="">All items</option>{['Pets','Eggs','Enchants','Booths','Hoverboards','Potions','Charms'].map(c=><option key={c}>{c}</option>)}
+          </select>
+        </div>
+      </div>
+      <div className="px-4 pb-4">
+        {searching&&<p role="status">Searching…</p>}
+        {searchError&&<><DataNotice title="Search unavailable" text={searchError} error/><Button onClick={()=>setSearchRequest(x=>x+1)}>Retry</Button></>}
+        {page&&!page.items.length&&<p>No matches. Try another name or category.</p>}
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+          {page?.items.map(item=>{
+            const id=item.item.id, name=item.item.display_name;
+            const v=item.variants.find(x=>x.variant.id===selected[id])??item.variants[0];
+            const existing=trade[side].find(l=>l.variantId===v?.variant.id);
+            const full=existing?existing.qty>=MAX_QUANTITY:trade[side].length>=MAX_TRADE_LINES;
+            const price=variantValue(v,sourceKey,metric);
+            return <div className="flex min-w-0 flex-col rounded-xl border border-border bg-surface-2 p-2 text-center" key={id}>
+              <button className="flex flex-1 flex-col items-center gap-1 text-sm font-semibold hover:text-accent" disabled={!v||full} onClick={()=>v&&add(item,v.variant.id,side)}>
+                <ItemArt image={v?.image} itemName={name} category={item.item.game_category} variant={v?.variant.variant_key}/>
+                {name}<span className="text-accent" title={price??''}>{price!==null&&<Diamond/>}{compactValue(price)}</span>
+              </button>
+              <VariantPicker item={item} selected={v} onChange={n=>setSelected(s=>({...s,[id]:n}))}/>
+              <button disabled={!v||full} className="mt-2 rounded-lg bg-accent py-2 text-sm font-bold text-background disabled:opacity-50" onClick={()=>v&&add(item,v.variant.id,side)}>{full?'Limit reached':'+ Add'}</button>
+            </div>;
+          })}
+        </div>
+        <div className="mt-3 flex justify-between">
+          <Button variant="secondary" disabled={!history.length||searching} onClick={()=>{setSearchAfter(history[history.length-1]);setHistory(history.slice(0,-1));dialog.current?.scrollTo(0,0);}}>Previous</Button>
+          <Button disabled={cursor===null||searching||!!searchError} onClick={()=>{if(cursor!==null){setHistory([...history,searchAfter]);setSearchAfter(cursor);dialog.current?.scrollTo(0,0);}}}>Next</Button>
+        </div>
+      </div>
+    </dialog>
   </div>;
 }

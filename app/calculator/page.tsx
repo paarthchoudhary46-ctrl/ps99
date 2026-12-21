@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { Container } from '@/components/ui/Container';
-import { PageHeader } from '@/components/ui/PageHeader';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { LiveTradeCalculator } from '@/components/calculator/LiveTradeCalculator';
 
@@ -30,12 +29,8 @@ function CalculatorSkeleton() {
 
 export default function CalculatorPage() {
   return (
-    <Container className="py-8 sm:py-12">
-      <PageHeader
-        title="Trade calculator"
-        description="Add pets, items and gems to compare both sides of a trade."
-      />
-      <div className="mt-8">
+    <Container className="py-5 sm:py-8">
+      <div className="min-w-0">
         <Suspense fallback={<CalculatorSkeleton />}>
           <LiveTradeCalculator />
         </Suspense>
