@@ -8,6 +8,7 @@ import { NAV_LINKS } from '@/lib/site';
 import { cn } from '@/lib/utils';
 import { Logo } from '@/components/layout/Logo';
 import { ThemeToggle } from './ThemeToggle';
+import { Festive } from './Festive';
 
 const PRIMARY = NAV_LINKS.slice(0, 5);
 const EXTRA = NAV_LINKS.slice(5);
@@ -69,7 +70,7 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-border/60 bg-background/70 backdrop-blur-xl">
-      <nav aria-label="Main" className="mx-auto flex h-16 max-w-content items-center gap-3 px-4 sm:px-6 lg:px-8">
+      <nav aria-label="Main" className="ps-nav mx-auto flex h-16 max-w-content items-center gap-3 px-4 sm:px-6 lg:px-8">
         <Link href="/" aria-label="Go to home page" className="mr-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
           <Logo />
         </Link>
@@ -130,8 +131,8 @@ export function Navbar() {
           </li>
         </ul>
 
-        <div className="ml-auto flex items-center gap-2 lg:ml-0">
-          <ThemeToggle/>
+        <div className="ps-actions ml-auto flex items-center gap-2 lg:ml-0">
+          <Festive/><ThemeToggle/>
           <Link
             href="/values/?focus=search"
             className="inline-flex h-9 items-center gap-2 rounded-xl border border-border bg-surface-2 px-3 text-sm text-muted transition-colors hover:border-primary/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
