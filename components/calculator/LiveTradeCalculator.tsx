@@ -1,4 +1,5 @@
 'use client';
+import {Diamond} from '@/components/ui/GameArt';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ArrowLeftRight, Plus, RefreshCw, Trash2, Search } from 'lucide-react';
@@ -94,7 +95,7 @@ export function LiveTradeCalculator() {
     const total=side==='give'?give:receive;
     return <section className="rounded-2xl border border-border bg-surface p-5">
       <h2 className="text-lg font-bold">{side==='give'?'You give':'You receive'}</h2>
-      <p className="mt-2 break-all font-display text-3xl font-bold tabular-nums">{formatGems(total.value)}</p>
+      <p className="mt-2 break-all font-display text-3xl font-bold tabular-nums">{total.value!=null && <Diamond/>}{formatGems(total.value)}</p>
       {total.missing>0?<p className="mt-1 text-sm text-warning">{total.missing} item line(s) lack a published value. Known subtotal: {formatGems(total.known)}</p>:<p className="text-xs text-muted">Gems · {metric==='rap'?'RAP':'Community value'}</p>}
       <label className="mt-5 block text-xs text-muted">Additional gems<input className={inputClass+' mt-1'} inputMode="numeric" value={gems[side]} onChange={e=>{const value=e.target.value||'0';if(isWholeGemAmount(value))setGems(s=>({...s,[side]:value}));}} maxLength={20} disabled={refreshing}/></label>
       {!trade[side].length?<div className="mt-5 rounded-xl border border-dashed border-border p-5 text-sm text-muted">Search published items to add them here.</div>:<ul className="mt-5 divide-y divide-border">{trade[side].map(l=>{

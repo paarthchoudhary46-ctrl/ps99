@@ -1,5 +1,6 @@
 'use client';
 
+import {Diamond} from '@/components/ui/GameArt';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -109,7 +110,7 @@ export function LiveDetail() {
         {[{label:'Recent average price (RAP)',value:latest?.rap?.value_text,time:latest?.rap?.fetched_at,basis:latest?.rap?.provider_observed_at},
           {label:'Community value',value:community?.value_text,time:community?.effective_at,basis:null},
           {label:'Existence count',value:latest?.exists?.value_text,time:latest?.exists?.fetched_at,basis:latest?.exists?.provider_observed_at}].map(({label,value,time,basis})=>
-          <div key={label} className="rounded-2xl border border-border bg-surface p-5"><p className="text-sm text-muted">{label}</p><p className="mt-3 break-all font-display text-2xl font-bold tabular-nums">{exactValue(value)}</p>{time&&<p className="mt-3 flex items-center gap-1"><Clock size={13} className="text-muted"/><FetchTime time={time} label={label==='Community value'?'Effective':'Fetched'}/></p>}{basis&&<p><FetchTime time={basis} label="Provider observation"/></p>}</div>)}
+          <div key={label} className="rounded-2xl border border-border bg-surface p-5"><p className="text-sm text-muted">{label}</p><p className="mt-3 break-all font-display text-2xl font-bold tabular-nums">{value!=null && label!=='Existence count' && <Diamond/>}{exactValue(value)}</p>{time&&<p className="mt-3 flex items-center gap-1"><Clock size={13} className="text-muted"/><FetchTime time={time} label={label==='Community value'?'Effective':'Fetched'}/></p>}{basis&&<p><FetchTime time={basis} label="Provider observation"/></p>}</div>)}
       </section>
       {(source||communitySource)&&variant?<History key={variant.variant.id+':'+(source?.source_key??communitySource?.source_key)} view={variant} source={source} communitySource={communitySource}/>:<DataNotice title="No price data available" text="This variant has no recorded price or existence count yet."/>}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-surface p-5"><p className="text-sm text-muted">Check this item in a trade.</p><Link href={'/calculator/?slug='+encodeURIComponent(item.item.slug)+(variant?'&variant='+variant.variant.id:'')} className="font-semibold text-accent">Add to calculator →</Link></div>
