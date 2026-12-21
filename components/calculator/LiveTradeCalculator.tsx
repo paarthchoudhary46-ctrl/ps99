@@ -4,7 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { ArrowLeftRight, Plus, RefreshCw, Trash2, Search } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { ItemArt, FetchTime, VariantPicker, DataNotice, inputClass } from '@/components/catalogue/Shared';
-import { loadCatalogue, loadCatalogueByVariantIds, dataErrorMessage, variantLabel, variantValue, type CataloguePage, type ItemView, type VariantView } from '@/lib/supabase/catalogue-view';
+import { loadCatalogue, loadCatalogueByVariantIds, COMMUNITY_SOURCE, dataErrorMessage, variantLabel, variantValue, type CataloguePage, type ItemView, type VariantView } from '@/lib/supabase/catalogue-view';
 import { MAX_QUANTITY, MAX_TRADE_LINES, formatGems, isWholeGemAmount, totalTrade, tradeDifference } from '@/lib/supabase/trade-math';
 
 type Side = 'give' | 'receive';
@@ -59,7 +59,7 @@ export function LiveTradeCalculator() {
   },[activeSearch,searchRequest,searchAfter]);
 
   function searchItems(e:FormEvent) {e.preventDefault();setActiveSearch(term.trim());setSearchAfter(0);setSearchRequest(x=>x+1);}
-  const sourceKey='ps99rap';
+  const sourceKey=metric==='community'?COMMUNITY_SOURCE:'ps99rap';
 
   function add(item:ItemView, variantId:number, side:Side) {
     const v=item.variants.find(v=>v.variant.id===variantId);
@@ -107,7 +107,7 @@ export function LiveTradeCalculator() {
   }
   const active=trade.give.length+trade.receive.length>0;
   return <div className="space-y-5">
-    <div className="flex items-center justify-between gap-3"><label className="text-sm font-medium text-muted">Compare using<select className={inputClass+' mt-1'} value={metric} onChange={e=>setMetric(e.target.value as 'rap'|'community')}><option value="rap">RAP</option><option value="community" disabled={!trade.give.concat(trade.receive).some(l=>selectedVariant(l)?.community.some(v=>v.source_key===sourceKey))}>Community value (when available)</option></select></label><span className="text-xs text-muted">Unavailable prices are excluded from totals.</span></div>
+    <div className="flex items-center justify-between gap-3"><label className="text-sm font-medium text-muted">Compare using<select className={inputClass+' mt-1'} value={metric} onChange={e=>setMetric(e.target.value as 'rap'|'community')}><option value="rap">RAP</option><option value="community" disabled={!trade.give.concat(trade.receive).some(l=>selectedVariant(l)?.community.some(v=>v.source_key===COMMUNITY_SOURCE))}>Community value (when available)</option></select></label><span className="text-xs text-muted">Unavailable prices are excluded from totals.</span></div>
     <div className="grid gap-4 lg:grid-cols-2">{renderSide('give')}{renderSide('receive')}</div>
     <div className="flex flex-wrap gap-2"><Button variant="secondary" disabled={refreshing} onClick={()=>{setTrade(t=>({give:t.receive,receive:t.give}));setGems(g=>({give:g.receive,receive:g.give}));}}><ArrowLeftRight size={15}/>Swap</Button><Button variant="secondary" disabled={!active||refreshing||searching} loading={refreshing} onClick={refreshPrices}><RefreshCw size={15}/>Refresh prices</Button><Button variant="ghost" disabled={refreshing} onClick={()=>{setTrade(EMPTY);setGems({give:'0',receive:'0'});setNotice('Trade cleared.');}}><Trash2 size={15}/>Clear</Button></div>
     <div className="rounded-2xl border border-border bg-surface p-5"><p className="text-sm text-muted">Difference (receive − give)</p><p className={`mt-1 break-all text-2xl font-bold tabular-nums ${diff!==null&&diff>0n?'text-success':diff!==null&&diff<0n?'text-danger':''}`}>{diff===null?'Unavailable':formatGems(diff)}</p><p className="mt-1 text-xs text-muted">{diff===null?'All selected items need a recorded price before comparing offers.':'Arithmetic comparison only. RAP and community value do not guarantee that a trade is fair.'}</p></div>

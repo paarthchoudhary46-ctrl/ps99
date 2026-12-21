@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
-const MORE_HREFS = ['/codes', '/guides', '/updates', '/tools'];
+const MORE_HREFS = ['/giveaways', '/discord', '/updates', '/tools'];
 const MORE_LINKS = NAV_LINKS.filter((link) => MORE_HREFS.includes(link.href));
 
 /** The logo gem with its left crown facet knocked loose. */

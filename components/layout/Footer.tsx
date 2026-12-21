@@ -14,14 +14,15 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
   {
     title: 'Community',
     links: [
-      { label: 'Codes', href: '/codes' },
+      { label: 'Giveaways', href: '/giveaways' },
+      { label: 'Discord', href: '/discord' },
       { label: 'YouTube', href: '/youtube' },
       { label: 'Updates', href: '/updates' },
     ],
   },
   {
-    title: 'Learn',
-    links: [{ label: 'Guides', href: '/guides' }],
+    title: 'Explore',
+    links: [{ label: 'Eggs', href: '/values/?category=Eggs' }, { label: 'Enchants', href: '/values/?category=Enchants' }],
   },
 ];
 
@@ -36,7 +37,7 @@ export function Footer() {
               <Logo />
             </Link>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">
-              Clear, fast Pet Simulator 99 values, calculators, codes and guides. Made by fans, for fans.
+              Clear, fast Pet Simulator 99 values, calculators and community tools. Made by fans, for fans.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
@@ -62,7 +63,7 @@ export function Footer() {
             Corporation or BIG Games. Pet Simulator 99 and all related names and images are trademarks of their respective
             owners. RAP is a recent average price, not a guaranteed trading value.
           </p>
-          <p className="mt-2">Data credit: <a href="https://ps99rap.com/" target="_blank" rel="noopener noreferrer" className="hover:underline">PS99RAP</a>. Pet Simulator 99 artwork: <a href="https://www.biggames.io/" target="_blank" rel="noopener noreferrer" className="hover:underline">BIG Games</a>.</p>
+          <p className="mt-2">Data credit: <a href="https://ps99rap.com/" target="_blank" rel="noopener noreferrer" className="hover:underline">PS99RAP</a>. Pet Simulator 99 artwork and hatch data: <a href="https://www.biggames.io/" target="_blank" rel="noopener noreferrer" className="hover:underline">BIG Games</a>.</p>
           <p className="mt-2">&copy; {year} {SITE_NAME}</p>
         </div>
       </div>

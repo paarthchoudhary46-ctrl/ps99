@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Clock, ChartNoAxesCombined } from 'lucide-react';
 import { LineChart, Line, Tooltip, ResponsiveContainer, XAxis, YAxis, CartesianGrid } from 'recharts';
-import { loadCatalogue, dataErrorMessage, exactValue, type CataloguePage, type VariantView } from '@/lib/supabase/catalogue-view';
+import { loadCatalogue, COMMUNITY_SOURCE, dataErrorMessage, exactValue, type CataloguePage, type VariantView } from '@/lib/supabase/catalogue-view';
 import { fetchMarketHistory, fetchCommunityValueHistory, type PublicMarketHistoryPoint, type PublicCommunityValue } from '@/lib/supabase/public-history';
 import { fetchSourceAttribution, type PublicSourceAttribution } from '@/lib/supabase/public-data';
 import { unwrap } from '@/lib/supabase/catalogue-view';
@@ -13,8 +13,9 @@ import { FetchTime, DataNotice, LoadingCatalogue, ItemArt, VariantPicker, inputC
 
 type Metric = 'rap' | 'exists' | 'community';
 type Point = { date: string; value: string; basis: string };
-function History({view, source}: {view: VariantView; source: PublicSourceAttribution}) {
-  const [metric, setMetric] = useState<Metric>('rap');
+function History({view, source, communitySource}: {view: VariantView; source?: PublicSourceAttribution; communitySource?:PublicSourceAttribution}) {
+  const [metric, setMetric] = useState<Metric>(source?'rap':'community');
+  const activeSource=metric==='community'?communitySource:source;
   const [days,setDays]=useState(30);
   const [points, setPoints] = useState<Point[] | null>(null);
   const [error,setError] = useState<string|null>(null);
@@ -23,14 +24,15 @@ function History({view, source}: {view: VariantView; source: PublicSourceAttribu
     let live = true;
     setPoints(null); setError(null);
     async function run() {
+      if(!activeSource){if(live)setPoints([]);return;}
       // Recheck attribution before exposing historical observations.
-      const attrs = unwrap(await fetchSourceAttribution([source.source_key]));
-      if (!attrs.sources.some(s=>s.source_key===source.source_key)) throw new Error('Source no longer available');
+      const attrs = unwrap(await fetchSourceAttribution([activeSource.source_key]));
+      if (!attrs.sources.some(s=>s.source_key===activeSource.source_key)) throw new Error('Source no longer available');
       const rows = metric === 'community' ?
-        unwrap(await fetchCommunityValueHistory({variantId:view.variant.id,sourceKey:source.source_key,limit:100})).rows.map((r:PublicCommunityValue)=>({date:r.effective_at,value:r.value_text,basis:'Approved community value'}))
-        : unwrap(await fetchMarketHistory({variantId:view.variant.id,sourceKey:source.source_key,metric,limit:100})).rows.map((r:PublicMarketHistoryPoint)=>({date:r.observed_at,value:r.value_text,basis:r.observed_at_basis==='provider_reported'?'Provider reported':'Collected snapshot'}));
+        unwrap(await fetchCommunityValueHistory({variantId:view.variant.id,sourceKey:activeSource.source_key,limit:100})).rows.map((r:PublicCommunityValue)=>({date:r.effective_at,value:r.value_text,basis:'Approved community value'}))
+        : unwrap(await fetchMarketHistory({variantId:view.variant.id,sourceKey:activeSource.source_key,metric,limit:100})).rows.map((r:PublicMarketHistoryPoint)=>({date:r.observed_at,value:r.value_text,basis:r.observed_at_basis==='provider_reported'?'Provider reported':'Collected snapshot'}));
       if (live) {
-        const latest=metric==='community'?view.community.find(v=>v.source_key===source.source_key):view.market.find(v=>v.source_key===source.source_key)?.[metric];
+        const latest=metric==='community'?view.community.find(v=>v.source_key===activeSource.source_key):view.market.find(v=>v.source_key===activeSource.source_key)?.[metric];
         const time=latest&&('effective_at' in latest?latest.effective_at:latest.fetched_at);
         const point=latest&&time?{date:time,value:latest.value_text,basis:'Latest recorded value'}:null;
         setPoints(point&&!rows.some(r=>Date.parse(r.date)===Date.parse(point.date))?[point,...rows]:rows);
@@ -38,19 +40,23 @@ function History({view, source}: {view: VariantView; source: PublicSourceAttribu
     }
     run().catch(err=>{if(live)setError(dataErrorMessage(err));});
     return () => {live=false;};
-  }, [view.variant.id,view.market,view.community,source.source_key,metric,retry]);
+  }, [view.variant.id,view.market,view.community,activeSource,metric,retry]);
   const filtered=points?.filter(p=>Date.parse(p.date)>=Date.now()-days*86400000)??[];
   const big = filtered.map(p=>BigInt(p.value));
   const min = big.reduce((m,v)=>v<m?v:m,big[0]??0n), max = big.reduce((m,v)=>v>m?v:m,big[0]??0n);
+  const ordered=filtered.slice().sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
+  const first=ordered[0],last=ordered[ordered.length-1];
+  const move=ordered.length>1&&BigInt(first.value)>0n?(BigInt(last.value)-BigInt(first.value))*10000n/BigInt(first.value):null;
+  const change=move===null?null:(move>=0n?'+':'-')+(move<0n?-move:move)/100n+'.'+((move<0n?-move:move)%100n).toString().padStart(2,'0')+'%';
   const chart = filtered.slice().reverse().map(p=>({...p,timestamp:Date.parse(p.date),position:max===min?50:Number((BigInt(p.value)-min)*10000n/(max-min))/100,
     label:new Date(p.date).toLocaleDateString(undefined,{month:'short',day:'numeric'})}));
   return <section className="rounded-2xl border border-border bg-surface p-5">
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-lg font-bold"><ChartNoAxesCombined size={20} className="text-accent"/>History</h2>
-      <label className="text-xs text-muted">Metric<select value={metric} className={inputClass+' mt-1'} onChange={e=>setMetric(e.target.value as Metric)}><option value="rap">RAP</option><option value="exists">Existence</option><option value="community">Community value</option></select></label>
+      <label className="text-xs text-muted">Metric<select value={metric} className={inputClass+' mt-1'} onChange={e=>setMetric(e.target.value as Metric)}><option value="rap" disabled={!source}>RAP</option><option value="exists" disabled={!source}>Existence</option><option value="community" disabled={!communitySource}>Community value</option></select></label>
     </div>
     <div className="mt-3 flex flex-wrap gap-2">{[7,30,90].map(d=><button key={d} aria-pressed={days===d} className={'market-tab '+(days===d?'market-tab-active':'')} onClick={()=>setDays(d)}>{d}D</button>)}</div>
     {error?<DataNotice title="History unavailable" text={error} error retry={()=>setRetry(x=>x+1)}/>:points===null?<div className="mt-6 h-44 animate-pulse rounded-xl bg-surface-2" aria-label="Loading history"/>:!filtered.length?<p className="mt-6 rounded-xl border border-dashed border-border p-7 text-center text-sm text-muted">Historical data is not available for this variant yet.</p>:<>
-      {filtered.length===1&&<p className="mt-4 text-sm text-muted">One recorded observation. A trend will appear once more observations are available.</p>}<div className="mt-5 flex flex-wrap justify-between gap-2 text-xs text-muted"><span>Low: {exactValue(min.toString())}</span><span>High: {exactValue(max.toString())}</span></div>
+      {filtered.length===1&&<p className="mt-4 text-sm text-muted">One recorded observation. A trend will appear once more observations are available.</p>}<div className="mt-5 flex flex-wrap justify-between gap-2 text-xs text-muted">{change!==null&&<span className={move!>0n?"font-semibold text-success":move!<0n?"font-semibold text-danger":"font-semibold"}>Recorded change: {change}</span>}<span>Low: {exactValue(min.toString())}</span><span>High: {exactValue(max.toString())}</span></div>
       <div className="mt-3 h-56 w-full" role="img" aria-label="Relative value history chart. Exact observations listed below.">
         <ResponsiveContainer width="100%" height="100%"><LineChart data={chart} margin={{top:10,right:12,left:12,bottom:6}}>
           <CartesianGrid vertical={false} stroke="currentColor" opacity={0.08}/>
@@ -86,7 +92,8 @@ export function LiveDetail() {
   const sources = [...(page?.sources.values()??[])].filter(s=>availableKeys.has(s.source_key));
   const source = sources.find(s=>s.source_key===sourceKey);
   const latest = variant?.market.find(v=>v.source_key===source?.source_key);
-  const community = variant?.community.find(v=>v.source_key===source?.source_key);
+  const communitySource=sources.find(s=>s.source_key===COMMUNITY_SOURCE);
+  const community = variant?.community.find(v=>v.source_key===communitySource?.source_key);
   return <div className="space-y-6">
     <Link className="inline-flex items-center gap-2 text-sm text-muted hover:text-accent" href="/values/"><ArrowLeft size={16}/>Back to values</Link>
     {error?<DataNotice title="Item unavailable" text={error} error retry={()=>setRetry(x=>x+1)}/>:!page?<LoadingCatalogue count={2}/>:!item?<DataNotice title="Item not published" text="This item may not have been imported or published yet. Browse the available catalogue."/>:<>
@@ -104,7 +111,7 @@ export function LiveDetail() {
           {label:'Existence count',value:latest?.exists?.value_text,time:latest?.exists?.fetched_at,basis:latest?.exists?.provider_observed_at}].map(({label,value,time,basis})=>
           <div key={label} className="rounded-2xl border border-border bg-surface p-5"><p className="text-sm text-muted">{label}</p><p className="mt-3 break-all font-display text-2xl font-bold tabular-nums">{exactValue(value)}</p>{time&&<p className="mt-3 flex items-center gap-1"><Clock size={13} className="text-muted"/><FetchTime time={time} label={label==='Community value'?'Effective':'Fetched'}/></p>}{basis&&<p><FetchTime time={basis} label="Provider observation"/></p>}</div>)}
       </section>
-      {source&&variant?<History key={variant.variant.id+':'+source.source_key} view={variant} source={source}/>:<DataNotice title="No price data available" text="This variant has no recorded price or existence count yet."/>}
+      {(source||communitySource)&&variant?<History key={variant.variant.id+':'+(source?.source_key??communitySource?.source_key)} view={variant} source={source} communitySource={communitySource}/>:<DataNotice title="No price data available" text="This variant has no recorded price or existence count yet."/>}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-surface p-5"><p className="text-sm text-muted">Check this item in a trade.</p><Link href={'/calculator/?slug='+encodeURIComponent(item.item.slug)+(variant?'&variant='+variant.variant.id:'')} className="font-semibold text-accent">Add to calculator →</Link></div>
     </>}
   </div>;

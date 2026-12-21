@@ -1,13 +1,13 @@
 import Link from 'next/link';
-import { BookOpen, Calculator, Gem, Gift, Newspaper, PlayCircle, Wrench, type LucideIcon } from 'lucide-react';
+import { MessageCircle, Calculator, Gem, Gift, Newspaper, PlayCircle, Wrench, type LucideIcon } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { SectionHeader } from './SectionHeader';
 
 const LINKS: { title: string; href: string; description: string; Icon: LucideIcon }[] = [
   { title: 'Values', href: '/values/', description: 'Search every pet, egg and item.', Icon: Gem },
   { title: 'Calculator', href: '/calculator/', description: 'Compare both sides of a trade.', Icon: Calculator },
-  { title: 'Codes', href: '/codes/', description: 'Copy codes that still work.', Icon: Gift },
-  { title: 'Guides', href: '/guides/', description: 'Short how-tos for new and veteran players.', Icon: BookOpen },
+  { title: 'Giveaways', href: '/giveaways/', description: 'Check giveaway announcements.', Icon: Gift },
+  { title: 'Discord', href: '/discord/', description: 'Join the community.', Icon: MessageCircle },
   { title: 'YouTube', href: '/youtube/', description: 'Videos on values, news and tips.', Icon: PlayCircle },
   { title: 'Updates', href: '/updates/', description: 'What changed in the latest game update.', Icon: Newspaper },
   { title: 'Tools', href: '/tools/', description: 'Extra calculators for grinding and hatching.', Icon: Wrench },

@@ -65,3 +65,13 @@ fixture covers large exact values, zero/missing, stale jobs, source revocation,
 raw table and writer permissions, stable variants, and staged snapshot completeness.
 The actual provider payload was separately tested in a disposable PostgreSQL-compatible
 database and then imported to the development project; no provider payload is committed.
+
+## 2026-12-21 12:25 UTC refresh
+The documented market endpoint responded successfully. The complete private snapshot
+was staged, validated and published, and temporary parts were removed. The latest
+fetch timestamp is 2026-12-21T12:25:35Z. The official RAP endpoint was read for a
+comparison only: 15,161 comparable pet/egg records agreed, 54 differed and 89
+were unmatched. The provider itself reports hourly collection, but we expose the
+actual fetch time, not an unverified origin timestamp. Automatic scheduling remains
+disabled. Same-day collection did not create a duplicate daily archive; latest
+observations can still be compared against today's first collected points.

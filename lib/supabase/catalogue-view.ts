@@ -11,6 +11,8 @@ import { fetchCurrentCommunityValues, groupCommunityValuesByVariant, type Public
 
 export const COLLECTIONS = ['Pets','Eggs','Booths','Hoverboards','Enchants','Potions','XPPotions','Charms','Currency','MiscItems','CardItems','Boosts','Boxes','Fruits','Seeds','FishingRods','Lootboxes','Ultimates','Achievements','Buffs','GuildBattles','Mastery','RandomEvents','Ranks','Rarity','Rebirths','SecretRooms','Shovels','Sprinklers','Upgrades','WateringCans','Worlds','ZoneFlags','Zones','Merchants'] as const;
 export const PAGE_SIZE = 18;
+// Deliberately distinct from RAP. Only a separately approved curated source supplies values.
+export const COMMUNITY_SOURCE = 'ps99_values';
 export type CreditedImage = {image: AttributedItemImage; credit: PublicSourceAttribution};
 export type VariantView = { variant: PublicItemVariant; market: SourceMarketLatest[]; community: PublicCommunityValue[]; image?: CreditedImage };
 export type ItemView = { item: PublicItem; variants: VariantView[] };

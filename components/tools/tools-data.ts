@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Calculator, Dices, Scale, Users, type LucideIcon } from 'lucide-react';
+import { ArrowLeftRight, Calculator, Dices, Egg, Scale, Users, type LucideIcon } from 'lucide-react';
 
 export interface ToolInfo {
   href: string;
@@ -8,6 +8,7 @@ export interface ToolInfo {
 }
 
 export const TOOLS: ToolInfo[] = [
+  {href:'/tools/hatch/',name:'Egg Hatch Planner',description:'Explore real base egg reward odds and estimate your chance over multiple hatches.',icon:Egg},
   {
     href: '/tools/converter/',
     name: 'Value Converter',

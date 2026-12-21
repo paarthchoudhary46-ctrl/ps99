@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   ArrowRight,
-  BookOpen,
+  MessageCircle,
   Calculator,
   Clock,
   Compass,
@@ -39,8 +39,8 @@ const PAGE_ICONS: Record<string, LucideIcon> = {
   '/': Compass,
   '/values': TrendingUp,
   '/calculator': Calculator,
-  '/codes': Gift,
-  '/guides': BookOpen,
+  '/giveaways': Gift,
+  '/discord': MessageCircle,
   '/youtube': Play,
   '/updates': Newspaper,
   '/tools': Wrench,

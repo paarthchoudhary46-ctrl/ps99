@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { getGuides, getSiteMeta, getUpdates } from '@/lib/data';
+import { getSiteMeta, getUpdates } from '@/lib/data';
 import { absoluteUrl } from '@/lib/seo';
 import { NAV_LINKS } from '@/lib/site';
 
@@ -17,7 +17,7 @@ const ROUTE_META: Record<string, RouteMeta> = {
   '/': { changeFrequency: 'daily', priority: 1 },
   '/values': { changeFrequency: 'daily', priority: 0.9 },
   '/calculator': { changeFrequency: 'monthly', priority: 0.8 },
-  '/codes': { changeFrequency: 'daily', priority: 0.8 },
+  '/giveaways': { changeFrequency: 'daily', priority: 0.8 },
 };
 
 const DEFAULT_ROUTE_META: RouteMeta = { changeFrequency: 'weekly', priority: 0.6 };
@@ -31,13 +31,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...(lastUpdated && (href === '/' || href === '/values') ? { lastModified: lastUpdated } : {}),
   }));
 
-  const guideEntries: MetadataRoute.Sitemap = getGuides().filter(g=>!g.isSample).map((guide) => ({
-    url: absoluteUrl(`/guides/${guide.slug}`),
-    lastModified: guide.publishedAt,
-    changeFrequency: 'monthly',
-    priority: 0.6,
-  }));
-
   const updateEntries: MetadataRoute.Sitemap = getUpdates().filter(u=>!u.isSample).map((update) => ({
     url: absoluteUrl(`/updates/${update.slug}`),
     lastModified: update.publishedAt,
@@ -45,5 +38,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.5,
   }));
 
-  return [...staticEntries, ...guideEntries, ...updateEntries];
+  return [...staticEntries, ...updateEntries, {url:absoluteUrl('/tools/hatch/'),changeFrequency:'weekly',priority:0.7}];
 }

@@ -98,7 +98,7 @@ export function DesignShowcase() {
             <div className="flex flex-wrap items-center gap-3">
               <span className="w-20 text-xs uppercase tracking-wide text-muted">link</span>
               <ButtonLink href="/values">ButtonLink</ButtonLink>
-              <ButtonLink href="/codes" variant="secondary">Secondary link</ButtonLink>
+              <ButtonLink href="/giveaways" variant="secondary">Secondary link</ButtonLink>
               <CopyButton text="SAMPLE-CODE-1" label="Copy code" />
             </div>
           </Card>
