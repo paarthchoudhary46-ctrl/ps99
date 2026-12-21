@@ -77,7 +77,8 @@ export function Festive() {
     bus = useRef<GainNode | null>(null),
     last = useRef(-1000),
     step = useRef(0),
-    until = useRef(0);
+    until = useRef(0),
+    welcomed = useRef(false);
   useEffect(() => {
     const d = new Date(),
       month = d.getMonth();
@@ -168,6 +169,56 @@ export function Festive() {
     },
     [prefs.volume],
   );
+  // The navbar stays mounted across client-side navigation.
+  useEffect(() => {
+    if (!ready || welcomed.current) return;
+    if (!prefs.sound || !prefs.volume) {
+      welcomed.current = true;
+      return;
+    }
+    function start() {
+      if (welcomed.current || document.hidden) return;
+      try {
+        const ctx = (audio.current ??= new AudioContext());
+        const ring = () => {
+          if (
+            welcomed.current ||
+            document.hidden ||
+            ctx !== audio.current ||
+            ctx.state !== "running" ||
+            cancelled
+          )
+            return;
+          welcomed.current = true;
+          play(true);
+        };
+        if (ctx.state === "running") ring();
+        else
+          void ctx
+            .resume()
+            .then(ring)
+            .catch(() => {
+              // A user gesture can retry when autoplay is blocked.
+            });
+      } catch {
+        // Some browsers require a gesture even to construct the context.
+      }
+    }
+    let cancelled = false;
+    function gesture(event: Event) {
+      if (event.isTrusted) start();
+    }
+    start();
+    document.addEventListener("visibilitychange", start);
+    document.addEventListener("click", gesture, true);
+    document.addEventListener("keydown", gesture, true);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", start);
+      document.removeEventListener("click", gesture, true);
+      document.removeEventListener("keydown", gesture, true);
+    };
+  }, [ready, prefs.sound, prefs.volume, play]);
   useEffect(() => {
     if (!ready) return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -184,7 +235,13 @@ export function Festive() {
       const t = performance.now();
       if (t - last.current < 65) return;
       last.current = t;
-      if (prefs.sound && prefs.volume) play();
+      if (
+        prefs.sound &&
+        prefs.volume &&
+        welcomed.current &&
+        (audio.current?.currentTime ?? 0) >= until.current
+      )
+        play();
       if (prefs.bubbles && e.detail && !reduced.matches)
         burst(e.clientX, e.clientY, document.body);
     }
