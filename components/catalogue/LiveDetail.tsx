@@ -1,5 +1,6 @@
 'use client';
 
+import {WatchButton,useWatchlist} from './Watchlist';
 import {Diamond} from '@/components/ui/GameArt';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -73,6 +74,7 @@ function History({view, source, communitySource}: {view: VariantView; source?: P
 }
 
 export function LiveDetail() {
+  const watch=useWatchlist();
   const slug = useSearchParams().get('slug') ?? '';
   const [page, setPage] = useState<CataloguePage|null>(null);
   const [error, setError] = useState<string|null>(null);
@@ -103,13 +105,13 @@ export function LiveDetail() {
         <div><p className="text-sm text-accent">{item.item.game_category}{item.item.kind?' · '+item.item.kind:''}</p><h1 className="mt-2 text-3xl font-bold sm:text-4xl">{item.item.display_name}</h1>
           {item.item.description && <p className="mt-3 text-sm leading-relaxed text-muted">{item.item.description}</p>}
           <p className="mt-3 text-sm text-muted">{item.item.tradeable===true?'Tradeable':item.item.tradeable===false?'Not tradeable':''}{item.item.rarity?item.item.rarity:''}</p>
-          <div className="mt-5 grid gap-3 sm:grid-cols-2"><VariantPicker item={item} selected={variant} onChange={setChosen}/></div>
+          <div className="mt-5 grid items-end gap-3 sm:grid-cols-2">{variant&&<WatchButton full watch={watch} id={variant.variant.id} name={item.item.display_name}/>}<VariantPicker item={item} selected={variant} onChange={setChosen}/></div><p role="status" className="text-sm text-muted">{watch.message}</p>
         </div>
       </section>
-      <section className="grid gap-4 sm:grid-cols-3">
+      <section className={community?"grid gap-4 sm:grid-cols-3":"grid gap-4 sm:grid-cols-2"}>
         {[{label:'Recent average price (RAP)',value:latest?.rap?.value_text,time:latest?.rap?.fetched_at,basis:latest?.rap?.provider_observed_at},
           {label:'Community value',value:community?.value_text,time:community?.effective_at,basis:null},
-          {label:'Existence count',value:latest?.exists?.value_text,time:latest?.exists?.fetched_at,basis:latest?.exists?.provider_observed_at}].map(({label,value,time,basis})=>
+          {label:'Existence count',value:latest?.exists?.value_text,time:latest?.exists?.fetched_at,basis:latest?.exists?.provider_observed_at}].filter(r=>r.label!=="Community value"||community).map(({label,value,time,basis})=>
           <div key={label} className="rounded-2xl border border-border bg-surface p-5"><p className="text-sm text-muted">{label}</p><p className="mt-3 break-all font-display text-2xl font-bold tabular-nums">{value!=null && label!=='Existence count' && <Diamond/>}{exactValue(value)}</p>{time&&<p className="mt-3 flex items-center gap-1"><Clock size={13} className="text-muted"/><FetchTime time={time} label={label==='Community value'?'Effective':'Fetched'}/></p>}{basis&&<p><FetchTime time={basis} label="Provider observation"/></p>}</div>)}
       </section>
       {(source||communitySource)&&variant?<History key={variant.variant.id+':'+(source?.source_key??communitySource?.source_key)} view={variant} source={source} communitySource={communitySource}/>:<DataNotice title="No price data available" text="This variant has no recorded price or existence count yet."/>}

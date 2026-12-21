@@ -1,47 +1,725 @@
-'use client';
-import {Diamond,GameArt} from '@/components/ui/GameArt';
-import {useEffect,useRef,useState,type FormEvent} from 'react';
-import {useRouter,useSearchParams} from 'next/navigation';
-import Link from 'next/link';
-import {Search,LayoutGrid,List,ChevronLeft,ChevronRight,ArrowUpRight} from 'lucide-react';
-import {Button} from '@/components/ui/Button';
-import {variantValue,COMMUNITY_SOURCE,exactValue,variantLabel,dataErrorMessage,detailHref,type ItemView} from '@/lib/supabase/catalogue-view';
-import {loadRankedCatalogue,MARKET_SOURCE,RANKED_PAGE_SIZE,SORTS,VARIANTS,type RankSort,type RankedPage} from '@/lib/supabase/ranked-catalogue';
-import {ItemArt,LoadingCatalogue,DataNotice,inputClass,compactValue} from './Shared';
+"use client";
+import { useWatchlist, WatchButton, loadWatchlist } from "./Watchlist";
+import { Diamond, GameArt } from "@/components/ui/GameArt";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
+import {
+  Search,
+  LayoutGrid,
+  List,
+  ChevronLeft,
+  ChevronRight,
+  Star,
+} from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import {
+  variantValue,
+  COMMUNITY_SOURCE,
+  exactValue,
+  variantLabel,
+  dataErrorMessage,
+  detailHref,
+  type ItemView,
+} from "@/lib/supabase/catalogue-view";
+import {
+  loadRankedCatalogue,
+  MARKET_SOURCE,
+  RANKED_PAGE_SIZE,
+  SORTS,
+  VARIANTS,
+  type RankSort,
+  type RankedPage,
+} from "@/lib/supabase/ranked-catalogue";
+import {
+  ItemArt,
+  LoadingCatalogue,
+  DataNotice,
+  inputClass,
+  compactValue,
+} from "./Shared";
 
-const COLLECTIONS=['Pets','Eggs','Booths','Hoverboards','Enchants','Potions','XPPotions','Charms','MiscItems','Lootboxes','Ultimates','Fruits','Seeds','Boxes'] as const;
-const tabArt = { 'All items':'gem', Huge:'huge', Titanic:'titanic', Gargantuan:'giant', Pets:'cat', Eggs:'egg', Enchants:'enchant', Booths:'booth', Hoverboards:'board' } as const;
-const tabs=[['All items','',''],['Huge','Pets','Huge'],['Titanic','Pets','Titanic'],['Gargantuan','Pets','Gargantuan'],['Pets','Pets',''],['Eggs','Eggs',''],['Enchants','Enchants',''],['Booths','Booths',''],['Hoverboards','Hoverboards','']] as const;
-const variantNames=['All variants','Normal','Golden','Rainbow','Shiny','Golden shiny','Rainbow shiny'];
-export function LiveExplorer(){
-  const params=useSearchParams(),router=useRouter();
-  const search=(params.get('search')??'').slice(0,80),category=(params.get('category')??'').slice(0,100),kind=(params.get('kind')??'').slice(0,100);
-  const rawVariant=params.get('variant')??'',variant=VARIANTS.includes(rawVariant as typeof VARIANTS[number])?rawVariant:'';
-  const rawSort=params.get('sort')??'rap-desc',sort=SORTS.includes(rawSort as RankSort)?rawSort as RankSort:'rap-desc';
-  const rawPage=Number(params.get('page')??1),pageNo=Number.isSafeInteger(rawPage)&&rawPage>=1&&rawPage<=834?rawPage:1;
-  const [term,setTerm]=useState(search),[view,setView]=useState<'grid'|'table'>('table'),[page,setPage]=useState<RankedPage|null>(null),[error,setError]=useState<string|null>(null),[retry,setRetry]=useState(0);
-  const input=useRef<HTMLInputElement>(null);
-  useEffect(()=>setTerm(search),[search]);
-  useEffect(()=>{if(params.get('focus')==='search')input.current?.focus();},[params]);
-  useEffect(()=>{let active=true;setPage(null);setError(null);loadRankedCatalogue({search,category,kind,variant,sort,offset:(pageNo-1)*RANKED_PAGE_SIZE}).then(p=>{if(active)setPage(p);}).catch(e=>{if(active)setError(dataErrorMessage(e));});return()=>{active=false;};},[search,category,kind,variant,sort,pageNo,retry]);
-  function apply(p:Record<string,string|number>){const q=new URLSearchParams();Object.entries({search,category,kind,variant,sort,page:1,...p}).forEach(([k,v])=>{if(v&&!(k==='page'&&v===1)&&!(k==='sort'&&v==='rap-desc'))q.set(k,String(v));});router.replace('/values/'+(q.size?'?'+q.toString():''),{scroll:false});}
-  function submit(e:FormEvent){e.preventDefault();apply({search:term.trim()});}
-  const items=page?.items??[],lastPage=Math.max(1,Math.ceil((page?.total??0)/RANKED_PAGE_SIZE));
-  const get=(i:ItemView,m:'rap'|'exists'|'community')=>variantValue(i.variants[0],m==='community'?COMMUNITY_SOURCE:MARKET_SOURCE,m);
-  const newestFetch=items.flatMap(i=>i.variants.flatMap(v=>v.market.flatMap(m=>m.rap?[m.rap.fetched_at]:[]))).sort((a,b)=>Date.parse(b)-Date.parse(a))[0];
-  const href=(i:ItemView)=>detailHref(i.item.slug)+(i.variants[0]?'&variant='+i.variants[0].variant.id:'');
-  return <div className="space-y-4">
-    <div className="market-toolbar rounded-2xl border border-border bg-surface p-4 sm:p-5">
-      <form onSubmit={submit} role="search" className="flex gap-2"><label className="relative flex-1 min-w-0"><span className="sr-only">Search pets and items</span><Search size={19} className="absolute left-3 top-3.5 text-muted"/><input ref={input} value={term} onChange={e=>setTerm(e.target.value)} maxLength={80} className={inputClass+' pl-10'} placeholder="Find a pet or item…"/></label><Button type="submit" className="h-11">Search</Button></form>
-      <div className="mt-4 flex flex-wrap gap-2">{tabs.map(([label,c,k])=><button key={label} aria-pressed={category===c&&kind===k} onClick={()=>apply({category:c,kind:k,variant:''})} className={'market-tab '+(category===c&&kind===k?'market-tab-active':'')}><GameArt name={tabArt[label]} className="inline-block w-6 h-6 mr-2"/>{label}</button>)}</div>
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3"><label className="text-xs font-medium text-muted">Category<select value={category} onChange={e=>apply({category:e.target.value,kind:'',variant:''})} className={inputClass+' mt-1'}><option value="">All categories</option>{category&&!COLLECTIONS.includes(category as typeof COLLECTIONS[number])&&<option>{category}</option>}{COLLECTIONS.map(c=><option value={c} key={c}>{c==='MiscItems'?'Misc. items':c==='XPPotions'?'XP potions':c}</option>)}</select></label>
-      <label className="text-xs font-medium text-muted">Variant<select value={variant} onChange={e=>apply({variant:e.target.value})} className={inputClass+' mt-1'}>{VARIANTS.map((v,i)=><option key={v} value={v}>{variantNames[i]}</option>)}</select></label>
-      <label className="col-span-2 text-xs font-medium text-muted sm:col-span-1">Sort by<select value={sort} onChange={e=>apply({sort:e.target.value})} className={inputClass+' mt-1'}><option value="rap-desc">Highest RAP</option><option value="rap-asc">Lowest RAP</option><option value="exists-desc">Most copies</option><option value="exists-asc">Fewest copies</option><option value="name">Name A–Z</option></select></label></div>
+const COLLECTIONS = [
+  "Pets",
+  "Eggs",
+  "Booths",
+  "Hoverboards",
+  "Enchants",
+  "Potions",
+  "XPPotions",
+  "Charms",
+  "MiscItems",
+  "Lootboxes",
+  "Ultimates",
+  "Fruits",
+  "Seeds",
+  "Boxes",
+] as const;
+const tabArt = {
+  "All items": "gem",
+  Huge: "huge",
+  Titanic: "titanic",
+  Gargantuan: "giant",
+  Pets: "cat",
+  Eggs: "egg",
+  Enchants: "enchant",
+  Booths: "booth",
+  Hoverboards: "board",
+} as const;
+const tabs = [
+  ["All items", "", ""],
+  ["Huge", "Pets", "Huge"],
+  ["Titanic", "Pets", "Titanic"],
+  ["Gargantuan", "Pets", "Gargantuan"],
+  ["Pets", "Pets", ""],
+  ["Eggs", "Eggs", ""],
+  ["Enchants", "Enchants", ""],
+  ["Booths", "Booths", ""],
+  ["Hoverboards", "Hoverboards", ""],
+] as const;
+const variantNames = [
+  "Default variant",
+  "Normal",
+  "Golden",
+  "Rainbow",
+  "Shiny",
+  "Golden shiny",
+  "Rainbow shiny",
+];
+export function LiveExplorer() {
+  const params = useSearchParams(),
+    router = useRouter();
+  const search = (params.get("search") ?? "").slice(0, 80),
+    category = (params.get("category") ?? "").slice(0, 100),
+    kind = (params.get("kind") ?? "").slice(0, 100);
+  const rawVariant = params.get("variant") ?? "",
+    variant = VARIANTS.includes(rawVariant as (typeof VARIANTS)[number])
+      ? rawVariant
+      : "";
+  const watch = useWatchlist(),
+    saved = params.get("saved") === "1";
+  const savedKey = saved ? watch.ids.join(",") : "";
+  const rawBudget = params.get("budget") ?? "";
+  const budget = !saved && /^[0-9]{1,20}$/.test(rawBudget) ? rawBudget : "";
+  const [draft, setDraft] = useState(budget);
+  useEffect(() => setDraft(budget), [budget]);
+  const rawSort = params.get("sort") ?? "rap-desc",
+    sort = budget
+      ? "rap-asc"
+      : SORTS.includes(rawSort as RankSort)
+        ? (rawSort as RankSort)
+        : "rap-desc";
+  const rawPage = Number(params.get("page") ?? 1),
+    pageNo = saved
+      ? 1
+      : Number.isSafeInteger(rawPage) && rawPage >= 1 && rawPage <= 834
+        ? rawPage
+        : 1;
+  const [term, setTerm] = useState(search),
+    [view, setView] = useState<"grid" | "table">("grid"),
+    [page, setPage] = useState<RankedPage | null>(null),
+    [error, setError] = useState<string | null>(null),
+    [retry, setRetry] = useState(0);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => setTerm(search), [search]);
+  useEffect(() => {
+    if (params.get("focus") === "search") input.current?.focus();
+  }, [params]);
+  useEffect(() => {
+    let active = true;
+    setPage(null);
+    setError(null);
+    const request = saved
+      ? loadWatchlist(savedKey ? savedKey.split(",").map(Number) : [])
+      : loadRankedCatalogue({
+          search,
+          category,
+          kind,
+          variant,
+          sort,
+          offset: (pageNo - 1) * RANKED_PAGE_SIZE,
+          limit: RANKED_PAGE_SIZE + (budget ? 1 : 0),
+        });
+    request
+      .then((p) => {
+        if (active) setPage(p);
+      })
+      .catch((e) => {
+        if (active) setError(dataErrorMessage(e));
+      });
+    return () => {
+      active = false;
+    };
+  }, [
+    search,
+    category,
+    kind,
+    variant,
+    sort,
+    pageNo,
+    retry,
+    saved,
+    savedKey,
+    budget,
+  ]);
+  function apply(p: Record<string, string | number>) {
+    const q = new URLSearchParams();
+    Object.entries({
+      search,
+      category,
+      kind,
+      variant,
+      sort,
+      budget,
+      page: 1,
+      ...p,
+    }).forEach(([k, v]) => {
+      if (
+        v &&
+        !(k === "page" && v === 1) &&
+        !(k === "sort" && v === "rap-desc")
+      )
+        q.set(k, String(v));
+    });
+    router.replace("/values/" + (q.size ? "?" + q.toString() : ""), {
+      scroll: false,
+    });
+  }
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    apply({ search: term.trim(), budget: draft });
+  }
+  const rows = page?.items ?? [],
+    lastPage = Math.max(1, Math.ceil((page?.total ?? 0) / RANKED_PAGE_SIZE));
+  const get = (i: ItemView, m: "rap" | "exists" | "community") =>
+    variantValue(
+      i.variants[0],
+      m === "community" ? COMMUNITY_SOURCE : MARKET_SOURCE,
+      m,
+    );
+  const matches = budget
+    ? rows.filter((i) => {
+        const price = get(i, "rap");
+        return price !== null && BigInt(price) <= BigInt(budget);
+      })
+    : rows;
+  const items = matches.slice(0, RANKED_PAGE_SIZE);
+  const hasNext = budget
+    ? matches.length > RANKED_PAGE_SIZE
+    : pageNo < lastPage;
+  const valued = items.some((i) => get(i, "community") !== null);
+  const counts = items.some((i) => get(i, "exists") !== null);
+  const star = (i: ItemView) => (
+    <WatchButton
+      watch={watch}
+      id={i.variants[0].variant.id}
+      name={i.item.display_name}
+    />
+  );
+  const newestFetch = items
+    .flatMap((i) =>
+      i.variants.flatMap((v) =>
+        v.market.flatMap((m) => (m.rap ? [m.rap.fetched_at] : [])),
+      ),
+    )
+    .sort((a, b) => Date.parse(b) - Date.parse(a))[0];
+  const href = (i: ItemView) =>
+    detailHref(i.item.slug) +
+    (i.variants[0] ? "&variant=" + i.variants[0].variant.id : "");
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          className={"market-tab " + (!saved ? "market-tab-active" : "")}
+          aria-pressed={!saved}
+          onClick={() => apply({ page: pageNo })}
+        >
+          Catalogue
+        </button>
+        <button
+          className={"market-tab " + (saved ? "market-tab-active" : "")}
+          aria-pressed={saved}
+          onClick={() => apply({ saved: 1 })}
+        >
+          <Star size={16} className="mr-2 inline" />
+          Watchlist ({watch.ids.length})
+        </button>
+        <span className="text-sm text-muted" role="status">
+          {watch.message}
+        </span>
+      </div>
+      {saved ? (
+        <p className="text-sm text-muted">
+          Up to 36 variants saved on this browser. Prices update when you open
+          this list.
+        </p>
+      ) : (
+        <div className="market-toolbar rounded-2xl border border-border bg-surface p-4 sm:p-5">
+          <form
+            onSubmit={submit}
+            role="search"
+            className="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[1fr_12rem_auto]"
+          >
+            <label className="relative col-span-2 sm:col-span-1 flex-1 min-w-0">
+              <span className="sr-only">Search pets and items</span>
+              <Search
+                size={19}
+                className="absolute left-3 top-3.5 text-muted"
+              />
+              <input
+                ref={input}
+                value={term}
+                onChange={(e) => setTerm(e.target.value)}
+                maxLength={80}
+                className={inputClass + " pl-10"}
+                placeholder="Find a pet or item…"
+              />
+            </label>
+            <label className="relative">
+              <span className="absolute left-3 top-3">
+                <Diamond />
+              </span>
+              <input
+                aria-label="Max RAP in gems"
+                placeholder="Max RAP"
+                inputMode="numeric"
+                className={inputClass + " pl-10"}
+                value={draft}
+                onChange={(e) => {
+                  const n = e.target.value.replace(/[, ]/g, "");
+                  if (/^\d{0,20}$/.test(n)) setDraft(n);
+                }}
+              />
+            </label>
+            <Button type="submit" className="h-11">
+              Search
+            </Button>
+          </form>
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+            <span className="text-muted">Gem budget</span>
+            {["1000000", "10000000", "100000000", "1000000000"].map(
+              (n, index) => (
+                <button
+                  key={n}
+                  className={
+                    "market-tab " + (budget === n ? "market-tab-active" : "")
+                  }
+                  onClick={() => apply({ budget: n, search: term.trim() })}
+                >
+                  {["1M", "10M", "100M", "1B"][index]}
+                </button>
+              ),
+            )}
+            {budget && (
+              <button
+                className="text-accent"
+                onClick={() => apply({ budget: "", sort: "rap-desc" })}
+              >
+                Clear budget
+              </button>
+            )}
+            <Link
+              className="ml-auto font-semibold text-accent"
+              href="/values/?category=Pets&kind=Huge&variant=normal&sort=rap-asc"
+            >
+              Cheapest Huges →
+            </Link>
+          </div>
+          {budget && (
+            <p className="mt-2 text-sm text-muted">
+              Up to {exactValue(budget)} gems by RAP · Cheapest first · Actual
+              sale prices may differ.
+            </p>
+          )}
+          <div className="mt-3 flex overflow-x-auto gap-2 pb-1 sm:flex-wrap [&>button]:shrink-0">
+            {tabs.map(([label, c, k]) => (
+              <button
+                key={label}
+                aria-pressed={category === c && kind === k}
+                onClick={() => apply({ category: c, kind: k, variant: "" })}
+                className={
+                  "market-tab " +
+                  (category === c && kind === k ? "market-tab-active" : "")
+                }
+              >
+                <GameArt
+                  name={tabArt[label]}
+                  className="inline-block w-6 h-6 mr-2"
+                />
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 [&_select]:px-1 sm:[&_select]:px-3">
+            <label className="text-xs font-medium text-muted">
+              Category
+              <select
+                value={category}
+                onChange={(e) =>
+                  apply({ category: e.target.value, kind: "", variant: "" })
+                }
+                className={inputClass + " mt-1"}
+              >
+                <option value="">All categories</option>
+                {category &&
+                  !COLLECTIONS.includes(
+                    category as (typeof COLLECTIONS)[number],
+                  ) && <option>{category}</option>}
+                {COLLECTIONS.map((c) => (
+                  <option value={c} key={c}>
+                    {c === "MiscItems"
+                      ? "Misc. items"
+                      : c === "XPPotions"
+                        ? "XP potions"
+                        : c}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-xs font-medium text-muted">
+              Variant
+              <select
+                value={variant}
+                onChange={(e) => apply({ variant: e.target.value })}
+                className={inputClass + " mt-1"}
+              >
+                {VARIANTS.map((v, i) => (
+                  <option key={v} value={v}>
+                    {variantNames[i]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="col-span-2 flex items-center gap-3 text-xs font-medium text-muted sm:block sm:col-span-1 whitespace-nowrap">
+              Sort by
+              <select
+                disabled={!!budget}
+                value={sort}
+                onChange={(e) => apply({ sort: e.target.value })}
+                className={inputClass + " mt-1"}
+              >
+                <option value="rap-desc">Highest RAP</option>
+                <option value="rap-asc">Lowest RAP</option>
+                <option value="exists-desc">Most copies</option>
+                <option value="exists-asc">Fewest copies</option>
+                <option value="name">Name A–Z</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted" aria-live="polite">
+          {page && budget ? (
+            items.length + " matches on this page"
+          ) : page ? (
+            page.total ? (
+              <>
+                <strong className="text-foreground">
+                  {page.total.toLocaleString()} items
+                </strong>{" "}
+                · {((pageNo - 1) * RANKED_PAGE_SIZE + 1).toLocaleString()}–
+                {Math.min(
+                  pageNo * RANKED_PAGE_SIZE,
+                  page.total,
+                ).toLocaleString()}
+              </>
+            ) : (
+              "No results"
+            )
+          ) : error ? (
+            "Unable to load"
+          ) : (
+            "Loading items…"
+          )}
+        </p>
+        <div className="flex gap-1 rounded-xl border border-border bg-surface p-1">
+          <button
+            onClick={() => setView("table")}
+            aria-label="List view"
+            aria-pressed={view === "table"}
+            className={
+              "rounded-lg p-2 " +
+              (view === "table" ? "bg-accent/15 text-accent" : "text-muted")
+            }
+          >
+            <List size={18} />
+          </button>
+          <button
+            onClick={() => setView("grid")}
+            aria-label="Grid view"
+            aria-pressed={view === "grid"}
+            className={
+              "rounded-lg p-2 " +
+              (view === "grid" ? "bg-accent/15 text-accent" : "text-muted")
+            }
+          >
+            <LayoutGrid size={18} />
+          </button>
+        </div>
+      </div>
+      {error ? (
+        <DataNotice
+          title="Values unavailable"
+          text={error}
+          error
+          retry={() => setRetry((x) => x + 1)}
+        />
+      ) : !page ? (
+        <LoadingCatalogue />
+      ) : !items.length && saved ? (
+        <DataNotice
+          title="No visible favourites"
+          text="Select the star on any item to save its variant here."
+        />
+      ) : !items.length ? (
+        <DataNotice
+          title="No matching items"
+          text="Try a different search or variant."
+          retry={() =>
+            apply({
+              budget: "",
+              search: "",
+              category: "",
+              kind: "",
+              variant: "",
+              sort: "rap-desc",
+            })
+          }
+        />
+      ) : view === "table" ? (
+        <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[420px] text-left text-sm">
+              <thead className="bg-surface-2/70 text-xs text-muted">
+                <tr>
+                  <th className="p-4 font-semibold">Item</th>
+                  <th className="px-3 py-3 text-right font-semibold">
+                    <button
+                      disabled={saved || !!budget}
+                      className="hover:text-accent"
+                      onClick={() =>
+                        apply({
+                          sort: sort === "rap-desc" ? "rap-asc" : "rap-desc",
+                        })
+                      }
+                    >
+                      RAP{" "}
+                      {sort === "rap-desc"
+                        ? "↓"
+                        : sort === "rap-asc"
+                          ? "↑"
+                          : ""}
+                    </button>
+                  </th>
+                  {valued && (
+                    <th
+                      className="px-3 py-3 text-right font-semibold"
+                      title="Separately reviewed trading values"
+                    >
+                      Value
+                    </th>
+                  )}
+                  {counts && (
+                    <th className="px-3 py-3 text-right font-semibold">
+                      <button
+                        disabled={saved || !!budget}
+                        className="hover:text-accent"
+                        onClick={() =>
+                          apply({
+                            sort:
+                              sort === "exists-desc"
+                                ? "exists-asc"
+                                : "exists-desc",
+                          })
+                        }
+                      >
+                        Exists{" "}
+                        {sort === "exists-desc"
+                          ? "↓"
+                          : sort === "exists-asc"
+                            ? "↑"
+                            : ""}
+                      </button>
+                    </th>
+                  )}
+                  <th className="p-3">
+                    <span className="sr-only">Watchlist</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {items.map((i) => {
+                  const v = i.variants[0];
+                  return (
+                    <tr
+                      key={v.variant.id}
+                      className="group transition-colors hover:bg-surface-2/60"
+                    >
+                      <th className="p-3 font-normal">
+                        <Link
+                          href={href(i)}
+                          className="flex items-center gap-3"
+                        >
+                          <ItemArt
+                            image={v?.image}
+                            itemName={i.item.display_name}
+                            category={i.item.game_category}
+                            variant={v?.variant.variant_key}
+                            compact
+                          />
+                          <span className="min-w-0">
+                            <span className="block font-semibold group-hover:text-accent">
+                              {i.item.display_name}
+                            </span>
+                            <span className="text-xs text-muted">
+                              {i.item.kind || i.item.game_category} ·{" "}
+                              {v ? variantLabel(v.variant) : "—"}
+                            </span>
+                          </span>
+                        </Link>
+                      </th>
+                      <td
+                        className="px-3 text-right font-semibold tabular-nums text-accent"
+                        title={exactValue(get(i, "rap"))}
+                      >
+                        {get(i, "rap") != null && <Diamond />}
+                        {compactValue(get(i, "rap"))}
+                      </td>
+                      {valued && (
+                        <td
+                          className="px-3 text-right font-semibold tabular-nums"
+                          title={exactValue(get(i, "community"))}
+                        >
+                          {compactValue(get(i, "community"))}
+                        </td>
+                      )}
+                      {counts && (
+                        <td
+                          className="px-3 text-right tabular-nums"
+                          title={exactValue(get(i, "exists"))}
+                        >
+                          {compactValue(get(i, "exists"))}
+                        </td>
+                      )}
+                      <td className="p-3 text-muted">{star(i)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          {items.map((i) => {
+            const v = i.variants[0];
+            return (
+              <article key={v.variant.id} className="relative min-w-0">
+                <div className="absolute right-2 top-2 z-10">{star(i)}</div>
+                <Link
+                  href={href(i)}
+                  className="block h-full group market-item rounded-2xl border border-border bg-surface p-3 transition hover:-translate-y-1 hover:border-accent/60 sm:p-4"
+                >
+                  <div className="flex items-center justify-center rounded-xl bg-surface-2/60 p-3">
+                    <ItemArt
+                      large
+                      image={v?.image}
+                      itemName={i.item.display_name}
+                      category={i.item.game_category}
+                      variant={v?.variant.variant_key}
+                    />
+                  </div>
+                  <p className="mt-3 truncate text-xs text-muted">
+                    {i.item.kind || i.item.game_category} ·{" "}
+                    {v ? variantLabel(v.variant) : "—"}
+                  </p>
+                  <h3 className="mt-1 min-h-10 text-sm font-bold group-hover:text-accent">
+                    {i.item.display_name}
+                  </h3>
+                  <div className="mt-2 flex justify-between gap-2 border-t border-border pt-3">
+                    <div>
+                      <p className="text-xs text-muted">RAP</p>
+                      <p
+                        className="font-bold text-accent"
+                        title={exactValue(get(i, "rap"))}
+                      >
+                        {get(i, "rap") != null && <Diamond />}
+                        {compactValue(get(i, "rap"))}
+                      </p>
+                    </div>
+                    {valued && (
+                      <div className="text-right">
+                        <p className="text-xs text-muted">Value</p>
+                        <p
+                          className="font-semibold"
+                          title={exactValue(get(i, "community"))}
+                        >
+                          {compactValue(get(i, "community"))}
+                        </p>
+                      </div>
+                    )}
+                    {counts && (
+                      <div className="text-right">
+                        <p className="text-xs text-muted">Exists</p>
+                        <p
+                          className="font-semibold"
+                          title={exactValue(get(i, "exists"))}
+                        >
+                          {compactValue(get(i, "exists"))}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </Link>
+              </article>
+            );
+          })}
+        </div>
+      )}
+      <p className="text-xs text-muted">
+        {newestFetch && (
+          <>
+            Latest RAP fetch on this page:{" "}
+            <time dateTime={newestFetch}>
+              {new Date(newestFetch).toLocaleString()}
+            </time>
+            .{" "}
+          </>
+        )}
+        RAP is a recorded market average. A dash means no observation is
+        available.
+      </p>
+      {!saved && (
+        <div className="flex items-center justify-between gap-2">
+          <Button
+            variant="secondary"
+            disabled={pageNo === 1 || !page}
+            onClick={() => {
+              apply({ page: pageNo - 1 });
+              window.scrollTo({ top: 0, behavior: "instant" });
+            }}
+          >
+            <ChevronLeft size={16} />
+            Previous
+          </Button>
+          <span className="text-xs text-muted">
+            Page {pageNo}
+            {!budget && " of " + lastPage}
+          </span>
+          <Button
+            variant="secondary"
+            disabled={!page || !hasNext}
+            onClick={() => {
+              apply({ page: pageNo + 1 });
+              window.scrollTo({ top: 0, behavior: "instant" });
+            }}
+          >
+            Next
+            <ChevronRight size={16} />
+          </Button>
+        </div>
+      )}
     </div>
-    <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted" aria-live="polite">{page? (page.total? <><strong className="text-foreground">{page.total.toLocaleString()} items</strong> · {((pageNo-1)*RANKED_PAGE_SIZE+1).toLocaleString()}–{Math.min(pageNo*RANKED_PAGE_SIZE,page.total).toLocaleString()}</>:'No results'):error?'Unable to load':'Loading items…'}</p><div className="flex gap-1 rounded-xl border border-border bg-surface p-1"><button onClick={()=>setView('table')} aria-label="List view" aria-pressed={view==='table'} className={'rounded-lg p-2 '+(view==='table'?'bg-accent/15 text-accent':'text-muted')}><List size={18}/></button><button onClick={()=>setView('grid')} aria-label="Grid view" aria-pressed={view==='grid'} className={'rounded-lg p-2 '+(view==='grid'?'bg-accent/15 text-accent':'text-muted')}><LayoutGrid size={18}/></button></div></div>
-    {error?<DataNotice title="Values unavailable" text={error} error retry={()=>setRetry(x=>x+1)}/>:!page?<LoadingCatalogue/>:!items.length?<DataNotice title="No matching items" text="Try a different search or variant." retry={()=>apply({search:'',category:'',kind:'',variant:'',sort:'rap-desc'})}/>:view==='table'?<div className="overflow-hidden rounded-2xl border border-border bg-surface">
-      <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="bg-surface-2/70 text-xs text-muted"><tr><th className="p-4 font-semibold">Item</th><th className="px-3 py-3 text-right font-semibold"><button className="hover:text-accent" onClick={()=>apply({sort:sort==='rap-desc'?'rap-asc':'rap-desc'})}>RAP {sort==='rap-desc'?'↓':sort==='rap-asc'?'↑':''}</button></th><th className="px-3 py-3 text-right font-semibold" title="Separately reviewed trading values">Value</th><th className="px-3 py-3 text-right font-semibold"><button className="hover:text-accent" onClick={()=>apply({sort:sort==='exists-desc'?'exists-asc':'exists-desc'})}>Exists {sort==='exists-desc'?'↓':sort==='exists-asc'?'↑':''}</button></th><th className="p-3"><span className="sr-only">Open item</span></th></tr></thead><tbody className="divide-y divide-border">{items.map(i=>{const v=i.variants[0];return <tr key={i.item.id} className="group transition-colors hover:bg-surface-2/60"><th className="p-3 font-normal"><Link href={href(i)} className="flex items-center gap-3"><ItemArt image={v?.image} itemName={i.item.display_name} category={i.item.game_category} variant={v?.variant.variant_key} compact/><span className="min-w-0"><span className="block font-semibold group-hover:text-accent">{i.item.display_name}</span><span className="text-xs text-muted">{i.item.kind||i.item.game_category} · {v?variantLabel(v.variant):'—'}</span></span></Link></th><td className="px-3 text-right font-semibold tabular-nums text-accent" title={exactValue(get(i,'rap'))}>{get(i,'rap')!=null && <Diamond/>}{compactValue(get(i,'rap'))}</td><td className="px-3 text-right font-semibold tabular-nums" title={exactValue(get(i,'community'))}>{compactValue(get(i,'community'))}</td><td className="px-3 text-right tabular-nums" title={exactValue(get(i,'exists'))}>{compactValue(get(i,'exists'))}</td><td className="p-3 text-muted"><Link href={href(i)} aria-label={'Open '+i.item.display_name}><ArrowUpRight size={17}/></Link></td></tr>;})}</tbody></table></div></div>:<div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">{items.map(i=>{const v=i.variants[0];return <Link href={href(i)} key={i.item.id} className="group market-item rounded-2xl border border-border bg-surface p-3 transition hover:-translate-y-1 hover:border-accent/60 sm:p-4"><div className="flex items-center justify-center rounded-xl bg-surface-2/60 p-3"><ItemArt large image={v?.image} itemName={i.item.display_name} category={i.item.game_category} variant={v?.variant.variant_key}/></div><p className="mt-3 truncate text-xs text-muted">{i.item.kind||i.item.game_category} · {v?variantLabel(v.variant):'—'}</p><h3 className="mt-1 min-h-10 text-sm font-bold group-hover:text-accent">{i.item.display_name}</h3><div className="mt-2 flex justify-between gap-2 border-t border-border pt-3"><div><p className="text-xs text-muted">RAP</p><p className="font-bold text-accent" title={exactValue(get(i,'rap'))}>{get(i,'rap')!=null && <Diamond/>}{compactValue(get(i,'rap'))}</p></div><div className="text-right"><p className="text-xs text-muted">Value</p><p className="font-semibold" title={exactValue(get(i,'community'))}>{compactValue(get(i,'community'))}</p></div><div className="text-right"><p className="text-xs text-muted">Exists</p><p className="font-semibold" title={exactValue(get(i,'exists'))}>{compactValue(get(i,'exists'))}</p></div></div></Link>})}</div>}
-    <p className="text-xs text-muted">{newestFetch&&<>Latest RAP fetch on this page: <time dateTime={newestFetch}>{new Date(newestFetch).toLocaleString()}</time>. </>}RAP is a recorded market average. Value is a separate reviewed trading estimate; a dash means no reviewed value is available.</p>
-    <div className="flex items-center justify-between gap-2"><Button variant="secondary" disabled={pageNo===1||!page} onClick={()=>{apply({page:pageNo-1});window.scrollTo({top:0,behavior:'instant'});}}><ChevronLeft size={16}/>Previous</Button><span className="text-xs text-muted">Page {pageNo} of {lastPage}</span><Button variant="secondary" disabled={!page||page.nextCursor===null} onClick={()=>{apply({page:pageNo+1});window.scrollTo({top:0,behavior:'instant'});}}>Next<ChevronRight size={16}/></Button></div>
-  </div>
+  );
 }

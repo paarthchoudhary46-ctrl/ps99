@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { ButtonLink } from '@/components/ui/ButtonLink';
 import { Container } from '@/components/ui/Container';
-import { PageHeader } from '@/components/ui/PageHeader';
+
 import { Skeleton } from '@/components/ui/Skeleton';
 import { LiveExplorer } from '@/components/catalogue/LiveExplorer';
 import { SITE_NAME } from '@/lib/site';
@@ -39,17 +39,12 @@ function ValuesFallback() {
 
 export default function ValuesPage() {
   return (
-    <Container className="py-8 sm:py-10">
-      <PageHeader
-        title="Values list"
-        description="Search pets and items by price, variant and existence count."
-        actions={
-          <ButtonLink href="/calculator/" variant="secondary">
-            Trade calculator
-          </ButtonLink>
-        }
-      />
-      <div className="mt-6">
+    <Container className="py-4 sm:py-7">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Values</h1>
+        <ButtonLink href="/calculator/" variant="secondary">Trade calculator</ButtonLink>
+      </div>
+      <div className="mt-4">
         <Suspense fallback={<ValuesFallback />}>
           <LiveExplorer />
         </Suspense>
