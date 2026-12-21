@@ -1,7 +1,7 @@
 import Image from 'next/image';
 
 export function GameArt({name, className = '', priority = false}: {
-  name: 'gem'|'huge'|'titanic'|'giant'|'egg'|'enchant'|'cat';
+  name: 'gem'|'huge'|'titanic'|'giant'|'egg'|'enchant'|'cat'|'board'|'booth';
   className?: string;
   priority?: boolean;
 }) {

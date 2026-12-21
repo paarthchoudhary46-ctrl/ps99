@@ -31,10 +31,21 @@ export function compactValue(value: string | null | undefined):string {
   }
   return n.toString();
 }
-export function ItemArt({large=false,compact=false,image,category,variant}: {large?:boolean;compact?:boolean;image?:VariantView['image'];category?:string;variant?:string}) {
+// BIG Games collection icons for catalogue entries without published market artwork.
+const extraIcons: Record<string,string> = {
+  'Default Booth':'14988724636', 'Fire Booth':'14988724220',
+  'Maskot Booth':'14988723315', 'Pls Donate Booth':'14988722801',
+  'VIP Booth':'14988722264', 'Original Hoverboard':'14910756938',
+  'Bling Hoverboard':'14910770026', 'Blue Flying Carpet Hoverboard':'14910772029',
+  'Red Flying Carpet Hoverboard':'14910756675', 'Axolotl Hoverboard':'15280246245',
+};
+
+export function ItemArt({itemName,large=false,compact=false,image,category,variant}: {itemName?:string;large?:boolean;compact?:boolean;image?:VariantView['image'];category?:string;variant?:string}) {
   const [broken,setBroken]=useState('');
   const shape=large?'aspect-square w-full max-w-[180px]':compact?'h-12 w-12':'h-20 w-20';
-  if(image&&broken!==image.image.image_url)return <div className={'relative shrink-0 overflow-hidden rounded-xl '+shape}><Image src={image.image.image_url} alt="Item artwork" fill unoptimized sizes={large?'180px':compact?'48px':'80px'} loading="lazy" referrerPolicy="no-referrer" className="object-contain p-1" onError={()=>setBroken(image.image.image_url)}/></div>;
+  const icon = itemName && (category==='Booths'||category==='Hoverboards') && (!variant||variant==='base'||variant==='normal') ? extraIcons[itemName] : undefined;
+  const url = image?.image.image_url || (icon ? 'https://ps99.biggamesapi.io/image/'+icon : undefined);
+  if(url&&broken!==url)return <div className={'relative shrink-0 overflow-hidden rounded-xl '+shape}><Image src={url} alt="Item artwork" fill unoptimized sizes={large?'180px':compact?'48px':'80px'} loading="lazy" referrerPolicy="no-referrer" className="object-contain p-1" onError={()=>setBroken(url)}/></div>;
   const Icon=category==='Pets'?PawPrint:category==='Eggs'?Egg:category==='Enchants'?BookOpen:category==='Potions'?FlaskConical:category?Package:Gem;
   const tone=variant?.includes('rainbow')?'art-rainbow':variant?.includes('golden')?'art-gold':variant?.includes('shiny')?'art-shiny':'art-normal';
   return <div role="img" aria-label="Item artwork unavailable" className={'item-placeholder '+tone+' '+shape+' relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl'}><Icon className={large?'h-14 w-14':compact?'h-6 w-6':'h-9 w-9'} strokeWidth={1.6} aria-hidden/>{variant?.includes('shiny')&&<Sparkles size={13} className="absolute right-1 top-1"/>}</div>;
@@ -62,7 +73,7 @@ export function CatalogueCard({item, view, sourceKey, source, onVariant}: {item:
   const community = view?.community.find(p => p.source_key === sourceKey);
   return <article className="rounded-2xl border border-border bg-surface p-4 shadow-card transition hover:border-accent/40">
     <div className="flex items-center gap-3">
-      <ItemArt image={view?.image} category={item.item.game_category} variant={view?.variant.variant_key}/>
+      <ItemArt image={view?.image} itemName={item.item.display_name} category={item.item.game_category} variant={view?.variant.variant_key}/>
       <div className="min-w-0 flex-1">
         <p className="text-xs text-accent">{item.item.kind || item.item.game_category}</p>
         <Link href={detailHref(item.item.slug)} className="mt-1 flex items-start gap-1 font-display text-base font-semibold hover:text-accent">

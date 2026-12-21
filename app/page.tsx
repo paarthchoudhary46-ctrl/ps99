@@ -7,7 +7,7 @@ import {HeroSearch} from '@/components/home/HeroSearch';
 import {HomeMarket} from '@/components/catalogue/HomeMarket';
 import {SITE_NAME} from '@/lib/site';
 export const metadata:Metadata={title:{absolute:SITE_NAME+' — Pet Simulator 99 values'},description:'Check Pet Simulator 99 item prices, existence counts and compare trades.',alternates:{canonical:'/'}};
-const categories=[{name:'Huge pets',href:'/values/?category=Pets&kind=Huge',art:'huge'},{name:'Titanics',href:'/values/?category=Pets&kind=Titanic',art:'titanic'},{name:'Gargantuans',href:'/values/?category=Pets&kind=Gargantuan',art:'giant'},{name:'Eggs',href:'/values/?category=Eggs',art:'egg'},{name:'Enchants',href:'/values/?category=Enchants',art:'enchant'},{name:'All items',href:'/values/',art:'gem'}] as const;
+const categories=[{name:'Huge pets',href:'/values/?category=Pets&kind=Huge',art:'huge'},{name:'Titanics',href:'/values/?category=Pets&kind=Titanic',art:'titanic'},{name:'Gargantuans',href:'/values/?category=Pets&kind=Gargantuan',art:'giant'},{name:'Eggs',href:'/values/?category=Eggs',art:'egg'},{name:'Enchants',href:'/values/?category=Enchants',art:'enchant'},{name:'Booths',href:'/values/?category=Booths',art:'booth'},{name:'Hoverboards',href:'/values/?category=Hoverboards',art:'board'},{name:'All items',href:'/values/',art:'gem'}] as const;
 export default function HomePage(){return <Container className="pb-12 pt-5">
  <section className="meadow">
   <div className="relative z-10 lg:w-3/5"><h1 className="text-3xl font-black tracking-tight sm:text-5xl">Pet Simulator 99 <span className="text-accent">values</span></h1><p className="mt-3 text-base text-muted sm:text-lg">Check prices, see how many exist and compare trades.</p><div className="mt-6 max-w-xl"><HeroSearch suggestions={[]}/></div><div className="mt-5 flex flex-wrap gap-3"><Link className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-3 font-semibold text-background transition hover:brightness-110" href="/values/">Browse values <ArrowRight size={18}/></Link><Link className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-5 py-3 font-semibold hover:border-accent" href="/calculator/"><Calculator size={18}/>Trade calculator</Link></div></div>
@@ -18,7 +18,7 @@ export default function HomePage(){return <Container className="pb-12 pt-5">
  </section>
  <section className="mt-7">
   <h2 className="mb-3 text-xl font-bold">Browse by category</h2>
-  <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-6">
+  <div className="grid grid-cols-2 gap-2 min-[480px]:grid-cols-4 sm:gap-3 lg:grid-cols-8">
    {categories.map(({name,href,art})=>
     <Link key={name} href={href} className="category-tile">
      <GameArt name={art}/>{name}

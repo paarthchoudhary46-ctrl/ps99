@@ -99,7 +99,7 @@ export function LiveDetail() {
     <Link className="inline-flex items-center gap-2 text-sm text-muted hover:text-accent" href="/values/"><ArrowLeft size={16}/>Back to values</Link>
     {error?<DataNotice title="Item unavailable" text={error} error retry={()=>setRetry(x=>x+1)}/>:!page?<LoadingCatalogue count={2}/>:!item?<DataNotice title="Item not published" text="This item may not have been imported or published yet. Browse the available catalogue."/>:<>
       <section className="grid items-center gap-6 rounded-2xl border border-border bg-surface p-5 sm:grid-cols-[200px_1fr] sm:p-7">
-        <ItemArt large image={variant?.image} category={item.item.game_category} variant={variant?.variant.variant_key}/>
+        <ItemArt large image={variant?.image} itemName={item.item.display_name} category={item.item.game_category} variant={variant?.variant.variant_key}/>
         <div><p className="text-sm text-accent">{item.item.game_category}{item.item.kind?' · '+item.item.kind:''}</p><h1 className="mt-2 text-3xl font-bold sm:text-4xl">{item.item.display_name}</h1>
           {item.item.description && <p className="mt-3 text-sm leading-relaxed text-muted">{item.item.description}</p>}
           <p className="mt-3 text-sm text-muted">{item.item.tradeable===true?'Tradeable':item.item.tradeable===false?'Not tradeable':''}{item.item.rarity?item.item.rarity:''}</p>

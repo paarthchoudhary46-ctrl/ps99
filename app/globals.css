@@ -220,3 +220,6 @@
  .pet-scene span,.pet-scene span:last-child{font-size:1rem;top:0}
  .meadow a {font-size:.85rem;padding:.65rem .75rem}
 }
+.category-tile:nth-child(6){--tint:245 109 161}
+.category-tile:nth-child(7){--tint:251 192 34}
+@media(min-width:1024px) and (max-width:1150px){.category-tile{font-size:.83rem}}
