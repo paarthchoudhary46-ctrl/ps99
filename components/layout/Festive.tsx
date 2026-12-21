@@ -7,7 +7,7 @@ const defaults = {
   decor: true,
   snow: true,
   bubbles: true,
-  sound: false,
+  sound: true,
   volume: 30,
 };
 const storage = "ps99-festive-v1";
@@ -169,6 +169,7 @@ export function Festive() {
     [prefs.volume],
   );
   useEffect(() => {
+    if (!ready) return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     function click(e: MouseEvent) {
       if (
@@ -189,7 +190,7 @@ export function Festive() {
     }
     document.addEventListener("click", click, true);
     return () => document.removeEventListener("click", click, true);
-  }, [prefs, play]);
+  }, [prefs, play, ready]);
   return (
     <>
       <button
@@ -201,7 +202,7 @@ export function Festive() {
         onClick={() => panel.current?.showModal()}
       >
         <Snowflake size={19} />
-        {prefs.sound && prefs.volume > 0 && (
+        {ready && prefs.sound && prefs.volume > 0 && (
           <Volume2
             className="absolute -bottom-1 -right-1 rounded-full bg-surface"
             size={14}
