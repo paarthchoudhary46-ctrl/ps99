@@ -62,7 +62,7 @@ export function Footer() {
             Corporation or BIG Games. Pet Simulator 99 and all related names and images are trademarks of their respective
             owners. RAP is a recent average price, not a guaranteed trading value.
           </p>
-          <p className="mt-2">Data credit: <a href="https://ps99rap.com/" target="_blank" rel="noopener noreferrer" className="hover:underline">PS99RAP</a>.</p>
+          <p className="mt-2">Data credit: <a href="https://ps99rap.com/" target="_blank" rel="noopener noreferrer" className="hover:underline">PS99RAP</a>. Pet Simulator 99 artwork: <a href="https://www.biggames.io/" target="_blank" rel="noopener noreferrer" className="hover:underline">BIG Games</a>.</p>
           <p className="mt-2">&copy; {year} {SITE_NAME}</p>
         </div>
       </div>

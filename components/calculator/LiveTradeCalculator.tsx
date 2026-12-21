@@ -79,7 +79,7 @@ export function LiveTradeCalculator() {
     setRefreshing(true);setNotice('');
     const ids=Array.from(new Set([...trade.give,...trade.receive].map(l=>l.variantId)));
     let refreshed:CataloguePage|null=null;
-    try {refreshed=await loadCatalogueByVariantIds(ids);}catch{/* unavailable on failure */}
+    try {refreshed=await loadCatalogueByVariantIds(ids,true);}catch{/* unavailable on failure */}
     const items=new Map((refreshed?.items??[]).map(i=>[i.item.id,i]));
     const update=(lines:Line[])=>lines.map(l=>({...l,item:items.get(l.item.item.id)??{...l.item,variants:l.item.variants.map(v=>({...v,market:[],community:[]}))}}));
     setTrade(t=>({give:update(t.give),receive:update(t.receive)}));

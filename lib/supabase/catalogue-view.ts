@@ -68,10 +68,10 @@ async function hydrateCatalogue(page: Page<PublicItem>, variants: PublicItemVari
     ]);
     market.push(...latest); community.push(...values);
   }
-  // Optional image migration is separately approved. Missing schema or a failed read withholds
+  // Approved image migration is present. Missing schema or a failed read withholds
   // images only; the catalogue remains usable. Never load an uncredited third-party picture.
   const images: AttributedItemImage[] = [];
-  if (includeImages && process.env.NEXT_PUBLIC_PS99_IMAGE_ATTRIBUTION === 'true') {
+  if (includeImages) {
     for (const ids of chunks(variants.map(v=>v.id),40)) {
       try { images.push(...await collect(p=>fetchAttributedItemImages({...p,variantIds:ids}))); }
       catch { /* fail closed, no fallback external URL */ }

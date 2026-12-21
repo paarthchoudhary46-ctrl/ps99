@@ -5,8 +5,8 @@ The production branch must remain unchanged. The development preview is the only
 ## Implementation
 
 - Offline snapshot-bundle validator and explicit administrator-only staging command; no provider fetch or scheduled job.
-- Main calculator uses published catalogue values only. Exact BigInt arithmetic, quantities, additional gems, single source and metric, explicit price refresh, unavailable prices never treated as zero. The example-data calculator remains separate at /calculator/demo/.
-- Optional attributed item images require approved image sources and the image attribution migration. The build flag NEXT_PUBLIC_PS99_IMAGE_ATTRIBUTION remains false until rights and schema are verified.
+- Main calculator uses published catalogue values only. Exact BigInt arithmetic, quantities, additional gems, single source and metric, explicit price refresh, unavailable prices never treated as zero. The old demo path now redirects to the real calculator.
+- Optional attributed item images require approved image sources and the image attribution migration. Development now loads only attributed, RLS-visible images; the obsolete build flag was removed. Official direct thumbnail links are restricted to personal/noncommercial use.
 - Private account page /account/ includes sign-in, sign-up, password reset, display name, manual inventory and wishlist, and inventory estimates using exact current published values. The build flag NEXT_PUBLIC_PS99_ACCOUNTS_ENABLED remains false until database and auth verification. No Roblox account connection, public listing, messaging or trade execution.
 - The two applied migrations add the image source-key foreign key and owner-only account tables. They do not grant importer write privileges, approve data sources, change current auth configuration, or publish data. They were tested locally and applied to the designated development project on 2026-12-21. Hosted RLS and grants were verified.
 - The first genuine PS99RAP snapshot is now published on the development database. See PS99RAP-IMPORT.md for scope, counts, refresh limitations and verification.
@@ -35,7 +35,7 @@ It does not exercise Supabase's actual Auth email delivery or hosted RLS.
    https://github.com/BIG-Games-LLC/ps99-public-api-docs/blob/master/TERMS.md;
    PS99RAP terms and attribution/permission statement are at https://ps99rap.com/about.
    Confirm the exact source capabilities before registry approval. No data has been imported.
-2. The two migrations are applied to the designated development Supabase project; RLS and public access are verified. Image and account feature flags remain gated.
+2. The two migrations are applied to the designated development Supabase project; RLS and public access are verified. Image access is gated by per-row and source approval; the account feature flag remains disabled.
 3. Review Auth configuration: confirmation, password requirements, rate limits, exact
    development redirect URL and email delivery. Avoid public sign-up until emails work;
    Supabase default email delivery has restrictions. No secret keys in client code.
