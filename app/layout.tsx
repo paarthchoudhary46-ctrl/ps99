@@ -4,8 +4,6 @@ import './globals.css';
 import { Footer } from '@/components/layout/Footer';
 import { Navbar } from '@/components/layout/Navbar';
 import { CommandPalette } from '@/components/layout/CommandPalette';
-import { SampleDataBanner } from '@/components/ui/SampleDataBanner';
-import { getSiteMeta } from '@/lib/data';
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/site';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
@@ -33,7 +31,6 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const { isSampleData } = getSiteMeta();
   return (
     <html lang="en" suppressHydrationWarning className={`dark ${inter.variable} ${sora.variable}`}>
       <body>
@@ -44,7 +41,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
-        {isSampleData ? <SampleDataBanner /> : null}
         <Navbar />
         <main id="main" className="min-h-[60vh]">
           {children}

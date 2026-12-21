@@ -12,5 +12,4 @@ export const NAV_LINKS: { label: string; href: string }[] = [
   { label: 'YouTube', href: '/youtube' },
   { label: 'Updates', href: '/updates' },
   { label: 'Tools', href: '/tools' },
-  { label: 'Account', href: '/account' },
 ];

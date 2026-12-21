@@ -31,14 +31,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...(lastUpdated && (href === '/' || href === '/values') ? { lastModified: lastUpdated } : {}),
   }));
 
-  const guideEntries: MetadataRoute.Sitemap = getGuides().map((guide) => ({
+  const guideEntries: MetadataRoute.Sitemap = getGuides().filter(g=>!g.isSample).map((guide) => ({
     url: absoluteUrl(`/guides/${guide.slug}`),
     lastModified: guide.publishedAt,
     changeFrequency: 'monthly',
     priority: 0.6,
   }));
 
-  const updateEntries: MetadataRoute.Sitemap = getUpdates().map((update) => ({
+  const updateEntries: MetadataRoute.Sitemap = getUpdates().filter(u=>!u.isSample).map((update) => ({
     url: absoluteUrl(`/updates/${update.slug}`),
     lastModified: update.publishedAt,
     changeFrequency: 'monthly',

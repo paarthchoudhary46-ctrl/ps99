@@ -17,7 +17,7 @@ export const TOOLS: ToolInfo[] = [
   {
     href: '/tools/compare/',
     name: 'Compare Items',
-    description: 'Line up two to four items side by side and see which one wins on value, trend and demand.',
+    description: 'Line up two to four items side by side and compare their recorded RAP and existence counts.',
     icon: Scale,
   },
   {

@@ -9,7 +9,7 @@ import { SITE_NAME } from '@/lib/site';
 
 const TITLE = `Pet Simulator 99 Values List | ${SITE_NAME}`;
 const DESCRIPTION =
-  'Search and filter Pet Simulator 99 values for Huges, Titanics, Gargantuans, exclusives, eggs and more. Switch between Normal, Golden, Rainbow and Shiny variants.';
+  'Search and filter Values list for Huges, Titanics, Gargantuans, exclusives, eggs and more. Switch between Normal, Golden, Rainbow and Shiny variants.';
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -41,8 +41,8 @@ export default function ValuesPage() {
   return (
     <Container className="py-8 sm:py-10">
       <PageHeader
-        title="Pet Simulator 99 values"
-        description="Browse published pets and items. Compare RAP, community values and existence counts by source."
+        title="Values list"
+        description="Search pets and items by price, variant and existence count."
         actions={
           <ButtonLink href="/calculator/" variant="secondary">
             Trade calculator

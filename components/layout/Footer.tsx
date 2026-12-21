@@ -60,8 +60,9 @@ export function Footer() {
           <p>
             {SITE_NAME} is an unofficial fan site and is not affiliated with, endorsed by, or connected to Roblox
             Corporation or BIG Games. Pet Simulator 99 and all related names and images are trademarks of their respective
-            owners. Values are community estimates and can change at any time.
+            owners. RAP is a recent average price, not a guaranteed trading value.
           </p>
+          <p className="mt-2">Data credit: <a href="https://ps99rap.com/" target="_blank" rel="noopener noreferrer" className="hover:underline">PS99RAP</a>.</p>
           <p className="mt-2">&copy; {year} {SITE_NAME}</p>
         </div>
       </div>

@@ -4,7 +4,7 @@ const FAQ: { question: string; answer: string }[] = [
   {
     question: 'Where do the item values come from?',
     answer:
-      'Item values come from the data bundled with this site. They are community estimates that change often, and some may be sample placeholders, so double-check before trading.',
+      'Item prices are recorded RAP observations, which can change over time. RAP is not a guarantee of a fair trade.',
   },
   {
     question: 'Are the results exact?',
@@ -14,7 +14,7 @@ const FAQ: { question: string; answer: string }[] = [
   {
     question: 'Is anything I type saved or sent anywhere?',
     answer:
-      'No. Every tool runs in your browser. Nothing you enter is sent to a server, and the calculator history disappears when you leave the page.',
+      'Calculations run in your browser. Item search requests load public catalogue data; your selected items and quantities are not saved to an account.',
   },
   {
     question: 'What does shorthand like 1.5b mean?',

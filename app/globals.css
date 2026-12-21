@@ -159,3 +159,22 @@
 .winter-icon-violet { background:rgb(145 123 245 / .15);color:#a593ff; }
 .light .winter-icon-violet {color:#6b4ed0;}
 @media (prefers-reduced-motion: reduce) { .winter-snow,.winter-gem { animation:none; } }
+
+/* Compact market workspace: readable rows, subdued surfaces and responsive filters. */
+@layer base {
+ :root { --ps-bg: 11 17 25; --ps-surface: 19 28 39; --ps-surface-2: 28 40 53; --ps-border: 40 55 69; --ps-fg: 238 245 249; --ps-muted: 158 174 190; --ps-primary: 25 99 109; --ps-primary-hover: 19 82 91; --ps-accent: 103 222 200; }
+ :root.light { --ps-bg: 245 248 248; --ps-surface: 255 255 255; --ps-surface-2: 236 244 244; --ps-border: 216 228 228; --ps-fg: 20 40 45; --ps-muted: 80 107 111; --ps-accent: 10 120 105; --ps-primary: 10 120 105; --ps-primary-hover: 8 98 86; }
+ body { background-image: none; }
+ body::before {display:none;}
+}
+.market-hero {position:relative;background:radial-gradient(ellipse at 85% 5%,rgb(var(--ps-accent)/.14),transparent 65%),rgb(var(--ps-surface));}
+.market-hero-gem {animation: market-float 6s ease-in-out infinite;}
+.market-tab {border:1px solid rgb(var(--ps-border));border-radius:8px;padding:8px 13px;font-size:13px;font-weight:600;color:rgb(var(--ps-muted));transition:background .15s,color .15s;}
+.market-tab:hover {color:rgb(var(--ps-fg));background:rgb(var(--ps-surface-2));}
+.market-tab-active {border-color:rgb(var(--ps-accent)/.65);background:rgb(var(--ps-accent)/.13);color:rgb(var(--ps-accent));}
+.item-placeholder {background:linear-gradient(145deg,rgb(var(--ps-accent)/.14),rgb(var(--ps-surface-2)));color:rgb(var(--ps-accent));border:1px solid rgb(var(--ps-border)/.7);}
+.art-gold {background:linear-gradient(145deg,#d7a92233,rgb(var(--ps-surface-2)));color:#dfb748;}
+.art-rainbow {background:linear-gradient(145deg,#f8717133,#a78bfa33,#22d3ee33);color:rgb(var(--ps-fg));}
+.art-shiny {background:linear-gradient(145deg,#c084fc33,rgb(var(--ps-surface-2)));color:#c084fc;}
+@keyframes market-float {0%,100% {transform:translateY(0) rotate(-8deg);}50% {transform:translateY(-12px) rotate(-4deg);}}
+@media(prefers-reduced-motion:reduce){.market-hero-gem{animation:none!important;}.market-item{transition:none!important;}}

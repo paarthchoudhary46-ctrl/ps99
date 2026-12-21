@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
 import type {Session} from '@supabase/supabase-js';
 import {Button} from '@/components/ui/Button';
-import {DataNotice,VariantPicker,Credit,inputClass} from '@/components/catalogue/Shared';
+import {DataNotice,VariantPicker,inputClass} from '@/components/catalogue/Shared';
 import {getSupabaseClient} from '@/lib/supabase/client';
 import {readAccount,saveDisplayName,saveEntry,removeEntry,type PrivateAccount,type CollectionKind} from '@/lib/supabase/account-data';
 import {loadCatalogue,loadCatalogueByVariantIds,variantLabel,variantValue,type CataloguePage} from '@/lib/supabase/catalogue-view';
@@ -126,7 +126,7 @@ function PrivateDashboard({userId}:{userId:string}){
           <div className="grid gap-2 sm:grid-cols-2"><Field label="Metric"><select className={inputClass} value={metric} onChange={e=>setMetric(e.target.value as 'rap'|'community')}><option value="rap">RAP</option><option value="community">Community value</option></select></Field><Field label="Source"><select className={inputClass} value={sourceKey} onChange={e=>setSource(e.target.value)} disabled={!sources.length}>{!sources.length?<option value="">No published source</option>:sources.map(s=><option key={s.source_key} value={s.source_key}>{s.display_name}</option>)}</select></Field></div>
           <p className="text-sm text-muted">Estimated total (gems)</p><p className="break-all font-display text-3xl font-bold">{priceError?'Unavailable':formatGems(amount.value)}</p>
           {amount.missing>0&&<p className="text-sm text-warning">{amount.missing} variant(s) have no selected published value. Known subtotal: {formatGems(amount.known)} gems.</p>}
-          {sourceKey&&catalogue?.sources.get(sourceKey)&&<Credit source={catalogue.sources.get(sourceKey)!}/>}
+          
         </div>}
         <p className="my-3 text-sm text-muted">{list.length}/500 distinct variants</p>
         {!list.length?<p className="text-sm text-muted">Your {tab} is empty. Search published items below to add them.</p>:<ul className="divide-y divide-border">{list.map(r=>{

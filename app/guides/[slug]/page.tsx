@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import {LegacyRedirect} from '@/components/layout/LegacyRedirect';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, ArrowRight, CalendarDays, Clock } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
@@ -28,6 +29,7 @@ export function generateMetadata({ params }: GuidePageProps): Metadata {
   const guide = getGuideBySlug(params.slug);
   if (!guide) return { title: { absolute: `Guide not found | ${SITE_NAME}` } };
 
+  if (guide.isSample) return {robots:{index:false,follow:false}};
   const title = `${guide.title} | ${SITE_NAME}`;
   const url = `${SITE_URL}/guides/${guide.slug}/`;
 
@@ -52,6 +54,7 @@ export function generateMetadata({ params }: GuidePageProps): Metadata {
 export default function GuidePage({ params }: GuidePageProps) {
   const guide = getGuideBySlug(params.slug);
   if (!guide) notFound();
+  if (guide.isSample) return <LegacyRedirect href="/guides/"/>;
 
   const guides = [...getGuides()].sort(compareNewest);
   const index = guides.findIndex((entry) => entry.slug === guide.slug);

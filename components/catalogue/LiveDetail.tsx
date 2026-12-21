@@ -4,17 +4,18 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Clock, ChartNoAxesCombined } from 'lucide-react';
-import { LineChart, Line, Tooltip, ResponsiveContainer, XAxis, CartesianGrid } from 'recharts';
+import { LineChart, Line, Tooltip, ResponsiveContainer, XAxis, YAxis, CartesianGrid } from 'recharts';
 import { loadCatalogue, dataErrorMessage, exactValue, type CataloguePage, type VariantView } from '@/lib/supabase/catalogue-view';
 import { fetchMarketHistory, fetchCommunityValueHistory, type PublicMarketHistoryPoint, type PublicCommunityValue } from '@/lib/supabase/public-history';
 import { fetchSourceAttribution, type PublicSourceAttribution } from '@/lib/supabase/public-data';
 import { unwrap } from '@/lib/supabase/catalogue-view';
-import { Credit, FetchTime, DataNotice, LoadingCatalogue, ItemArt, VariantPicker, inputClass } from './Shared';
+import { FetchTime, DataNotice, LoadingCatalogue, ItemArt, VariantPicker, inputClass, compactValue } from './Shared';
 
 type Metric = 'rap' | 'exists' | 'community';
 type Point = { date: string; value: string; basis: string };
 function History({view, source}: {view: VariantView; source: PublicSourceAttribution}) {
   const [metric, setMetric] = useState<Metric>('rap');
+  const [days,setDays]=useState(30);
   const [points, setPoints] = useState<Point[] | null>(null);
   const [error,setError] = useState<string|null>(null);
   const [retry,setRetry] = useState(0);
@@ -28,33 +29,39 @@ function History({view, source}: {view: VariantView; source: PublicSourceAttribu
       const rows = metric === 'community' ?
         unwrap(await fetchCommunityValueHistory({variantId:view.variant.id,sourceKey:source.source_key,limit:100})).rows.map((r:PublicCommunityValue)=>({date:r.effective_at,value:r.value_text,basis:'Approved community value'}))
         : unwrap(await fetchMarketHistory({variantId:view.variant.id,sourceKey:source.source_key,metric,limit:100})).rows.map((r:PublicMarketHistoryPoint)=>({date:r.observed_at,value:r.value_text,basis:r.observed_at_basis==='provider_reported'?'Provider reported':'Collected snapshot'}));
-      if (live) setPoints(rows);
+      if (live) {
+        const latest=metric==='community'?view.community.find(v=>v.source_key===source.source_key):view.market.find(v=>v.source_key===source.source_key)?.[metric];
+        const time=latest&&('effective_at' in latest?latest.effective_at:latest.fetched_at);
+        const point=latest&&time?{date:time,value:latest.value_text,basis:'Latest recorded value'}:null;
+        setPoints(point&&!rows.some(r=>Date.parse(r.date)===Date.parse(point.date))?[point,...rows]:rows);
+      }
     }
     run().catch(err=>{if(live)setError(dataErrorMessage(err));});
     return () => {live=false;};
-  }, [view.variant.id,source.source_key,metric,retry]);
-  const big = points?.map(p=>BigInt(p.value)) ?? [];
+  }, [view.variant.id,view.market,view.community,source.source_key,metric,retry]);
+  const filtered=points?.filter(p=>Date.parse(p.date)>=Date.now()-days*86400000)??[];
+  const big = filtered.map(p=>BigInt(p.value));
   const min = big.reduce((m,v)=>v<m?v:m,big[0]??0n), max = big.reduce((m,v)=>v>m?v:m,big[0]??0n);
-  const chart = points?.slice().reverse().map(p=>({...p,position:max===min?50:Number((BigInt(p.value)-min)*10000n/(max-min))/100,
-    label:new Date(p.date).toLocaleDateString(undefined,{month:'short',day:'numeric'})})) ?? [];
+  const chart = filtered.slice().reverse().map(p=>({...p,timestamp:Date.parse(p.date),position:max===min?50:Number((BigInt(p.value)-min)*10000n/(max-min))/100,
+    label:new Date(p.date).toLocaleDateString(undefined,{month:'short',day:'numeric'})}));
   return <section className="rounded-2xl border border-border bg-surface p-5">
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-lg font-bold"><ChartNoAxesCombined size={20} className="text-accent"/>History</h2>
       <label className="text-xs text-muted">Metric<select value={metric} className={inputClass+' mt-1'} onChange={e=>setMetric(e.target.value as Metric)}><option value="rap">RAP</option><option value="exists">Existence</option><option value="community">Community value</option></select></label>
     </div>
-    <p className="mt-1 text-sm text-muted">{source.display_name} · up to 100 most recent published observations</p>
-    {error?<DataNotice title="History unavailable" text={error} error retry={()=>setRetry(x=>x+1)}/>:points===null?<div className="mt-6 h-44 animate-pulse rounded-xl bg-surface-2" aria-label="Loading history"/>:!points.length?<p className="mt-6 rounded-xl border border-dashed border-border p-7 text-center text-sm text-muted">No published historical observations for this variant and source.</p>:<>
-      <div className="mt-5 flex flex-wrap justify-between gap-2 text-xs text-muted"><span>Low: {exactValue(min.toString())}</span><span>High: {exactValue(max.toString())}</span></div>
+    <div className="mt-3 flex flex-wrap gap-2">{[7,30,90].map(d=><button key={d} aria-pressed={days===d} className={'market-tab '+(days===d?'market-tab-active':'')} onClick={()=>setDays(d)}>{d}D</button>)}</div>
+    {error?<DataNotice title="History unavailable" text={error} error retry={()=>setRetry(x=>x+1)}/>:points===null?<div className="mt-6 h-44 animate-pulse rounded-xl bg-surface-2" aria-label="Loading history"/>:!filtered.length?<p className="mt-6 rounded-xl border border-dashed border-border p-7 text-center text-sm text-muted">Historical data is not available for this variant yet.</p>:<>
+      {filtered.length===1&&<p className="mt-4 text-sm text-muted">One recorded observation. A trend will appear once more observations are available.</p>}<div className="mt-5 flex flex-wrap justify-between gap-2 text-xs text-muted"><span>Low: {exactValue(min.toString())}</span><span>High: {exactValue(max.toString())}</span></div>
       <div className="mt-3 h-56 w-full" role="img" aria-label="Relative value history chart. Exact observations listed below.">
         <ResponsiveContainer width="100%" height="100%"><LineChart data={chart} margin={{top:10,right:12,left:12,bottom:6}}>
           <CartesianGrid vertical={false} stroke="currentColor" opacity={0.08}/>
-          <XAxis dataKey="label" tick={{fontSize:11,fill:'currentColor'}} tickLine={false} axisLine={false} minTickGap={30}/>
+          <XAxis dataKey="timestamp" type="number" scale="time" domain={['dataMin','dataMax']} tickFormatter={t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'})} tick={{fontSize:11,fill:'currentColor'}} tickLine={false} axisLine={false} minTickGap={30}/><YAxis domain={[0,100]} tickFormatter={p=>compactValue((min+(max-min)*BigInt(Math.round(p))/100n).toString())} tick={{fontSize:11,fill:'currentColor'}} tickLine={false} axisLine={false} width={65}/>
           <Tooltip content={({active,payload})=>active&&payload?.length?<div className="rounded-xl border border-border bg-surface p-3 text-xs shadow-card"><p className="text-muted">{new Date(payload[0].payload.date).toLocaleString()}</p><p className="mt-1 font-semibold">{exactValue(payload[0].payload.value)}</p><p className="text-muted">{payload[0].payload.basis}</p></div>:null}/>
           <Line dataKey="position" stroke="#22b8d0" strokeWidth={2.5} type="linear" dot={chart.length<=10} isAnimationActive={false}/>
         </LineChart></ResponsiveContainer>
       </div>
-      <details className="mt-3 rounded-xl border border-border p-3"><summary className="cursor-pointer text-sm font-medium">Exact historical observations ({points.length})</summary><ul className="mt-2 max-h-72 divide-y divide-border overflow-y-auto">{points.map((p,i)=><li key={i} className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs"><span>{new Date(p.date).toLocaleString()} · {p.basis}</span><strong className="tabular-nums">{exactValue(p.value)}</strong></li>)}</ul></details>
+      <details className="mt-3 rounded-xl border border-border p-3"><summary className="cursor-pointer text-sm font-medium">Exact historical observations ({filtered.length})</summary><ul className="mt-2 max-h-72 divide-y divide-border overflow-y-auto">{filtered.map((p,i)=><li key={i} className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs"><span>{new Date(p.date).toLocaleString()} · {p.basis}</span><strong className="tabular-nums">{exactValue(p.value)}</strong></li>)}</ul></details>
     </>}
-    <div className="mt-3"><Credit source={source}/></div>
+    
   </section>;
 }
 
@@ -64,30 +71,31 @@ export function LiveDetail() {
   const [error, setError] = useState<string|null>(null);
   const [retry, setRetry] = useState(0);
   const [chosen, setChosen] = useState<number>();
-  const [sourceKey, setSourceKey] = useState('');
+  const sourceKey = 'ps99rap';
+  const initialVariant=Number(useSearchParams().get('variant'));
   useEffect(() => {
     let current=true;
-    setPage(null); setError(null); setChosen(undefined); setSourceKey('');
+    setPage(null); setError(null); setChosen(initialVariant>0?initialVariant:undefined);
     if (!slug || slug.length>200) {setError('This item link is incomplete or invalid.');return;}
     loadCatalogue({slug,limit:1}).then(r=>{if(current)setPage(r);}).catch(err=>{if(current)setError(dataErrorMessage(err));});
     return ()=>{current=false;};
-  },[slug,retry]);
+  },[slug,retry,initialVariant]);
   const item = page?.items[0];
   const variant = item?.variants.find(v=>v.variant.id===chosen) ?? item?.variants[0];
   const availableKeys = new Set([...(variant?.market.map(v=>v.source_key)??[]),...(variant?.community.map(v=>v.source_key)??[])]);
   const sources = [...(page?.sources.values()??[])].filter(s=>availableKeys.has(s.source_key));
-  const source = sources.find(s=>s.source_key===sourceKey)??sources[0];
+  const source = sources.find(s=>s.source_key===sourceKey);
   const latest = variant?.market.find(v=>v.source_key===source?.source_key);
   const community = variant?.community.find(v=>v.source_key===source?.source_key);
   return <div className="space-y-6">
     <Link className="inline-flex items-center gap-2 text-sm text-muted hover:text-accent" href="/values/"><ArrowLeft size={16}/>Back to values</Link>
     {error?<DataNotice title="Item unavailable" text={error} error retry={()=>setRetry(x=>x+1)}/>:!page?<LoadingCatalogue count={2}/>:!item?<DataNotice title="Item not published" text="This item may not have been imported or published yet. Browse the available catalogue."/>:<>
       <section className="grid items-center gap-6 rounded-2xl border border-border bg-surface p-5 sm:grid-cols-[200px_1fr] sm:p-7">
-        <ItemArt large image={variant?.image}/>
+        <ItemArt large image={variant?.image} category={item.item.game_category} variant={variant?.variant.variant_key}/>
         <div><p className="text-sm text-accent">{item.item.game_category}{item.item.kind?' · '+item.item.kind:''}</p><h1 className="mt-2 text-3xl font-bold sm:text-4xl">{item.item.display_name}</h1>
           {item.item.description && <p className="mt-3 text-sm leading-relaxed text-muted">{item.item.description}</p>}
-          <p className="mt-3 text-sm text-muted">Tradeability: {item.item.tradeable===null?'Unknown':item.item.tradeable?'Tradeable':'Not tradeable'}{item.item.rarity?' · '+item.item.rarity:''}</p>
-          <div className="mt-5 grid gap-3 sm:grid-cols-2"><VariantPicker item={item} selected={variant} onChange={setChosen}/><label className="text-xs text-muted">Data source<select className={inputClass+' mt-1'} value={source?.source_key??''} disabled={!sources.length} onChange={e=>setSourceKey(e.target.value)}>{!sources.length&&<option value="">No observations</option>}{sources.map(s=><option key={s.source_key} value={s.source_key}>{s.display_name}</option>)}</select></label></div>
+          <p className="mt-3 text-sm text-muted">{item.item.tradeable===true?'Tradeable':item.item.tradeable===false?'Not tradeable':''}{item.item.rarity?item.item.rarity:''}</p>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2"><VariantPicker item={item} selected={variant} onChange={setChosen}/></div>
         </div>
       </section>
       <section className="grid gap-4 sm:grid-cols-3">
@@ -96,8 +104,8 @@ export function LiveDetail() {
           {label:'Existence count',value:latest?.exists?.value_text,time:latest?.exists?.fetched_at,basis:latest?.exists?.provider_observed_at}].map(({label,value,time,basis})=>
           <div key={label} className="rounded-2xl border border-border bg-surface p-5"><p className="text-sm text-muted">{label}</p><p className="mt-3 break-all font-display text-2xl font-bold tabular-nums">{exactValue(value)}</p>{time&&<p className="mt-3 flex items-center gap-1"><Clock size={13} className="text-muted"/><FetchTime time={time} label={label==='Community value'?'Effective':'Fetched'}/></p>}{basis&&<p><FetchTime time={basis} label="Provider observation"/></p>}</div>)}
       </section>
-      {source&&variant?<History key={variant.variant.id+':'+source.source_key} view={variant} source={source}/>:<DataNotice title="No published market observations" text="RAP, existence and community values are independent. Missing observations are not treated as zero."/>}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-surface p-5"><p className="text-sm text-muted">Compare trades using published observations from a single source.</p><Link href={'/calculator/?slug='+encodeURIComponent(item.item.slug)+(variant?'&variant='+variant.variant.id:'')} className="font-semibold text-accent">Add to calculator →</Link></div>
+      {source&&variant?<History key={variant.variant.id+':'+source.source_key} view={variant} source={source}/>:<DataNotice title="No price data available" text="This variant has no recorded price or existence count yet."/>}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-surface p-5"><p className="text-sm text-muted">Check this item in a trade.</p><Link href={'/calculator/?slug='+encodeURIComponent(item.item.slug)+(variant?'&variant='+variant.variant.id:'')} className="font-semibold text-accent">Add to calculator →</Link></div>
     </>}
   </div>;
 }

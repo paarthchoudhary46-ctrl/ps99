@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 };
 
 export default function UpdatesPage() {
-  const updates = getUpdates();
+  const updates = getUpdates().filter(u=>!u.isSample);
   const officialCount = updates.filter((update) => update.source === 'official').length;
   const linkedCount = updates.filter((update) => update.sourceUrl !== null).length;
 

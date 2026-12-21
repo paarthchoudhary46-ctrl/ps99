@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import {LegacyRedirect} from '@/components/layout/LegacyRedirect';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, CalendarDays, ShieldCheck, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
@@ -29,6 +30,7 @@ export function generateMetadata({ params }: UpdatePageProps): Metadata {
   const update = getUpdateBySlug(params.slug);
   if (!update) return { title: { absolute: `Update not found | ${SITE_NAME}` } };
 
+  if (update.isSample) return {robots:{index:false,follow:false}};
   const title = `${update.title} | ${SITE_NAME}`;
   const url = `${SITE_URL}/updates/${update.slug}/`;
 
@@ -54,6 +56,7 @@ export function generateMetadata({ params }: UpdatePageProps): Metadata {
 export default function UpdatePage({ params }: UpdatePageProps) {
   const update = getUpdateBySlug(params.slug);
   if (!update) notFound();
+  if (update.isSample) return <LegacyRedirect href="/updates/"/>;
 
   const updates = [...getUpdates()].sort(compareNewest);
   const index = updates.findIndex((entry) => entry.slug === update.slug);

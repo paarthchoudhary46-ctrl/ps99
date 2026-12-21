@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { CompareItems } from '@/components/tools/CompareItems';
+import {LiveItemTools} from '@/components/tools/LiveItemTools';
 import { ToolShell } from '@/components/tools/ToolShell';
 
 const TITLE = 'Compare Pet Simulator 99 Items - PS99 Values';
-const DESCRIPTION = 'Compare two to four Pet Simulator 99 items side by side on value, change, demand and rarity.';
+const DESCRIPTION = 'Compare two to four Pet Simulator 99 items side by side on RAP and existence counts.';
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -16,9 +16,9 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <ToolShell title="CompareItems" description="Compare two to four Pet Simulator 99 items side by side on value, change, demand and rarity.">
+    <ToolShell title="Compare items" description="Compare two to four Pet Simulator 99 items side by side on RAP and existence counts.">
       <Suspense fallback={<Skeleton className="h-96 rounded-2xl" />}>
-        <CompareItems />
+        <LiveItemTools mode="compare"/>
       </Suspense>
     </ToolShell>
   );

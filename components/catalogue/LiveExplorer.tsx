@@ -1,92 +1,42 @@
 'use client';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import {useEffect,useRef,useState,type FormEvent} from 'react';
+import {useRouter,useSearchParams} from 'next/navigation';
 import Link from 'next/link';
-import { Search, LayoutGrid, List, ChevronLeft, ChevronRight, FlaskConical } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
-import { COLLECTIONS, loadCatalogue, type CataloguePage, type ItemView, variantValue, compareExact, exactValue, detailHref, dataErrorMessage } from '@/lib/supabase/catalogue-view';
-import { CatalogueCard, LoadingCatalogue, DataNotice, Credit, FetchTime, VariantPicker, inputClass } from './Shared';
+import {Search,LayoutGrid,List,ChevronLeft,ChevronRight,ArrowUpRight} from 'lucide-react';
+import {Button} from '@/components/ui/Button';
+import {COLLECTIONS,variantValue,exactValue,variantLabel,dataErrorMessage,detailHref,type ItemView} from '@/lib/supabase/catalogue-view';
+import {loadRankedCatalogue,MARKET_SOURCE,RANKED_PAGE_SIZE,SORTS,VARIANTS,type RankSort,type RankedPage} from '@/lib/supabase/ranked-catalogue';
+import {ItemArt,LoadingCatalogue,DataNotice,inputClass,compactValue} from './Shared';
 
-export function LiveExplorer() {
-  const params = useSearchParams();
-  const router = useRouter();
-  const search = (params.get('search') ?? '').slice(0, 80);
-  const cat = (params.get('category') ?? '').slice(0, 100);
-  const kind = (params.get('kind') ?? '').slice(0, 100);
-  const input = useRef<HTMLInputElement>(null);
-  const [term, setTerm] = useState(search);
-  const [view, setView] = useState<'grid'|'table'>('grid');
-  const [page, setPage] = useState<CataloguePage | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [retry, setRetry] = useState(0);
-  const [source, setSource] = useState('');
-  const [sort, setSort] = useState('id');
-  const [chosen, setChosen] = useState<Record<number, number>>({});
-  const [paging, setPaging] = useState<{key: string; cursors: number[]}>({key:'',cursors:[0]});
-  const filterKey = JSON.stringify([search, cat, kind]);
-  const cursors = paging.key === filterKey ? paging.cursors : [0];
-  const after = cursors[cursors.length - 1];
-  useEffect(() => { setTerm(search); }, [search]);
-  useEffect(() => { if (params.get('focus') === 'search') input.current?.focus(); }, [params]);
-  useEffect(() => {
-    let live = true;
-    setPage(null); setError(null); setChosen({});
-    loadCatalogue({ after, ...(search ? {search} : {}), ...(cat ? {category:cat} : {}), ...(kind ? {kind} : {}) })
-      .then(result => {if (live) setPage(result);})
-      .catch(err => {if (live) setError(dataErrorMessage(err));});
-    return () => {live = false;};
-  }, [after, search, cat, kind, retry]);
-
-  function apply(next: {search?: string; category?: string; kind?: string}) {
-    const q = new URLSearchParams();
-    for (const [key, value] of Object.entries(next)) if (value) q.set(key, value);
-    setPaging({key:'',cursors:[0]});
-    router.replace('/values/' + (q.size ? '?' + q.toString() : ''), {scroll:false});
-  }
-  function submit(event: FormEvent) {event.preventDefault(); apply({search:term.trim(),category:cat,kind});}
-  const sources = [...(page?.sources.values() ?? [])].sort((a,b) => a.display_name.localeCompare(b.display_name));
-  const sourceKey = sources.some(s => s.source_key === source) ? source : sources[0]?.source_key ?? '';
-  const sourceObj = page?.sources.get(sourceKey);
-  const selected = (item: ItemView) => item.variants.find(v => v.variant.id === chosen[item.item.id]) ?? item.variants[0];
-  const items = [...(page?.items ?? [])];
-  if (sort === 'name') items.sort((a,b) => a.item.display_name.localeCompare(b.item.display_name));
-  if (sort === 'rap-high' || sort === 'rap-low') items.sort((a,b) => compareExact(variantValue(selected(a),sourceKey,'rap'), variantValue(selected(b),sourceKey,'rap'),sort === 'rap-low'));
-  if (sort === 'value-high') items.sort((a,b) => compareExact(variantValue(selected(a),sourceKey,'community'),variantValue(selected(b),sourceKey,'community')));
-  return <div className="space-y-5">
-    <div className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
-      <form onSubmit={submit} className="flex gap-2" role="search">
-        <label className="relative min-w-0 flex-1"><span className="sr-only">Search published items</span><Search size={18} className="absolute left-3 top-3.5 text-muted" aria-hidden/>
-          <input ref={input} className={inputClass+' pl-10'} value={term} onChange={e => setTerm(e.target.value)} maxLength={80} placeholder="Search pets, eggs, items…"/>
-        </label><Button type="submit" className="h-11">Search</Button>
-      </form>
-      <div className="mt-4 flex flex-wrap gap-2">
-        {[['All items','',''],['Huge pets','Pets','Huge'],['Titanics','Pets','Titanic'],['Gargantuans','Pets','Gargantuan'],['All pets','Pets',''],['Eggs','Eggs',''],['Enchants','Enchants','']].map(([label,c,k]) =>
-          <button key={label} type="button" aria-pressed={cat===c && kind===k} onClick={() => apply({search,category:c,kind:k})} className={`rounded-xl border px-3 py-2 text-xs font-medium transition ${cat===c&&kind===k ? 'border-accent/60 bg-accent/10 text-accent':'border-border text-muted hover:text-foreground'}`}>{label}</button>
-        )}
-      </div>
-      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <label className="text-xs text-muted">Collection<select className={inputClass+' mt-1'} value={cat} onChange={e => apply({search,category:e.target.value})}><option value="">All collections</option>{cat&&!COLLECTIONS.includes(cat as typeof COLLECTIONS[number])&&<option>{cat}</option>}{COLLECTIONS.map(c=><option key={c}>{c}</option>)}</select></label>
-        <label className="text-xs text-muted">Data source<select className={inputClass+' mt-1'} value={sourceKey} disabled={!sources.length} onChange={e => setSource(e.target.value)}>{!sources.length&&<option value="">No published observations</option>}{sources.map(s=><option key={s.source_key} value={s.source_key}>{s.display_name}</option>)}</select></label>
-        <label className="text-xs text-muted">Sort this page<select className={inputClass+' mt-1'} value={sort} onChange={e => setSort(e.target.value)}><option value="id">Catalogue order</option><option value="name">Name A–Z</option><option value="rap-high">RAP: high to low</option><option value="rap-low">RAP: low to high</option><option value="value-high">Community value: high to low</option></select></label>
-      </div>
+const tabs=[['All items','',''],['Huge','Pets','Huge'],['Titanic','Pets','Titanic'],['Gargantuan','Pets','Gargantuan'],['Pets','Pets',''],['Eggs','Eggs',''],['Enchants','Enchants','']];
+const variantNames=['All variants','Normal','Golden','Rainbow','Shiny','Golden shiny','Rainbow shiny'];
+export function LiveExplorer(){
+  const params=useSearchParams(),router=useRouter();
+  const search=(params.get('search')??'').slice(0,80),category=(params.get('category')??'').slice(0,100),kind=(params.get('kind')??'').slice(0,100);
+  const rawVariant=params.get('variant')??'',variant=VARIANTS.includes(rawVariant as typeof VARIANTS[number])?rawVariant:'';
+  const rawSort=params.get('sort')??'rap-desc',sort=SORTS.includes(rawSort as RankSort)?rawSort as RankSort:'rap-desc';
+  const rawPage=Number(params.get('page')??1),pageNo=Number.isSafeInteger(rawPage)&&rawPage>=1&&rawPage<=834?rawPage:1;
+  const [term,setTerm]=useState(search),[view,setView]=useState<'grid'|'table'>('table'),[page,setPage]=useState<RankedPage|null>(null),[error,setError]=useState<string|null>(null),[retry,setRetry]=useState(0);
+  const input=useRef<HTMLInputElement>(null);
+  useEffect(()=>setTerm(search),[search]);
+  useEffect(()=>{if(params.get('focus')==='search')input.current?.focus();},[params]);
+  useEffect(()=>{let active=true;setPage(null);setError(null);loadRankedCatalogue({search,category,kind,variant,sort,offset:(pageNo-1)*RANKED_PAGE_SIZE}).then(p=>{if(active)setPage(p);}).catch(e=>{if(active)setError(dataErrorMessage(e));});return()=>{active=false;};},[search,category,kind,variant,sort,pageNo,retry]);
+  function apply(p:Record<string,string|number>){const q=new URLSearchParams();Object.entries({search,category,kind,variant,sort,page:1,...p}).forEach(([k,v])=>{if(v&&!(k==='page'&&v===1)&&!(k==='sort'&&v==='rap-desc'))q.set(k,String(v));});router.replace('/values/'+(q.size?'?'+q.toString():''),{scroll:false});}
+  function submit(e:FormEvent){e.preventDefault();apply({search:term.trim()});}
+  const items=page?.items??[],lastPage=Math.max(1,Math.ceil((page?.total??0)/RANKED_PAGE_SIZE));
+  const get=(i:ItemView,m:'rap'|'exists'|'community')=>variantValue(i.variants[0],MARKET_SOURCE,m);
+  const href=(i:ItemView)=>detailHref(i.item.slug)+(i.variants[0]?'&variant='+i.variants[0].variant.id:'');
+  return <div className="space-y-4">
+    <div className="market-toolbar rounded-2xl border border-border bg-surface p-4 sm:p-5">
+      <form onSubmit={submit} role="search" className="flex gap-2"><label className="relative flex-1 min-w-0"><span className="sr-only">Search pets and items</span><Search size={19} className="absolute left-3 top-3.5 text-muted"/><input ref={input} value={term} onChange={e=>setTerm(e.target.value)} maxLength={80} className={inputClass+' pl-10'} placeholder="Find a pet or item…"/></label><Button type="submit" className="h-11">Search</Button></form>
+      <div className="mt-4 flex flex-wrap gap-2">{tabs.map(([label,c,k])=><button key={label} aria-pressed={category===c&&kind===k} onClick={()=>apply({category:c,kind:k,variant:''})} className={'market-tab '+(category===c&&kind===k?'market-tab-active':'')}>{label}</button>)}</div>
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3"><label className="text-xs font-medium text-muted">Category<select value={category} onChange={e=>apply({category:e.target.value,kind:'',variant:''})} className={inputClass+' mt-1'}><option value="">All categories</option>{category&&!COLLECTIONS.includes(category as typeof COLLECTIONS[number])&&<option>{category}</option>}{COLLECTIONS.map(c=><option key={c}>{c}</option>)}</select></label>
+      <label className="text-xs font-medium text-muted">Variant<select value={variant} onChange={e=>apply({variant:e.target.value})} className={inputClass+' mt-1'}>{VARIANTS.map((v,i)=><option key={v} value={v}>{variantNames[i]}</option>)}</select></label>
+      <label className="col-span-2 text-xs font-medium text-muted sm:col-span-1">Sort by<select value={sort} onChange={e=>apply({sort:e.target.value})} className={inputClass+' mt-1'}><option value="rap-desc">Highest RAP</option><option value="rap-asc">Lowest RAP</option><option value="exists-desc">Most copies</option><option value="exists-asc">Fewest copies</option><option value="name">Name A–Z</option></select></label></div>
     </div>
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <p className="text-sm text-muted" aria-live="polite">{page ? `${items.length} published items · Page ${cursors.length}` : error ? 'Connection unavailable' : 'Loading catalogue…'}</p>
-      <div className="flex items-center gap-2"><Link className="inline-flex items-center gap-1 text-xs text-muted hover:text-accent" href="/values/demo/"><FlaskConical size={15}/>Demo catalogue</Link>
-        <Button variant={view==='grid'?'primary':'secondary'} size="sm" aria-label="Grid view" aria-pressed={view==='grid'} onClick={()=>setView('grid')}><LayoutGrid size={16}/></Button>
-        <Button variant={view==='table'?'primary':'secondary'} size="sm" aria-label="Table view" aria-pressed={view==='table'} onClick={()=>setView('table')}><List size={16}/></Button>
-      </div>
-    </div>
-    {error ? <DataNotice title="Catalogue unavailable" text={error} error retry={()=>setRetry(v=>v+1)}/> : !page ? <LoadingCatalogue/> : items.length===0 ?
-      <DataNotice title={search||cat||kind ? 'No matching published items' : 'The public catalogue is being prepared'} text={search||cat||kind ? 'Try another search or collection. Only approved, published items appear here.' : 'Verified items and market prices will appear after authorized data has been imported and published. Sample prices are never shown as live.'} retry={()=>setRetry(v=>v+1)}/> :
-      view==='grid' ? <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{items.map(item => <CatalogueCard key={item.item.id} item={item} view={selected(item)} onVariant={id=>setChosen(c=>({...c,[item.item.id]:id}))} sourceKey={sourceKey} source={sourceObj}/>)}</div> :
-      <div className="overflow-x-auto rounded-2xl border border-border bg-surface"><table className="w-full min-w-[680px] text-left text-sm"><thead className="border-b border-border text-xs text-muted"><tr>{['Item','Variant','RAP','Community value','Exists','Data source'].map(x=><th key={x} scope="col" className="px-4 py-3">{x}</th>)}</tr></thead><tbody>{items.map(item=>{
-        const v=selected(item); const latest=v?.market.find(m=>m.source_key===sourceKey); const comm=v?.community.find(m=>m.source_key===sourceKey);
-        return <tr key={item.item.id} className="border-b border-border last:border-0"><th className="px-4 py-3 font-medium"><Link href={detailHref(item.item.slug)} className="hover:text-accent">{item.item.display_name}</Link><p className="text-xs font-normal text-muted">{item.item.game_category}</p></th><td className="px-4 py-3"><VariantPicker item={item} selected={v} onChange={id=>setChosen(c=>({...c,[item.item.id]:id}))}/></td>{(['rap','community','exists'] as const).map(metric=><td key={metric} className="px-4 py-3 tabular-nums"><p>{exactValue(variantValue(v,sourceKey,metric))}</p>{metric==='community'&&comm?<FetchTime label="Effective" time={comm.effective_at}/>:metric!=='community'&&latest?.[metric]?<FetchTime time={latest[metric]?.fetched_at}/>:null}</td>)}<td className="px-4 py-3">{sourceObj?<Credit source={sourceObj}/>: '—'}</td></tr>;
-      })}</tbody></table></div>}
-    <div className="flex items-center justify-between gap-3">
-      <Button variant="secondary" disabled={cursors.length===1 || !page} onClick={()=>{setPaging({key:filterKey,cursors:cursors.slice(0,-1)}); window.scrollTo({top:0,behavior:'instant'});}}><ChevronLeft size={16}/>Previous</Button>
-      <Button variant="secondary" disabled={!page || page.nextCursor===null} onClick={()=>{if(page?.nextCursor!=null){setPaging({key:filterKey,cursors:[...cursors,page.nextCursor]}); window.scrollTo({top:0,behavior:'instant'});}}}>Next<ChevronRight size={16}/></Button>
-    </div>
-  </div>;
+    <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted" aria-live="polite">{page? (page.total? <><strong className="text-foreground">{page.total.toLocaleString()} items</strong> · {((pageNo-1)*RANKED_PAGE_SIZE+1).toLocaleString()}–{Math.min(pageNo*RANKED_PAGE_SIZE,page.total).toLocaleString()}</>:'No results'):error?'Unable to load':'Loading items…'}</p><div className="flex gap-1 rounded-xl border border-border bg-surface p-1"><button onClick={()=>setView('table')} aria-label="List view" aria-pressed={view==='table'} className={'rounded-lg p-2 '+(view==='table'?'bg-accent/15 text-accent':'text-muted')}><List size={18}/></button><button onClick={()=>setView('grid')} aria-label="Grid view" aria-pressed={view==='grid'} className={'rounded-lg p-2 '+(view==='grid'?'bg-accent/15 text-accent':'text-muted')}><LayoutGrid size={18}/></button></div></div>
+    {error?<DataNotice title="Values unavailable" text={error} error retry={()=>setRetry(x=>x+1)}/>:!page?<LoadingCatalogue/>:!items.length?<DataNotice title="No matching items" text="Try a different search or variant." retry={()=>apply({search:'',category:'',kind:'',variant:'',sort:'rap-desc'})}/>:view==='table'?<div className="overflow-hidden rounded-2xl border border-border bg-surface">
+      <div className="overflow-x-auto"><table className="w-full min-w-[480px] text-left text-sm"><thead className="bg-surface-2/70 text-xs text-muted"><tr><th className="p-4 font-semibold">Item</th><th className="px-3 py-3 text-right font-semibold"><button className="hover:text-accent" onClick={()=>apply({sort:sort==='rap-desc'?'rap-asc':'rap-desc'})}>RAP {sort==='rap-desc'?'↓':sort==='rap-asc'?'↑':''}</button></th><th className="px-3 py-3 text-right font-semibold"><button className="hover:text-accent" onClick={()=>apply({sort:sort==='exists-desc'?'exists-asc':'exists-desc'})}>Exists {sort==='exists-desc'?'↓':sort==='exists-asc'?'↑':''}</button></th><th className="p-3"><span className="sr-only">Open item</span></th></tr></thead><tbody className="divide-y divide-border">{items.map(i=>{const v=i.variants[0];return <tr key={i.item.id} className="group transition-colors hover:bg-surface-2/60"><th className="p-3 font-normal"><Link href={href(i)} className="flex items-center gap-3"><ItemArt image={v?.image} category={i.item.game_category} variant={v?.variant.variant_key} compact/><span className="min-w-0"><span className="block font-semibold group-hover:text-accent">{i.item.display_name}</span><span className="text-xs text-muted">{i.item.kind||i.item.game_category} · {v?variantLabel(v.variant):'—'}</span></span></Link></th><td className="px-3 text-right font-semibold tabular-nums text-accent" title={exactValue(get(i,'rap'))}>{compactValue(get(i,'rap'))}</td><td className="px-3 text-right tabular-nums" title={exactValue(get(i,'exists'))}>{compactValue(get(i,'exists'))}</td><td className="p-3 text-muted"><Link href={href(i)} aria-label={'Open '+i.item.display_name}><ArrowUpRight size={17}/></Link></td></tr>;})}</tbody></table></div></div>:<div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">{items.map(i=>{const v=i.variants[0];return <Link href={href(i)} key={i.item.id} className="group market-item rounded-2xl border border-border bg-surface p-3 transition hover:-translate-y-1 hover:border-accent/60 sm:p-4"><div className="flex items-center justify-center rounded-xl bg-surface-2/60 p-3"><ItemArt large image={v?.image} category={i.item.game_category} variant={v?.variant.variant_key}/></div><p className="mt-3 truncate text-xs text-muted">{i.item.kind||i.item.game_category} · {v?variantLabel(v.variant):'—'}</p><h3 className="mt-1 min-h-10 text-sm font-bold group-hover:text-accent">{i.item.display_name}</h3><div className="mt-2 flex justify-between gap-2 border-t border-border pt-3"><div><p className="text-xs text-muted">RAP</p><p className="font-bold text-accent" title={exactValue(get(i,'rap'))}>{compactValue(get(i,'rap'))}</p></div><div className="text-right"><p className="text-xs text-muted">Exists</p><p className="font-semibold" title={exactValue(get(i,'exists'))}>{compactValue(get(i,'exists'))}</p></div></div></Link>})}</div>}
+    <div className="flex items-center justify-between gap-2"><Button variant="secondary" disabled={pageNo===1||!page} onClick={()=>{apply({page:pageNo-1});window.scrollTo({top:0,behavior:'instant'});}}><ChevronLeft size={16}/>Previous</Button><span className="text-xs text-muted">Page {pageNo} of {lastPage}</span><Button variant="secondary" disabled={!page||page.nextCursor===null} onClick={()=>{apply({page:pageNo+1});window.scrollTo({top:0,behavior:'instant'});}}>Next<ChevronRight size={16}/></Button></div>
+  </div>
 }

@@ -20,16 +20,26 @@ const raw=JSON.stringify(fixture,(_,v)=>typeof v==='bigint'?v.toString():v).repl
 try{
  await exec("create role anon noinherit; create role authenticated noinherit; create role service_role bypassrls; create schema auth; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$; grant usage on schema auth to anon,authenticated; grant execute on function auth.uid() to anon,authenticated;");
  for(const dir of dirs)for(const f of readdirSync(dir).sort())if(f.endsWith('.sql')&&!f.includes('schedule_ps99rap')&&!f.includes('enable_ps99rap')&&!f.includes('register_ps99rap')) await exec(readFileSync(dir+'/'+f,'utf8'));
- await exec("insert into public.data_sources(source_key,display_name,base_url,permission_status,attribution_required,attribution_text,allowed_capabilities,reviewed_at,permission_notes) values ('ps99rap','PS99RAP','https://example.invalid','approved',true,'Fixture credit',array['metadata','rap','supply'],now(),'Test only');");
+ await exec("insert into public.data_sources(source_key,display_name,base_url,permission_status,attribution_required,attribution_text,allowed_capabilities,reviewed_at,permission_notes) values ('ps99rap','PS99RAP','https://example.invalid','approved',true,'Fixture credit',array['metadata','rap','supply','history'],now(),'Test only');");
  const timestamp = new Date(Date.now()-1000).toISOString();
  const result=await q('select ps99_internal.import_ps99rap_snapshot($1::jsonb,$2::timestamptz) as result',[raw,timestamp]);
  assert.deepEqual(result.rows[0].result,{raw:4,variants:4,items:2,rap:3,exists:3,rejected:0});
  assert.equal((await q("select value_text from public.market_latest where value_text='99999999999999999999'")).rows.length,1);
  assert.equal((await q("select value_text from public.market_latest where value_text='0'")).rows.length,1);
+ const archive=await q("select ps99_internal.archive_ps99rap_daily_snapshot() as result");
+ assert.deepEqual(archive.rows[0].result,{rap:3,exists:3,capacity_guard:false});
+ const twice=await q("select ps99_internal.archive_ps99rap_daily_snapshot() as result");
+ assert.deepEqual(twice.rows[0].result,{rap:0,exists:0,capacity_guard:false});
  assert.equal((await q("select value_text from public.market_latest m join public.item_variants v on v.id=m.variant_id where v.variant_key='shiny' and m.metric='rap'")).rows.length,0);
  await exec('set role anon');
  assert.equal(Number((await q('select count(*) n from public.items')).rows[0].n),2);
  assert.equal(Number((await q('select count(value_text) n from public.market_latest')).rows[0].n),6);
+ const rank=await q("select * from public.rank_public_catalogue()");
+ assert.equal(rank.rows.length,2);
+ assert.equal(Number(rank.rows[0].total_count),2);
+ const shinies=await q("select * from public.rank_public_catalogue(p_variant=>'shiny')");
+ assert.equal(shinies.rows.length,1);
+ await assert.rejects(q("select * from public.rank_public_catalogue(p_limit=>61)"));
  await assert.rejects(q("select ps99_internal.import_ps99rap_snapshot('{}',now())"));
  await exec('reset role');
  const retry=await q('select ps99_internal.import_ps99rap_snapshot($1::jsonb,$2::timestamptz) as result',[raw,timestamp]);

@@ -7,7 +7,7 @@ import { LiveTradeCalculator } from '@/components/calculator/LiveTradeCalculator
 
 const TITLE = 'Trade Calculator - PS99 Values';
 const DESCRIPTION =
-  'Compare both sides of a Pet Simulator 99 trade. Compare published RAP or community values by source, using exact integer calculations.';
+  'Compare both sides of a Pet Simulator 99 trade. Compare recorded RAP using exact integer calculations.';
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -33,7 +33,7 @@ export default function CalculatorPage() {
     <Container className="py-8 sm:py-12">
       <PageHeader
         title="Trade calculator"
-        description="Compare offers using approved RAP or community values. Add items, variants and gems without mixing data sources."
+        description="Add pets, items and gems to compare both sides of a trade."
       />
       <div className="mt-8">
         <Suspense fallback={<CalculatorSkeleton />}>

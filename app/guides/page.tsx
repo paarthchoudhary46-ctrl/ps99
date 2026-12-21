@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 };
 
 export default function GuidesPage() {
-  const guides = [...getGuides()].sort(compareNewest);
+  const guides = getGuides().filter(g=>!g.isSample).sort(compareNewest);
 
   return (
     <Container className="py-8 sm:py-12">

@@ -210,14 +210,14 @@ const STATUS_RANK: Record<Code['status'], number> = { active: 0, unknown: 1, exp
 
 /** Active first, then unknown, then expired; newest first within each group. */
 export function getCodes(): Code[] {
-  return CODES.slice().sort(
+  return CODES.filter(c=>!c.isSample).sort(
     (a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status] || b.addedAt.localeCompare(a.addedAt),
   );
 }
 
 /** Featured first, then newest. */
 export function getVideos(): VideoEntry[] {
-  return VIDEOS.slice().sort(
+  return VIDEOS.filter(v=>!v.isSample).sort(
     (a, b) => Number(b.featured) - Number(a.featured) || b.publishedAt.localeCompare(a.publishedAt),
   );
 }

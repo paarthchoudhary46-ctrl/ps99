@@ -5,8 +5,8 @@ import { LiveDetail } from '@/components/catalogue/LiveDetail';
 import { Skeleton } from '@/components/ui/Skeleton';
 
 export const metadata: Metadata = {
-  title: 'Published item details',
-  description: 'Browse published variants, market observations and price history.',
+  title: 'Item details',
+  description: 'Browse item variants, RAP and price history.',
   // Static export cannot generate per-query metadata. Avoid indexing a generic duplicate.
   robots: {index: false, follow: true},
 };

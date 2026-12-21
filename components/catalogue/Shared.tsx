@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import {useState} from 'react';
 import Image from 'next/image';
-import { ArrowUpRight, Gem, Database, RefreshCw, AlertTriangle } from 'lucide-react';
+import { ArrowUpRight, Gem, Database, RefreshCw, AlertTriangle, PawPrint, Egg, BookOpen, FlaskConical, Package, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { exactValue, detailHref, variantLabel, variantValue, type ItemView, type VariantView } from '@/lib/supabase/catalogue-view';
@@ -23,22 +23,21 @@ export function DataNotice({title, text, retry, error = false}: {title: string; 
     {retry && <Button className="mt-5" variant="secondary" onClick={retry}><RefreshCw size={15}/>Refresh</Button>}
   </div>;
 }
-export function ItemArt({large = false, image}: {large?: boolean; image?: VariantView['image']}) {
-  const [broken,setBroken] = useState('');
-  const shape = large ? 'aspect-square w-full max-w-[240px]' : 'h-20 w-20';
-  if (image && broken!==image.image.image_url) return <figure className="shrink-0 min-w-0">
-    <div className={`relative overflow-hidden rounded-xl border border-border bg-surface-2 ${shape}`}>
-      <Image src={image.image.image_url} alt="Approved item artwork" fill unoptimized sizes={large?'240px':'80px'} loading="lazy" referrerPolicy="no-referrer" className="object-contain p-1" onError={()=>setBroken(image.image.image_url)}/>
-    </div>
-    <figcaption className={`mt-1 break-words text-[10px] leading-tight text-muted ${large?'max-w-[240px]':'max-w-[80px]'}`}>{image.credit.attribution_required?image.credit.attribution_text:image.credit.display_name}</figcaption>
-  </figure>;
-  return <div aria-label="Item image not available" role="img" className={`relative flex shrink-0 items-center justify-center rounded-xl border border-accent/15 bg-gradient-to-br from-accent/15 via-surface-2 to-surface text-accent/60 ${shape}`}>
-    <Gem className={large ? 'h-20 w-20' : 'h-9 w-9'} strokeWidth={1.3} aria-hidden/>
-  </div>;
+export function compactValue(value: string | null | undefined):string {
+  if(value==null)return '—';
+  const n=BigInt(value);
+  for(const [scale,suffix] of [[1000000000000000000n,'Qi'],[1000000000000000n,'Qa'],[1000000000000n,'T'],[1000000000n,'B'],[1000000n,'M'],[1000n,'K']] as const){
+    if(n>=scale){const x=n*100n/scale;return (x/100n).toString()+ (x%100n?'.'+(x%100n).toString().padStart(2,'0').replace(/0+$/,''):'')+suffix;}
+  }
+  return n.toString();
 }
-export function Credit({source}: {source: PublicSourceAttribution}) {
-  const credit=source.attribution_required ? source.attribution_text : source.display_name;
-  return source.source_key==='ps99rap'?<a className="text-xs text-muted hover:underline" href="https://ps99rap.com/" target="_blank" rel="noopener noreferrer">{credit}</a>:<span className="text-xs text-muted">{credit}</span>;
+export function ItemArt({large=false,compact=false,image,category,variant}: {large?:boolean;compact?:boolean;image?:VariantView['image'];category?:string;variant?:string}) {
+  const [broken,setBroken]=useState('');
+  const shape=large?'aspect-square w-full max-w-[180px]':compact?'h-12 w-12':'h-20 w-20';
+  if(image&&broken!==image.image.image_url)return <div className={'relative shrink-0 overflow-hidden rounded-xl '+shape}><Image src={image.image.image_url} alt="Item artwork" fill unoptimized sizes={large?'180px':compact?'48px':'80px'} loading="lazy" referrerPolicy="no-referrer" className="object-contain p-1" onError={()=>setBroken(image.image.image_url)}/></div>;
+  const Icon=category==='Pets'?PawPrint:category==='Eggs'?Egg:category==='Enchants'?BookOpen:category==='Potions'?FlaskConical:category?Package:Gem;
+  const tone=variant?.includes('rainbow')?'art-rainbow':variant?.includes('golden')?'art-gold':variant?.includes('shiny')?'art-shiny':'art-normal';
+  return <div role="img" aria-label="Item artwork unavailable" className={'item-placeholder '+tone+' '+shape+' relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl'}><Icon className={large?'h-14 w-14':compact?'h-6 w-6':'h-9 w-9'} strokeWidth={1.6} aria-hidden/>{variant?.includes('shiny')&&<Sparkles size={13} className="absolute right-1 top-1"/>}</div>;
 }
 export function FetchTime({time, label = 'Fetched'}: {time?: string | null; label?: string}) {
   return time ? <time dateTime={time} title={time} className="text-xs text-muted">{label} {new Date(time).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'})}</time> : <span className="text-xs text-muted">Time unavailable</span>;
@@ -63,7 +62,7 @@ export function CatalogueCard({item, view, sourceKey, source, onVariant}: {item:
   const community = view?.community.find(p => p.source_key === sourceKey);
   return <article className="rounded-2xl border border-border bg-surface p-4 shadow-card transition hover:border-accent/40">
     <div className="flex items-center gap-3">
-      <ItemArt image={view?.image}/>
+      <ItemArt image={view?.image} category={item.item.game_category} variant={view?.variant.variant_key}/>
       <div className="min-w-0 flex-1">
         <p className="text-xs text-accent">{item.item.kind || item.item.game_category}</p>
         <Link href={detailHref(item.item.slug)} className="mt-1 flex items-start gap-1 font-display text-base font-semibold hover:text-accent">
@@ -73,7 +72,7 @@ export function CatalogueCard({item, view, sourceKey, source, onVariant}: {item:
       </div>
     </div>
     <div className="mt-4"><MarketCells view={view} sourceKey={sourceKey}/></div>
-    {source && <div className="mt-3 space-y-1"><Credit source={source}/>
+    {source && <div className="mt-3 space-y-1">
       {latest?.rap && <p><FetchTime label="RAP fetched" time={latest.rap.fetched_at}/></p>}
       {latest?.exists && <p><FetchTime label="Exists fetched" time={latest.exists.fetched_at}/></p>}
       {community && <p><FetchTime label="Value effective" time={community.effective_at}/></p>}

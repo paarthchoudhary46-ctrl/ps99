@@ -50,13 +50,13 @@ export async function loadCatalogue(filters: ItemFilters = {}): Promise<Catalogu
 
 // Private lists store only public variant IDs and quantities. Missing or revoked variants are
 // intentionally absent; the caller must show them as unavailable, not substitute sample values.
-export async function loadCatalogueByVariantIds(ids: readonly number[]): Promise<CataloguePage> {
+export async function loadCatalogueByVariantIds(ids: readonly number[], includeImages = false): Promise<CataloguePage> {
   if (ids.length > 500 || ids.some(i=>!Number.isSafeInteger(i)||i<=0)) throw new CatalogueError('invalid_input');
   const variants: PublicItemVariant[] = [];
   for (const batch of chunks([...new Set(ids)],100)) variants.push(...await collect(p=>fetchPublicItemVariants({...p,variantIds:batch})));
   const rows: PublicItem[] = [];
   for (const batch of chunks([...new Set(variants.map(v=>v.item_id))],100)) rows.push(...await collect(p=>fetchPublicItems({...p,ids:batch})));
-  return hydrateCatalogue({rows,nextCursor:null},variants,false);
+  return hydrateCatalogue({rows,nextCursor:null},variants,includeImages);
 }
 async function hydrateCatalogue(page: Page<PublicItem>, variants: PublicItemVariant[], includeImages: boolean): Promise<CataloguePage> {
   const market: PublicMarketLatest[] = [], community: PublicCommunityValue[] = [];
