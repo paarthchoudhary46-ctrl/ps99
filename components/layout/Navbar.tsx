@@ -7,6 +7,7 @@ import { ChevronDown, Menu, Search, X } from 'lucide-react';
 import { NAV_LINKS } from '@/lib/site';
 import { cn } from '@/lib/utils';
 import { Logo } from '@/components/layout/Logo';
+import { ThemeToggle } from './ThemeToggle';
 
 const PRIMARY = NAV_LINKS.slice(0, 5);
 const EXTRA = NAV_LINKS.slice(5);
@@ -130,6 +131,7 @@ export function Navbar() {
         </ul>
 
         <div className="ml-auto flex items-center gap-2 lg:ml-0">
+          <ThemeToggle/>
           <Link
             href="/values/?focus=search"
             className="inline-flex h-9 items-center gap-2 rounded-xl border border-border bg-surface-2 px-3 text-sm text-muted transition-colors hover:border-primary/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"

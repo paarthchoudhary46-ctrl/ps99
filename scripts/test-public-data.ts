@@ -3,6 +3,7 @@
  * No credentials, network requests, or database writes.
  */
 import assert from 'node:assert/strict';
+import { loadCatalogue, exactValue, compareExact } from '../lib/supabase/catalogue-view';
 import {
   fetchPublicItems, fetchPublicItemVariants, fetchMarketLatest,
   fetchSourceAttribution, groupMarketLatestByVariant,
@@ -101,6 +102,34 @@ async function main() {
     queue.push({data: [variant]}, {data: [{...variant, modifiers: []}]});
     assert.equal(success(await fetchPublicItemVariants({itemId: 1})).rows[0].id, 1);
     failure(await fetchPublicItemVariants(), 'malformed_response');
+
+    // Browser catalogue filters use bounded SDK queries and validate exact item identities.
+    const beforeFilters = requests.length;
+    failure(await fetchPublicItems({search:'*'}), 'invalid_input');
+    failure(await fetchPublicItemVariants({itemIds:[1],itemId:1}), 'invalid_input');
+    assert.equal(requests.length,beforeFilters);
+    queue.push({data:[{...item(1),kind:'Huge'}]}, {data:[variant]}, {data:[item(2)]});
+    success(await fetchPublicItems({category:'pet',kind:'Huge',search:'Syn_th%',slug:'synthetic-1'}));
+    assert.equal(requests[beforeFilters].url.searchParams.get('display_name'), 'ilike.%Syn\\_th\\%%');
+    assert.equal(requests[beforeFilters].url.searchParams.get('slug'),'eq.synthetic-1');
+    assert.equal(requests[beforeFilters].url.searchParams.get('kind'),'eq.Huge');
+    success(await fetchPublicItemVariants({itemIds:[1,2]}));
+    assert.equal(requests[beforeFilters+1].url.searchParams.get('item_id'),'in.(1,2)');
+    failure(await fetchPublicItems({slug:'synthetic-1'}),'malformed_response');
+
+    assert.equal(exactValue('99999999999999999999'),'99,999,999,999,999,999,999');
+    assert.equal(exactValue('0'),'0');
+    assert.equal(exactValue(null),'Unavailable');
+    assert.ok(compareExact('99999999999999999999','99999999999999999998') < 0);
+    assert.equal(compareExact(null,'0'),1);
+    // A synthetic complete catalogue page with no market observations is not a fake price.
+    queue.push({data:[item(1)]},{data:[variant]},{data:[]},{data:[]});
+    const emptyMarket = await loadCatalogue({limit:1});
+    assert.equal(emptyMarket.items[0].variants[0].market.length,0);
+    assert.equal(emptyMarket.items[0].variants[0].community.length,0);
+    assert.equal(emptyMarket.sources.size,0);
+    queue.push({data:[]});
+    assert.equal((await loadCatalogue()).items.length,0);
 
     // Exact 20-digit values, zero, missing and independent sources.
     queue.push({data: [

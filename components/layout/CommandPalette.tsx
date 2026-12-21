@@ -23,7 +23,6 @@ import {
 import type { LucideIcon } from 'lucide-react';
 
 import { ItemImage } from '@/components/ui/ItemImage';
-import { getTopItems, queryItems } from '@/lib/data';
 import { formatChange, formatValue } from '@/lib/format';
 import { RARITY_STYLES } from '@/lib/rarity';
 import { NAV_LINKS, SITE_NAME } from '@/lib/site';
@@ -35,7 +34,6 @@ const OPEN_EVENT = 'ps99:open-command-palette';
 const RECENT_KEY = 'ps99-values:recent-searches';
 const MAX_RECENT = 5;
 const ITEM_LIMIT = 8;
-const TOP_LIMIT = 4;
 
 const PAGE_ICONS: Record<string, LucideIcon> = {
   '/': Compass,
@@ -80,12 +78,6 @@ interface BuiltResults {
 
 const EMPTY_RESULTS: BuiltResults = { sections: [], itemTotal: 0 };
 
-const toItemEntry = (item: Item): ItemEntry => ({
-  kind: 'item',
-  key: `item:${item.slug}`,
-  href: `/values/${item.slug}/`,
-  item,
-});
 const toPageEntry = (link: { label: string; href: string }): PageEntry => ({
   kind: 'page',
   key: `page:${link.href}`,
@@ -100,25 +92,18 @@ function buildResults(query: string, recent: string[]): BuiltResults {
     if (recent.length > 0) {
       sections.push({ id: 'recent', heading: 'Recent searches', entries: recent.map(toRecentEntry) });
     }
-    const top = getTopItems(TOP_LIMIT);
-    if (top.length > 0) {
-      sections.push({ id: 'top', heading: 'Top values', entries: top.map(toItemEntry) });
-    }
     sections.push({ id: 'pages', heading: 'Go to', entries: NAV_LINKS.map(toPageEntry) });
     return { sections, itemTotal: 0 };
   }
 
-  const { items, total } = queryItems({ search: query, limit: ITEM_LIMIT });
   const lower = query.toLowerCase();
   const pages = NAV_LINKS.filter((link) => link.label.toLowerCase().includes(lower));
-  const sections: Section[] = [];
-  if (items.length > 0) {
-    sections.push({ id: 'items', heading: 'Values', entries: items.map(toItemEntry) });
-  }
-  if (pages.length > 0) {
-    sections.push({ id: 'pages', heading: 'Pages', entries: pages.map(toPageEntry) });
-  }
-  return { sections, itemTotal: total };
+  const sections: Section[] = [{
+    id: 'search', heading: 'Public catalogue',
+    entries: [toPageEntry({label: `Search published items for “${query}”`, href: `/values/?search=${encodeURIComponent(query)}`})],
+  }];
+  if (pages.length > 0) sections.push({id:'pages', heading:'Pages', entries:pages.map(toPageEntry)});
+  return {sections,itemTotal:0};
 }
 
 function readRecent(): string[] {

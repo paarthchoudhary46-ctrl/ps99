@@ -4,7 +4,7 @@ import { ButtonLink } from '@/components/ui/ButtonLink';
 import { Container } from '@/components/ui/Container';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { ValuesExplorer } from '@/components/values/ValuesExplorer';
+import { LiveExplorer } from '@/components/catalogue/LiveExplorer';
 import { SITE_NAME } from '@/lib/site';
 
 const TITLE = `Pet Simulator 99 Values List | ${SITE_NAME}`;
@@ -42,7 +42,7 @@ export default function ValuesPage() {
     <Container className="py-8 sm:py-10">
       <PageHeader
         title="Pet Simulator 99 values"
-        description="Search every pet, egg and item, then switch variants to see what each version is worth."
+        description="Browse published pets and items. Compare RAP, community values and existence counts by source."
         actions={
           <ButtonLink href="/calculator/" variant="secondary">
             Trade calculator
@@ -51,7 +51,7 @@ export default function ValuesPage() {
       />
       <div className="mt-6">
         <Suspense fallback={<ValuesFallback />}>
-          <ValuesExplorer />
+          <LiveExplorer />
         </Suspense>
       </div>
     </Container>

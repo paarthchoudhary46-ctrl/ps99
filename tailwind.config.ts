@@ -10,16 +10,16 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        background: '#0B0D14',
-        surface: { DEFAULT: '#12151F', 2: '#1A1E2B' },
-        border: '#262B3B',
-        foreground: '#E8EAF2',
-        muted: '#8B92A8',
-        primary: { DEFAULT: '#7C5CFF', hover: '#6A48F5' },
-        accent: '#22D3EE',
-        success: '#34D399',
-        danger: '#F87171',
-        warning: '#FBBF24',
+        background: 'rgb(var(--ps-bg) / <alpha-value>)',
+        surface: { DEFAULT: 'rgb(var(--ps-surface) / <alpha-value>)', 2: 'rgb(var(--ps-surface-2) / <alpha-value>)' },
+        border: 'rgb(var(--ps-border) / <alpha-value>)',
+        foreground: 'rgb(var(--ps-fg) / <alpha-value>)',
+        muted: 'rgb(var(--ps-muted) / <alpha-value>)',
+        primary: { DEFAULT: 'rgb(var(--ps-primary) / <alpha-value>)', hover: 'rgb(var(--ps-primary-hover) / <alpha-value>)' },
+        accent: 'rgb(var(--ps-accent) / <alpha-value>)',
+        success: 'rgb(var(--ps-success) / <alpha-value>)',
+        danger: 'rgb(var(--ps-danger) / <alpha-value>)',
+        warning: 'rgb(var(--ps-warning) / <alpha-value>)',
       },
       fontFamily: {
         sans: ['var(--font-inter)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
@@ -27,8 +27,8 @@ const config: Config = {
       },
       maxWidth: { content: '1200px' },
       boxShadow: {
-        glow: '0 0 0 1px rgba(124,92,255,0.45), 0 10px 32px -10px rgba(124,92,255,0.6)',
-        'glow-sm': '0 6px 20px -8px rgba(124,92,255,0.55)',
+        glow: '0 0 0 1px rgba(24,145,183,0.45), 0 10px 32px -10px rgba(24,145,183,0.6)',
+        'glow-sm': '0 6px 20px -8px rgba(24,145,183,0.55)',
         card: '0 1px 0 rgba(255,255,255,0.03) inset, 0 12px 32px -16px rgba(0,0,0,0.6)',
       },
       keyframes: {

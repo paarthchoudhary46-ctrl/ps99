@@ -5,8 +5,20 @@
 @layer base {
   :root {
     color-scheme: dark;
+    --ps-bg: 7 17 32; --ps-surface: 15 28 46; --ps-surface-2: 23 40 60;
+    --ps-border: 38 60 82; --ps-fg: 235 244 252; --ps-muted: 158 180 201;
+    --ps-primary: 15 107 146; --ps-primary-hover: 10 85 125; --ps-accent: 118 223 242;
+    --ps-success: 74 222 164; --ps-danger: 251 141 145; --ps-warning: 251 205 98;
+
   }
 
+  :root.light {
+    color-scheme: light;
+    --ps-bg: 239 246 253; --ps-surface: 255 255 255; --ps-surface-2: 225 237 249;
+    --ps-border: 197 215 232; --ps-fg: 19 42 64; --ps-muted: 72 98 123;
+    --ps-primary: 12 105 142; --ps-primary-hover: 9 79 111; --ps-accent: 8 107 132;
+    --ps-success: 14 120 84; --ps-danger: 179 43 54; --ps-warning: 138 90 11;
+  }
   html {
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
@@ -16,7 +28,7 @@
     @apply bg-background font-sans text-foreground antialiased;
     min-height: 100vh;
     background-image:
-      radial-gradient(1100px 560px at 8% -8%, rgba(124, 92, 255, 0.17), transparent 60%),
+      radial-gradient(1100px 560px at 8% -8%, rgba(35, 118, 161, 0.15), transparent 60%),
       radial-gradient(900px 500px at 100% 0%, rgba(34, 211, 238, 0.1), transparent 55%);
     background-repeat: no-repeat;
     background-attachment: fixed;
@@ -38,12 +50,12 @@
   }
 
   ::selection {
-    background: rgba(124, 92, 255, 0.45);
+    background: rgba(34, 145, 183, 0.45);
     color: #fff;
   }
 
   :focus-visible {
-    outline: 2px solid rgba(124, 92, 255, 0.75);
+    outline: 2px solid rgba(34, 145, 183, 0.75);
     outline-offset: 2px;
   }
 
@@ -83,14 +95,14 @@
   }
 
   .text-gradient {
-    background-image: linear-gradient(90deg, #7c5cff, #22d3ee);
+    background-image: linear-gradient(90deg, #1285ac, #22d3ee);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
 
   .bg-brand-gradient {
-    background-image: linear-gradient(135deg, #7c5cff 0%, #22d3ee 100%);
+    background-image: linear-gradient(135deg, #1285ac 0%, #22d3ee 100%);
   }
 
   /* 1px gradient border: add `gradient-border` to any rounded element */
@@ -123,3 +135,27 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Original seasonal atmosphere, no third-party game artwork. */
+.winter-hero { background: radial-gradient(ellipse at 85% 20%, #145779 0%, transparent 56%), linear-gradient(120deg, #081b36 0%, #102e48 58%, #071c32 100%); }
+.winter-aurora { position:absolute; inset:-40% -15% 0 35%; z-index:-1; background: radial-gradient(ellipse at 40% 50%, rgba(63,226,207,.23), transparent 55%), radial-gradient(ellipse at 70% 40%, rgba(72,154,243,.32), transparent 60%); filter:blur(30px); transform:rotate(-18deg); }
+.winter-snow { position:absolute; inset:0; z-index:-1; opacity:.35; background-image:radial-gradient(circle, #e3f7ff 1px, transparent 1.7px),radial-gradient(circle, #cbeaff 1.4px, transparent 2px); background-size:79px 99px,131px 151px; background-position:8px 19px, 45px 67px; animation:winter-fall 26s linear infinite; }
+@keyframes winter-fall { to { background-position:8px 217px,45px 369px; } }
+.winter-visual { position:relative; color:#c0f5ff; }
+.winter-orbit { position:absolute; width:270px;height:270px;border:1px solid rgba(150,234,255,.23); border-radius:50%; }
+.orbit-a { transform:rotate(-30deg) scaleY(.54); }
+.orbit-b { transform:rotate(60deg) scaleY(.54); }
+.orbit-c { transform:rotate(5deg); border-style:dashed; opacity:.65; }
+.winter-gem { display:flex;align-items:center;justify-content:center;width:184px;height:184px;border:1px solid #7dd3fc65;border-radius:42px;background:linear-gradient(145deg,#2f7a9b73,#122c49c4);box-shadow:0 0 65px #39bfd747,inset 0 0 30px #abf4ff22;transform:rotate(-9deg);animation:winter-float 6s ease-in-out infinite; }
+.winter-gem svg { filter:drop-shadow(0 0 18px #a5f3fcbd); }
+.winter-spark { position:absolute;display:flex;align-items:center;justify-content:center;width:61px;height:61px;border:1px solid #9fd9f63e;border-radius:21px;background:#153652d0;box-shadow:0 6px 24px #0215287a; }
+.spark-one { top:15px;right:14%;color:#facc80;transform:rotate(12deg); }
+.spark-two { bottom:11px;left:10%;color:#a5f3fc;transform:rotate(-15deg); }
+.spark-three { right:4%;bottom:43px;color:#86efac;transform:rotate(8deg); }
+@keyframes winter-float { 0%,100% {transform:translateY(0) rotate(-9deg)} 50% {transform:translateY(-10px) rotate(-5deg)} }
+.winter-icon-ice { background:rgb(105 217 240 / .13);color:rgb(var(--ps-accent)); }
+.winter-icon-gold { background:rgb(250 190 75 / .16);color:rgb(var(--ps-warning)); }
+.winter-icon-green { background:rgb(45 212 146 / .14);color:rgb(var(--ps-success)); }
+.winter-icon-violet { background:rgb(145 123 245 / .15);color:#a593ff; }
+.light .winter-icon-violet {color:#6b4ed0;}
+@media (prefers-reduced-motion: reduce) { .winter-snow,.winter-gem { animation:none; } }

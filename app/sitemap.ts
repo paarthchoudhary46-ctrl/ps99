@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { getAllItems, getGuides, getSiteMeta, getUpdates } from '@/lib/data';
+import { getGuides, getSiteMeta, getUpdates } from '@/lib/data';
 import { absoluteUrl } from '@/lib/seo';
 import { NAV_LINKS } from '@/lib/site';
 
@@ -31,13 +31,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...(lastUpdated && (href === '/' || href === '/values') ? { lastModified: lastUpdated } : {}),
   }));
 
-  const itemEntries: MetadataRoute.Sitemap = getAllItems().map((item) => ({
-    url: absoluteUrl(`/values/${item.slug}`),
-    lastModified: item.updatedAt,
-    changeFrequency: 'weekly',
-    priority: 0.7,
-  }));
-
   const guideEntries: MetadataRoute.Sitemap = getGuides().map((guide) => ({
     url: absoluteUrl(`/guides/${guide.slug}`),
     lastModified: guide.publishedAt,
@@ -52,5 +45,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.5,
   }));
 
-  return [...staticEntries, ...itemEntries, ...guideEntries, ...updateEntries];
+  return [...staticEntries, ...guideEntries, ...updateEntries];
 }

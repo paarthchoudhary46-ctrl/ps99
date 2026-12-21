@@ -1,0 +1,99 @@
+// Bounded browser-side view model. No server credentials, writes, sample fallbacks or provider calls.
+import {
+  fetchPublicItems, fetchPublicItemVariants, fetchMarketLatest, fetchSourceAttribution,
+  groupMarketLatestByVariant,
+  type PublicDataResult, type Page, type PageOptions, type ItemFilters,
+  type PublicItem, type PublicItemVariant, type PublicMarketLatest, type PublicSourceAttribution,
+  type SourceMarketLatest,
+} from './public-data';
+import { fetchCurrentCommunityValues, groupCommunityValuesByVariant, type PublicCommunityValue } from './public-history';
+
+export const COLLECTIONS = ['Pets','Eggs','Booths','Hoverboards','Enchants','Potions','XPPotions','Charms','Currency','MiscItems','CardItems','Boosts','Boxes','Fruits','Seeds','FishingRods','Lootboxes','Ultimates','Achievements','Buffs','GuildBattles','Mastery','RandomEvents','Ranks','Rarity','Rebirths','SecretRooms','Shovels','Sprinklers','Upgrades','WateringCans','Worlds','ZoneFlags','Zones','Merchants'] as const;
+export const PAGE_SIZE = 18;
+export type VariantView = { variant: PublicItemVariant; market: SourceMarketLatest[]; community: PublicCommunityValue[] };
+export type ItemView = { item: PublicItem; variants: VariantView[] };
+export type CataloguePage = { items: ItemView[]; nextCursor: number | null; sources: Map<string, PublicSourceAttribution> };
+
+export class CatalogueError extends Error {
+  constructor(public kind: string) { super(kind); }
+}
+export function unwrap<T>(r: PublicDataResult<T>): T {
+  if (!r.ok) throw new CatalogueError(r.error.kind);
+  return r.data;
+}
+function chunks<T>(values: readonly T[], n: number): T[][] {
+  const result: T[][] = [];
+  for (let i = 0; i < values.length; i += n) result.push(values.slice(i, i + n));
+  return result;
+}
+async function collect<T>(fetcher: (args: PageOptions) => Promise<PublicDataResult<Page<T>>>): Promise<T[]> {
+  let after: number | undefined;
+  const rows: T[] = [];
+  for (let i = 0; i < 10; i++) {
+    const page = unwrap(await fetcher({ after, limit: 200 }));
+    rows.push(...page.rows);
+    if (page.nextCursor === null) return rows;
+    if (after !== undefined && page.nextCursor <= after) throw new CatalogueError('malformed_response');
+    after = page.nextCursor;
+  }
+  throw new CatalogueError('too_many_rows');
+}
+
+export async function loadCatalogue(filters: ItemFilters = {}): Promise<CataloguePage> {
+  const page = unwrap(await fetchPublicItems({ limit: PAGE_SIZE, ...filters }));
+  if (page.rows.length === 0) return {items: [], nextCursor: null, sources: new Map()};
+  const variants = await collect((p) => fetchPublicItemVariants({...p, itemIds: page.rows.map(i => i.id)}));
+  const market: PublicMarketLatest[] = [], community: PublicCommunityValue[] = [];
+  // Small batches keep RPC row caps and URL sizes well within bounds. No unbounded market query.
+  for (const ids of chunks(variants.map(v => v.id), 40)) {
+    const [latest, values] = await Promise.all([
+      collect(p => fetchMarketLatest({...p, variantIds: ids})),
+      fetchCurrentCommunityValues(ids).then(unwrap),
+    ]);
+    market.push(...latest); community.push(...values);
+  }
+  const sources = new Map<string, PublicSourceAttribution>();
+  const keys = Array.from(new Set([...market, ...community].map(row => row.source_key)));
+  for (const keysBatch of chunks(keys, 100)) {
+    const attr = unwrap(await fetchSourceAttribution(keysBatch));
+    attr.sources.forEach(source => sources.set(source.source_key, source));
+  }
+  // If a source was revoked or its required credit cannot be resolved, withhold its observations.
+  const groupedMarket = groupMarketLatestByVariant(market.filter(r => sources.has(r.source_key)));
+  const groupedCommunity = groupCommunityValuesByVariant(community.filter(r => sources.has(r.source_key)));
+  const itemMap = new Map<number, VariantView[]>();
+  for (const variant of variants) {
+    const list = itemMap.get(variant.item_id) ?? [];
+    list.push({ variant, market: groupedMarket.get(variant.id) ?? [], community: groupedCommunity.get(variant.id) ?? [] });
+    itemMap.set(variant.item_id, list);
+  }
+  return { items: page.rows.map(item => ({item, variants: itemMap.get(item.id) ?? []})), nextCursor: page.nextCursor, sources };
+}
+
+export function exactValue(value: string | null | undefined): string {
+  return value == null ? 'Unavailable' : value.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+export function variantLabel(v: PublicItemVariant): string {
+  // Base does not imply normal or non-shiny unless reported.
+  if (v.variant_key === 'base') return 'Base';
+  if (v.variant_key.startsWith('tier')) return 'Tier ' + v.variant_key.slice(4);
+  return v.variant_key.split('-').map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(' ');
+}
+export function detailHref(slug: string): string { return '/values/item/?slug=' + encodeURIComponent(slug); }
+export function variantValue(view: VariantView | undefined, key: string, metric: 'rap' | 'community' | 'exists'): string | null {
+  if (!view || !key) return null;
+  return metric === 'community' ? view.community.find(v => v.source_key === key)?.value_text ?? null
+    : view.market.find(v => v.source_key === key)?.[metric]?.value_text ?? null;
+}
+export function compareExact(a: string | null, b: string | null, ascending = false): number {
+  if (a === null) return b === null ? 0 : 1;
+  if (b === null) return -1;
+  const x = BigInt(a), y = BigInt(b);
+  return x === y ? 0 : (x < y ? -1 : 1) * (ascending ? 1 : -1);
+}
+export function dataErrorMessage(error: unknown): string {
+  if (error instanceof CatalogueError && error.kind === 'client_unavailable') return 'This preview is not connected to the public database yet.';
+  if (error instanceof CatalogueError && error.kind === 'invalid_input') return 'Check the search text or item link and try again.';
+  if (error instanceof CatalogueError && error.kind === 'too_many_rows') return 'This result is too large to load safely. Try a narrower search.';
+  return 'We could not load the published data. Please try again.';
+}

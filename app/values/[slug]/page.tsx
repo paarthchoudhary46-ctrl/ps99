@@ -2,8 +2,6 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Container } from '@/components/ui/Container';
 import { getAllItems, getItemBySlug, getRelatedItems } from '@/lib/data';
-import { formatValue } from '@/lib/format';
-import { itemValue } from '@/lib/utils';
 import { ItemDetailClient } from './ItemDetailClient';
 
 export const dynamicParams = false;
@@ -19,16 +17,12 @@ export function generateStaticParams(): { slug: string }[] {
 export function generateMetadata({ params }: PageProps): Metadata {
   const item = getItemBySlug(params.slug);
   if (!item) return { title: 'Item not found' };
-  const normal = itemValue(item, 'n');
-  const title = `${item.name} Value - PS99 Values`;
-  const description =
-    normal !== null
-      ? `${item.name} value in Pet Simulator 99: ${formatValue(normal)} gems (Normal). See Golden, Rainbow and Shiny values, value history and demand.`
-      : `${item.name} in Pet Simulator 99: variant values, value history and demand.`;
+  const title = `${item.name} — Demo item | PS99 Values`;
+  const description = 'Fictional sample item for interface testing. Not a real market price.';
   return {
     title: { absolute: title },
     description,
-    alternates: { canonical: `/values/${item.slug}/` },
+    robots: { index: false, follow: true },
     openGraph: { title, description, type: 'website' },
   };
 }
@@ -40,6 +34,7 @@ export default function ItemPage({ params }: PageProps) {
 
   return (
     <Container className="py-6 sm:py-10">
+      <div className="mb-5 rounded-xl border border-warning/40 bg-warning/10 p-4 text-sm text-warning">Demo item: these sample values, demand and history are not real market observations.</div>
       <ItemDetailClient item={item} related={related} />
     </Container>
   );

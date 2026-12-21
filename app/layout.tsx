@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: '#0B0D14',
-  colorScheme: 'dark',
+  colorScheme: 'dark light',
   width: 'device-width',
   initialScale: 1,
 };
@@ -35,8 +35,9 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const { isSampleData } = getSiteMeta();
   return (
-    <html lang="en" className={`dark ${inter.variable} ${sora.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`dark ${inter.variable} ${sora.variable}`}>
       <body>
+        <script dangerouslySetInnerHTML={{__html:"try{if(localStorage.getItem('ps99-theme')==='light'){document.documentElement.classList.remove('dark');document.documentElement.classList.add('light')}}catch(e){}"}}/>
         <a
           href="#main"
           className="sr-only z-[200] rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
