@@ -6,7 +6,7 @@ export function Skeleton({ className, ...rest }: HTMLAttributes<HTMLDivElement>)
     <div
       aria-hidden
       className={cn(
-        'animate-shimmer rounded-xl bg-[linear-gradient(90deg,#1A1E2B_25%,#262B3B_50%,#1A1E2B_75%)] bg-[length:200%_100%]',
+        'animate-shimmer rounded-xl bg-[linear-gradient(90deg,rgb(var(--ps-surface-2))_25%,rgb(var(--ps-border)/0.6)_50%,rgb(var(--ps-surface-2))_75%)] bg-[length:200%_100%]',
         className,
       )}
       {...rest}

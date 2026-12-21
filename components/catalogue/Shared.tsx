@@ -27,7 +27,7 @@ export function compactValue(value: string | null | undefined):string {
   if(value==null)return '—';
   const n=BigInt(value);
   for(const [scale,suffix] of [[1000000000000000000n,'Qi'],[1000000000000000n,'Qa'],[1000000000000n,'T'],[1000000000n,'B'],[1000000n,'M'],[1000n,'K']] as const){
-    if(n>=scale){const x=n*100n/scale;return (x/100n).toString()+ (x%100n?'.'+(x%100n).toString().padStart(2,'0').replace(/0+$/,''):'')+suffix;}
+    if(n>=scale){const x=(n*100n+scale/2n)/scale;return (x/100n).toString()+ (x%100n?'.'+(x%100n).toString().padStart(2,'0').replace(/0+$/,''):'')+suffix;}
   }
   return n.toString();
 }
