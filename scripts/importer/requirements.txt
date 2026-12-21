@@ -1,0 +1,4 @@
+# market.py, writer.py and all offline tests use the Python standard library only (Python 3.9+).
+# The writer never imports a database driver: the caller supplies an open connection.
+# Install a driver only in the trusted environment that builds that connection, for example:
+psycopg[binary]>=3.1,<4
