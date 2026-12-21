@@ -8,8 +8,8 @@ The production branch must remain unchanged. The development preview is the only
 - Main calculator uses published catalogue values only. Exact BigInt arithmetic, quantities, additional gems, single source and metric, explicit price refresh, unavailable prices never treated as zero. The example-data calculator remains separate at /calculator/demo/.
 - Optional attributed item images require approved image sources and the image attribution migration. The build flag NEXT_PUBLIC_PS99_IMAGE_ATTRIBUTION remains false until rights and schema are verified.
 - Private account page /account/ includes sign-in, sign-up, password reset, display name, manual inventory and wishlist, and inventory estimates using exact current published values. The build flag NEXT_PUBLIC_PS99_ACCOUNTS_ENABLED remains false until database and auth verification. No Roblox account connection, public listing, messaging or trade execution.
-- The two pending migrations add the image source-key foreign key and owner-only account tables. They do not grant importer write privileges, approve data sources, change current auth configuration, or publish data. Run dry-run/review and obtain approval before applying them to a hosted project.
-- Public catalogue data remains unavailable until authorized real snapshots are staged and published. Do not fabricate RAP or supply.
+- The two applied migrations add the image source-key foreign key and owner-only account tables. They do not grant importer write privileges, approve data sources, change current auth configuration, or publish data. They were tested locally and applied to the designated development project on 2026-12-21. Hosted RLS and grants were verified.
+- The first genuine PS99RAP snapshot is now published on the development database. See PS99RAP-IMPORT.md for scope, counts, refresh limitations and verification.
 
 ## Tests (no remote changes)
 
@@ -35,15 +35,13 @@ It does not exercise Supabase's actual Auth email delivery or hosted RLS.
    https://github.com/BIG-Games-LLC/ps99-public-api-docs/blob/master/TERMS.md;
    PS99RAP terms and attribution/permission statement are at https://ps99rap.com/about.
    Confirm the exact source capabilities before registry approval. No data has been imported.
-2. Review and separately authorize the two migrations. Apply only to the designated
-   development Supabase project; verify RLS and public access before enabling feature flags.
+2. The two migrations are applied to the designated development Supabase project; RLS and public access are verified. Image and account feature flags remain gated.
 3. Review Auth configuration: confirmation, password requirements, rate limits, exact
    development redirect URL and email delivery. Avoid public sign-up until emails work;
    Supabase default email delivery has restrictions. No secret keys in client code.
 4. Test with two separately controlled test accounts; check owner-only data and recovery,
    then enable only the development build flag. Account deletion and abuse handling
    require an explicit secure process prior to public launch.
-5. Provision a least-privilege trusted importer and test a small approved snapshot before
-   publication. Only schedule updates after verifying provider limits and free-tier capacity.
+5. The source-scoped admin publisher and bounded staging workflow have been exercised with a real snapshot. Automated refresh remains blocked pending separate explicit approval for networking/scheduling extensions; the draft is not in active migrations.
 6. Real-data QA, then account sharing/trade listings and visual redesign. Do not merge
    to production without separate release approval.

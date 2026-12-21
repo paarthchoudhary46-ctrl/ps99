@@ -37,7 +37,8 @@ export function ItemArt({large = false, image}: {large?: boolean; image?: Varian
   </div>;
 }
 export function Credit({source}: {source: PublicSourceAttribution}) {
-  return <span className="text-xs text-muted">{source.attribution_required ? source.attribution_text : source.display_name}</span>;
+  const credit=source.attribution_required ? source.attribution_text : source.display_name;
+  return source.source_key==='ps99rap'?<a className="text-xs text-muted hover:underline" href="https://ps99rap.com/" target="_blank" rel="noopener noreferrer">{credit}</a>:<span className="text-xs text-muted">{credit}</span>;
 }
 export function FetchTime({time, label = 'Fetched'}: {time?: string | null; label?: string}) {
   return time ? <time dateTime={time} title={time} className="text-xs text-muted">{label} {new Date(time).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'})}</time> : <span className="text-xs text-muted">Time unavailable</span>;

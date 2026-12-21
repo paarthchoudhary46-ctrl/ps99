@@ -94,11 +94,18 @@ async function hydrateCatalogue(page: Page<PublicItem>, variants: PublicItemVari
       ...(image ? {image:{image,credit:sources.get(image.source_key)!}} : {}) });
     itemMap.set(variant.item_id, list);
   }
-  return { items: page.rows.map(item => ({item, variants: itemMap.get(item.id) ?? []})), nextCursor: page.nextCursor, sources: new Map([...sources].filter(([key])=>market.some(r=>r.source_key===key)||community.some(r=>r.source_key===key))) };
+  return { items: page.rows.map(item => ({item, variants: (itemMap.get(item.id) ?? []).sort((a,b)=>variantOrder(a.variant.variant_key,b.variant.variant_key))})), nextCursor: page.nextCursor, sources: new Map([...sources].filter(([key])=>market.some(r=>r.source_key===key)||community.some(r=>r.source_key===key))) };
 }
 
 export function exactValue(value: string | null | undefined): string {
   return value == null ? 'Unavailable' : value.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+const VARIANT_ORDER=['normal','base','golden','rainbow','shiny','golden-shiny','rainbow-shiny'];
+export function variantOrder(a:string,b:string):number {
+  const ai=VARIANT_ORDER.indexOf(a), bi=VARIANT_ORDER.indexOf(b);
+  if(ai>=0||bi>=0)return (ai>=0?ai:VARIANT_ORDER.length)-(bi>=0?bi:VARIANT_ORDER.length);
+  const at=/^tier([0-9]+)$/.exec(a),bt=/^tier([0-9]+)$/.exec(b);
+  return at&&bt?Number(at[1])-Number(bt[1]):a.localeCompare(b);
 }
 export function variantLabel(v: PublicItemVariant): string {
   // Base does not imply normal or non-shiny unless reported.
