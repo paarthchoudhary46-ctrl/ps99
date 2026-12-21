@@ -101,12 +101,18 @@ function parseBudget(raw: string) {
   ).replace(/^0+(?=\d)/, "");
   return digits.length <= 20 ? digits : null;
 }
-export function LiveExplorer() {
+export function LiveExplorer({
+  collection = "",
+  petKind = "",
+}: {
+  collection?: string;
+  petKind?: string;
+}) {
   const params = useSearchParams(),
     router = useRouter();
   const search = (params.get("search") ?? "").slice(0, 80),
-    category = (params.get("category") ?? "").slice(0, 100),
-    kind = (params.get("kind") ?? "").slice(0, 100);
+    category = (params.get("category") ?? collection).slice(0, 100),
+    kind = (params.get("kind") ?? petKind).slice(0, 100);
   const rawVariant = params.get("variant") ?? "",
     variant = VARIANTS.includes(rawVariant as (typeof VARIANTS)[number])
       ? rawVariant
@@ -407,6 +413,13 @@ export function LiveExplorer() {
               Cheapest Huges →
             </Link>
           </div>
+          <div className="mt-2 flex flex-wrap gap-3 text-xs font-semibold text-accent">
+            <Link href="/values/?category=Pets&kind=Titanic&variant=normal&sort=rap-asc">
+              Cheapest Titanics →
+            </Link>
+            <Link href="/tools/market/">Market movers →</Link>
+            <Link href="/tools/alerts/">Price alerts →</Link>
+          </div>
           {budget && (
             <p className="mt-2 text-sm text-muted">
               Up to {exactValue(budget)} gems by RAP · Cheapest first · Actual
@@ -540,6 +553,14 @@ export function LiveExplorer() {
           </button>
         </div>
       </div>
+      {newestFetch && (
+        <p className="text-xs text-muted">
+          Newest RAP on this page · {new Date(newestFetch).toLocaleString()}{" "}
+          {Date.now() - Date.parse(newestFetch) > 86400000
+            ? "· Older than a day"
+            : ""}
+        </p>
+      )}
       {error ? (
         <DataNotice
           title="Values unavailable"
@@ -765,15 +786,6 @@ export function LiveExplorer() {
         </div>
       )}
       <p className="text-xs text-muted">
-        {newestFetch && (
-          <>
-            Latest RAP fetch on this page:{" "}
-            <time dateTime={newestFetch}>
-              {new Date(newestFetch).toLocaleString()}
-            </time>
-            .{" "}
-          </>
-        )}
         RAP is a recorded market average. A dash means no observation is
         available.
       </p>

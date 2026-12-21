@@ -1,5 +1,6 @@
 "use client";
 
+import { movement } from "@/components/tools/Market";
 import { rememberVariant, WatchButton, useWatchlist } from "./Watchlist";
 import { Diamond } from "@/components/ui/GameArt";
 import { useEffect, useState } from "react";
@@ -223,6 +224,52 @@ function History({
           </button>
         ))}
       </div>
+      {points?.length && !error ? (
+        <div className="mt-3 flex flex-wrap gap-3 text-sm">
+          {[1, 7].map((period) => {
+            const latest = points[0],
+              target = Date.parse(latest.date) - period * 86400000;
+            const baseline = points
+              .slice(1)
+              .filter((x) => Math.abs(Date.parse(x.date) - target) <= 43200000)
+              .sort(
+                (a, b) =>
+                  Math.abs(Date.parse(a.date) - target) -
+                  Math.abs(Date.parse(b.date) - target),
+              )[0];
+            const pct = baseline
+              ? movement(latest.value, baseline.value)
+              : null;
+            return (
+              <span
+                className="rounded-xl bg-surface-2 p-3"
+                key={period}
+                title={
+                  baseline
+                    ? new Date(baseline.date).toLocaleString()
+                    : undefined
+                }
+              >
+                {period === 1 ? "24h" : "7d"} ·{" "}
+                {pct === null
+                  ? "Insufficient history"
+                  : (pct > 0 ? "+" : "") + pct + "%"}
+              </span>
+            );
+          })}
+          <span className="self-center text-xs text-muted">
+            Nearest daily snapshot within 12 hours of each target.
+          </span>
+        </div>
+      ) : null}
+      {metric === "rap" &&
+        move !== null &&
+        (move >= 5000n || move <= -5000n) && (
+          <p className="mt-3 text-sm text-warning">
+            Large change over this chart period. Check recent sales before
+            relying on RAP.
+          </p>
+        )}
       {error ? (
         <DataNotice
           title="History unavailable"
@@ -509,6 +556,27 @@ export function LiveDetail() {
                     : ""}
                 {item.item.rarity ? item.item.rarity : ""}
               </p>
+              {item.variants.length > 1 && item.variants.length <= 12 && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {item.variants.map((v) => (
+                    <button
+                      key={v.variant.id}
+                      className={
+                        "market-tab " +
+                        (variantId === v.variant.id ? "market-tab-active" : "")
+                      }
+                      aria-pressed={variantId === v.variant.id}
+                      onClick={() => setChosen(v.variant.id)}
+                    >
+                      {v.variant.variant_key.replaceAll("-", " ")} ·{" "}
+                      {compactValue(
+                        v.market.find((m) => m.source_key === sourceKey)?.rap
+                          ?.value_text,
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="mt-5 grid items-end gap-3 sm:grid-cols-2">
                 {variant && (
                   <WatchButton
