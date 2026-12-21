@@ -1,4 +1,5 @@
 "use client";
+import { useRecent } from "./Watchlist";
 import { useWatchlist, WatchButton, loadWatchlist } from "./Watchlist";
 import { Diamond, GameArt } from "@/components/ui/GameArt";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -86,6 +87,20 @@ const variantNames = [
   "Golden shiny",
   "Rainbow shiny",
 ];
+// Scale digits directly so large budgets never pass through floating point.
+function parseBudget(raw: string) {
+  const input = raw.trim().toLowerCase();
+  if (!input) return "";
+  const match = /^(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?([kmbt]?)$/.exec(input);
+  if (!match) return null;
+  const fraction = match[2] ?? "";
+  const places = ["", "k", "m", "b", "t"].indexOf(match[3]) * 3;
+  if (/[1-9]/.test(fraction.slice(places))) return null;
+  const digits = (
+    match[1].replaceAll(",", "") + fraction.slice(0, places).padEnd(places, "0")
+  ).replace(/^0+(?=\d)/, "");
+  return digits.length <= 20 ? digits : null;
+}
 export function LiveExplorer() {
   const params = useSearchParams(),
     router = useRouter();
@@ -98,11 +113,23 @@ export function LiveExplorer() {
       : "";
   const watch = useWatchlist(),
     saved = params.get("saved") === "1";
-  const savedKey = saved ? watch.ids.join(",") : "";
+  const historyList = useRecent();
+  const recent = !saved && params.get("recent") === "1";
+  const privateList = saved || recent;
+  const savedKey = recent
+    ? historyList.ids.join(",")
+    : saved
+      ? watch.ids.join(",")
+      : "";
   const rawBudget = params.get("budget") ?? "";
-  const budget = !saved && /^[0-9]{1,20}$/.test(rawBudget) ? rawBudget : "";
+  const budget =
+    !privateList && /^[0-9]{1,20}$/.test(rawBudget) ? rawBudget : "";
   const [draft, setDraft] = useState(budget);
-  useEffect(() => setDraft(budget), [budget]);
+  const [invalid, setInvalid] = useState(false);
+  useEffect(() => {
+    setDraft(budget);
+    setInvalid(false);
+  }, [budget, privateList]);
   const rawSort = params.get("sort") ?? "rap-desc",
     sort = budget
       ? "rap-asc"
@@ -110,7 +137,7 @@ export function LiveExplorer() {
         ? (rawSort as RankSort)
         : "rap-desc";
   const rawPage = Number(params.get("page") ?? 1),
-    pageNo = saved
+    pageNo = privateList
       ? 1
       : Number.isSafeInteger(rawPage) && rawPage >= 1 && rawPage <= 834
         ? rawPage
@@ -129,7 +156,7 @@ export function LiveExplorer() {
     let active = true;
     setPage(null);
     setError(null);
-    const request = saved
+    const request = privateList
       ? loadWatchlist(savedKey ? savedKey.split(",").map(Number) : [])
       : loadRankedCatalogue({
           search,
@@ -158,7 +185,7 @@ export function LiveExplorer() {
     sort,
     pageNo,
     retry,
-    saved,
+    privateList,
     savedKey,
     budget,
   ]);
@@ -187,7 +214,14 @@ export function LiveExplorer() {
   }
   function submit(e: FormEvent) {
     e.preventDefault();
-    apply({ search: term.trim(), budget: draft });
+    const value = parseBudget(draft);
+    if (value === null) {
+      setInvalid(true);
+      return;
+    }
+    setInvalid(false);
+    setDraft(value);
+    apply({ search: term.trim(), budget: value });
   }
   const rows = page?.items ?? [],
     lastPage = Math.max(1, Math.ceil((page?.total ?? 0) / RANKED_PAGE_SIZE));
@@ -230,8 +264,8 @@ export function LiveExplorer() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <button
-          className={"market-tab " + (!saved ? "market-tab-active" : "")}
-          aria-pressed={!saved}
+          className={"market-tab " + (!privateList ? "market-tab-active" : "")}
+          aria-pressed={!privateList}
           onClick={() => apply({ page: pageNo })}
         >
           Catalogue
@@ -244,11 +278,49 @@ export function LiveExplorer() {
           <Star size={16} className="mr-2 inline" />
           Watchlist ({watch.ids.length})
         </button>
+        <button
+          className={"market-tab " + (recent ? "market-tab-active" : "")}
+          aria-pressed={recent}
+          onClick={() => apply({ recent: 1 })}
+        >
+          Recently viewed
+        </button>
+        {!privateList &&
+          (search ||
+            category ||
+            kind ||
+            variant ||
+            budget ||
+            draft ||
+            term ||
+            sort !== "rap-desc" ||
+            pageNo > 1) && (
+            <button
+              className="ml-auto text-sm font-semibold text-accent"
+              onClick={() => {
+                setInvalid(false);
+                setTerm("");
+                setDraft("");
+                router.replace("/values/", { scroll: false });
+              }}
+            >
+              Reset filters
+            </button>
+          )}
         <span className="text-sm text-muted" role="status">
           {watch.message}
         </span>
       </div>
-      {saved ? (
+      {recent ? (
+        <div className="flex flex-wrap gap-3 justify-between text-sm text-muted">
+          Last 18 variants viewed in this browser.
+          {historyList.ids.length > 0 && (
+            <button className="text-accent" onClick={historyList.clear}>
+              Clear history
+            </button>
+          )}
+        </div>
+      ) : saved ? (
         <p className="text-sm text-muted">
           Up to 36 variants saved on this browser. Prices update when you open
           this list.
@@ -281,13 +353,14 @@ export function LiveExplorer() {
               </span>
               <input
                 aria-label="Max RAP in gems"
-                placeholder="Max RAP"
-                inputMode="numeric"
+                placeholder="Max RAP · 2.5M"
+                maxLength={32}
+                aria-invalid={invalid}
                 className={inputClass + " pl-10"}
                 value={draft}
                 onChange={(e) => {
-                  const n = e.target.value.replace(/[, ]/g, "");
-                  if (/^\d{0,20}$/.test(n)) setDraft(n);
+                  setDraft(e.target.value);
+                  setInvalid(false);
                 }}
               />
             </label>
@@ -295,6 +368,11 @@ export function LiveExplorer() {
               Search
             </Button>
           </form>
+          {invalid && (
+            <p className="mt-2 text-sm text-danger" role="alert">
+              Enter a whole gem amount up to 20 digits, such as 25,000 or 2.5M.
+            </p>
+          )}
           <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
             <span className="text-muted">Gem budget</span>
             {["1000000", "10000000", "100000000", "1000000000"].map(
@@ -304,7 +382,11 @@ export function LiveExplorer() {
                   className={
                     "market-tab " + (budget === n ? "market-tab-active" : "")
                   }
-                  onClick={() => apply({ budget: n, search: term.trim() })}
+                  onClick={() => {
+                    setInvalid(false);
+                    setDraft(n);
+                    apply({ budget: n, search: term.trim() });
+                  }}
                 >
                   {["1M", "10M", "100M", "1B"][index]}
                 </button>
@@ -331,7 +413,7 @@ export function LiveExplorer() {
               sale prices may differ.
             </p>
           )}
-          <div className="mt-3 flex overflow-x-auto gap-2 pb-1 sm:flex-wrap [&>button]:shrink-0">
+          <div className="mt-3 flex overflow-x-auto gap-2 p-1 sm:flex-wrap [&>button]:shrink-0">
             {tabs.map(([label, c, k]) => (
               <button
                 key={label}
@@ -350,7 +432,7 @@ export function LiveExplorer() {
               </button>
             ))}
           </div>
-          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 [&_select]:px-1 sm:[&_select]:px-3">
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 [&>label]:grid [&>label]:min-w-0 [&_select]:min-w-0 [&_select]:max-w-full [&_select]:px-1 sm:[&_select]:px-3">
             <label className="text-xs font-medium text-muted">
               Category
               <select
@@ -390,7 +472,7 @@ export function LiveExplorer() {
                 ))}
               </select>
             </label>
-            <label className="col-span-2 flex items-center gap-3 text-xs font-medium text-muted sm:block sm:col-span-1 whitespace-nowrap">
+            <label className="col-span-2 text-xs font-medium text-muted sm:col-span-1">
               Sort by
               <select
                 disabled={!!budget}
@@ -467,6 +549,11 @@ export function LiveExplorer() {
         />
       ) : !page ? (
         <LoadingCatalogue />
+      ) : !items.length && recent ? (
+        <DataNotice
+          title="No recent items"
+          text="Open an item from the catalogue to see it here."
+        />
       ) : !items.length && saved ? (
         <DataNotice
           title="No visible favourites"
@@ -496,7 +583,7 @@ export function LiveExplorer() {
                   <th className="p-4 font-semibold">Item</th>
                   <th className="px-3 py-3 text-right font-semibold">
                     <button
-                      disabled={saved || !!budget}
+                      disabled={privateList || !!budget}
                       className="hover:text-accent"
                       onClick={() =>
                         apply({
@@ -523,7 +610,7 @@ export function LiveExplorer() {
                   {counts && (
                     <th className="px-3 py-3 text-right font-semibold">
                       <button
-                        disabled={saved || !!budget}
+                        disabled={privateList || !!budget}
                         className="hover:text-accent"
                         onClick={() =>
                           apply({
@@ -690,7 +777,7 @@ export function LiveExplorer() {
         RAP is a recorded market average. A dash means no observation is
         available.
       </p>
-      {!saved && (
+      {!privateList && (
         <div className="flex items-center justify-between gap-2">
           <Button
             variant="secondary"

@@ -11,8 +11,8 @@ import {
 } from "@/lib/supabase/ranked-catalogue";
 
 const key = "ps99:watch:v1";
-function read(): number[] {
-  const data: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
+function read(storageKey = key): number[] {
+  const data: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "[]");
   if (!Array.isArray(data)) return [];
   return [
     ...new Set<number>(data.filter((x) => Number.isSafeInteger(x) && x > 0)),
@@ -91,4 +91,38 @@ export async function loadWatchlist(ids: number[]): Promise<RankedPage> {
       rows.set(v.variant.id, { item: item.item, variants: [v] });
   const items = ids.flatMap((id) => rows.get(id) ?? []);
   return { ...page, items, total: items.length, nextCursor: null };
+}
+
+const recentKey = "ps99:recent:v1";
+export function rememberVariant(id: number) {
+  try {
+    const ids = [id, ...read(recentKey).filter((x) => x !== id)].slice(0, 18);
+    localStorage.setItem(recentKey, JSON.stringify(ids));
+  } catch {
+    /* Browsing also works with browser storage disabled. */
+  }
+}
+export function useRecent() {
+  const [ids, setIds] = useState<number[]>([]);
+  useEffect(() => {
+    function sync() {
+      try {
+        setIds(read(recentKey));
+      } catch {
+        setIds([]);
+      }
+    }
+    sync();
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
+  function clear() {
+    try {
+      localStorage.removeItem(recentKey);
+    } catch {
+      /* Storage disabled */
+    }
+    setIds([]);
+  }
+  return { ids, clear };
 }
