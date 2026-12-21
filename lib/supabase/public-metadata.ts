@@ -233,6 +233,23 @@ export async function fetchPublicItemImages(
   });
 }
 
+/** New source-key projection; available only after the separately approved migration. */
+export type AttributedItemImage = PublicItemImage & {source_key: string};
+export async function fetchAttributedItemImages(filters: ItemImageFilters & {variantIds: readonly number[]}): Promise<PublicDataResult<Page<AttributedItemImage>>> {
+  if (!isRecord(filters)) return fail('invalid_input','Expected image filters.');
+  const ids = filters.variantIds;
+  if (!Array.isArray(ids) || ids.length<1 || ids.length>MAX_VARIANT_IDS || !Array.from(ids).every(isPositiveInt)) return fail('invalid_input','Expected bounded variant IDs.');
+  return fetchPage<AttributedItemImage>({
+    table:'item_images',columns:[...ITEM_IMAGE_COLUMNS,'source_key'],options:filters,
+    refine:q=>q.in('variant_id',ids),
+    parseRow:raw=>{
+      const row=parseItemImage(raw);
+      if (!row || !ids.includes(row.variant_id) || !isRecord(raw) || typeof raw.source_key!=='string' || !/^[a-z0-9]+(_[a-z0-9]+)*$/.test(raw.source_key) || raw.source_key.length>100) return null;
+      return {...row,source_key:raw.source_key};
+    },
+  });
+}
+
 // ---------------------------------------------------------------------------------------------
 // game_releases
 // ---------------------------------------------------------------------------------------------

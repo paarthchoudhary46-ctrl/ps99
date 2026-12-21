@@ -49,3 +49,27 @@ Collection name is game_category; the actual provider category is preserved as k
 - The SQL passed a disposable PostgreSQL 17.5 integration check with synthetic records: catalogue and market inserts, exact 20-digit values, separate zero/supply, history, public read restrictions, refresh, rollback, stale observations and permission revocation. The native psycopg connection and hosted environment have not been tested. The optional requirements file is for a future trusted runner; unit tests need no driver.
 
 Do not match market rows to unresolved catalogue mappings by display name. No credentials or provider data belong in this public repository.
+
+## Offline bundle runner
+
+`python -m scripts.importer.bundle /path/to/reviewed-snapshot.json` validates a saved JSON
+manifest without connecting to the network or database. The manifest must have version 1,
+source_key "biggames", collections keyed by documented collection name, and optional
+"rap" and "exists" keys. Each batch holds a timezone-aware fetched_at and a "data" array
+from the matching documented payload; market batches may additionally specify
+provider_observed_at when actually supplied. Timestamp and value validation rejects
+guesses; the report contains counts, not records. See test_bundle.py for synthetic examples.
+
+Only after written provider permission, approved registry capabilities, a verified
+administrator-only least-privilege import role, and explicit authorization for the database
+write: run the same command with `--apply --project-ref PROJECT_REF` and optionally
+`--history`. Configure PS99_IMPORT_DATABASE_URL in the trusted administrator runtime,
+never in the browser, source control, or chat. Use the project's direct/session pooler
+connection with TLS certificate verification. The native driver connection must be
+verified before the first real run. Each dataset is transactional; earlier successful
+datasets can remain staged if a later dataset fails. New rows stay unpublished; existing
+published latest values may refresh under the writer's publication and approval checks.
+There is no automatically scheduled live fetch or publication. Do not add external source
+records, images, paid infrastructure, or secrets until the permissions and setup are reviewed.
+
+Run all offline importer tests: `python -m unittest scripts.importer.test_catalogue scripts.importer.test_market scripts.importer.test_writer scripts.importer.test_bundle -v`.

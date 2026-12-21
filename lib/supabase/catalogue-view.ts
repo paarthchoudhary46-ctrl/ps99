@@ -6,11 +6,13 @@ import {
   type PublicItem, type PublicItemVariant, type PublicMarketLatest, type PublicSourceAttribution,
   type SourceMarketLatest,
 } from './public-data';
+import { fetchAttributedItemImages, type AttributedItemImage } from './public-metadata';
 import { fetchCurrentCommunityValues, groupCommunityValuesByVariant, type PublicCommunityValue } from './public-history';
 
 export const COLLECTIONS = ['Pets','Eggs','Booths','Hoverboards','Enchants','Potions','XPPotions','Charms','Currency','MiscItems','CardItems','Boosts','Boxes','Fruits','Seeds','FishingRods','Lootboxes','Ultimates','Achievements','Buffs','GuildBattles','Mastery','RandomEvents','Ranks','Rarity','Rebirths','SecretRooms','Shovels','Sprinklers','Upgrades','WateringCans','Worlds','ZoneFlags','Zones','Merchants'] as const;
 export const PAGE_SIZE = 18;
-export type VariantView = { variant: PublicItemVariant; market: SourceMarketLatest[]; community: PublicCommunityValue[] };
+export type CreditedImage = {image: AttributedItemImage; credit: PublicSourceAttribution};
+export type VariantView = { variant: PublicItemVariant; market: SourceMarketLatest[]; community: PublicCommunityValue[]; image?: CreditedImage };
 export type ItemView = { item: PublicItem; variants: VariantView[] };
 export type CataloguePage = { items: ItemView[]; nextCursor: number | null; sources: Map<string, PublicSourceAttribution> };
 
@@ -43,6 +45,20 @@ export async function loadCatalogue(filters: ItemFilters = {}): Promise<Catalogu
   const page = unwrap(await fetchPublicItems({ limit: PAGE_SIZE, ...filters }));
   if (page.rows.length === 0) return {items: [], nextCursor: null, sources: new Map()};
   const variants = await collect((p) => fetchPublicItemVariants({...p, itemIds: page.rows.map(i => i.id)}));
+  return hydrateCatalogue(page, variants, true);
+}
+
+// Private lists store only public variant IDs and quantities. Missing or revoked variants are
+// intentionally absent; the caller must show them as unavailable, not substitute sample values.
+export async function loadCatalogueByVariantIds(ids: readonly number[]): Promise<CataloguePage> {
+  if (ids.length > 500 || ids.some(i=>!Number.isSafeInteger(i)||i<=0)) throw new CatalogueError('invalid_input');
+  const variants: PublicItemVariant[] = [];
+  for (const batch of chunks([...new Set(ids)],100)) variants.push(...await collect(p=>fetchPublicItemVariants({...p,variantIds:batch})));
+  const rows: PublicItem[] = [];
+  for (const batch of chunks([...new Set(variants.map(v=>v.item_id))],100)) rows.push(...await collect(p=>fetchPublicItems({...p,ids:batch})));
+  return hydrateCatalogue({rows,nextCursor:null},variants,false);
+}
+async function hydrateCatalogue(page: Page<PublicItem>, variants: PublicItemVariant[], includeImages: boolean): Promise<CataloguePage> {
   const market: PublicMarketLatest[] = [], community: PublicCommunityValue[] = [];
   // Small batches keep RPC row caps and URL sizes well within bounds. No unbounded market query.
   for (const ids of chunks(variants.map(v => v.id), 40)) {
@@ -52,8 +68,17 @@ export async function loadCatalogue(filters: ItemFilters = {}): Promise<Catalogu
     ]);
     market.push(...latest); community.push(...values);
   }
+  // Optional image migration is separately approved. Missing schema or a failed read withholds
+  // images only; the catalogue remains usable. Never load an uncredited third-party picture.
+  const images: AttributedItemImage[] = [];
+  if (includeImages && process.env.NEXT_PUBLIC_PS99_IMAGE_ATTRIBUTION === 'true') {
+    for (const ids of chunks(variants.map(v=>v.id),40)) {
+      try { images.push(...await collect(p=>fetchAttributedItemImages({...p,variantIds:ids}))); }
+      catch { /* fail closed, no fallback external URL */ }
+    }
+  }
   const sources = new Map<string, PublicSourceAttribution>();
-  const keys = Array.from(new Set([...market, ...community].map(row => row.source_key)));
+  const keys = Array.from(new Set([...market, ...community, ...images].map(row => row.source_key)));
   for (const keysBatch of chunks(keys, 100)) {
     const attr = unwrap(await fetchSourceAttribution(keysBatch));
     attr.sources.forEach(source => sources.set(source.source_key, source));
@@ -64,10 +89,12 @@ export async function loadCatalogue(filters: ItemFilters = {}): Promise<Catalogu
   const itemMap = new Map<number, VariantView[]>();
   for (const variant of variants) {
     const list = itemMap.get(variant.item_id) ?? [];
-    list.push({ variant, market: groupedMarket.get(variant.id) ?? [], community: groupedCommunity.get(variant.id) ?? [] });
+    const image = images.find(i=>i.variant_id===variant.id && sources.has(i.source_key));
+    list.push({ variant, market: groupedMarket.get(variant.id) ?? [], community: groupedCommunity.get(variant.id) ?? [],
+      ...(image ? {image:{image,credit:sources.get(image.source_key)!}} : {}) });
     itemMap.set(variant.item_id, list);
   }
-  return { items: page.rows.map(item => ({item, variants: itemMap.get(item.id) ?? []})), nextCursor: page.nextCursor, sources };
+  return { items: page.rows.map(item => ({item, variants: itemMap.get(item.id) ?? []})), nextCursor: page.nextCursor, sources: new Map([...sources].filter(([key])=>market.some(r=>r.source_key===key)||community.some(r=>r.source_key===key))) };
 }
 
 export function exactValue(value: string | null | undefined): string {

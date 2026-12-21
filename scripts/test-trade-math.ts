@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import {totalTrade,totalInventory,tradeDifference,formatGems,isWholeGemAmount} from '../lib/supabase/trade-math';
+assert.equal(totalTrade([{unit:'99999999999999999999',quantity:1000000}], '1').value,99999999999999999999000001n);
+assert.equal(totalTrade([{unit:'0',quantity:1}], '0').value,0n);
+assert.equal(totalTrade([{unit:null,quantity:3}], '50').value,null);
+assert.equal(totalTrade([{unit:null,quantity:3}], '50').known,50n);
+assert.equal(tradeDifference(totalTrade([], '12'),totalTrade([], '29')),17n);
+assert.equal(tradeDifference(totalTrade([], '29'),totalTrade([], '12')),-17n);
+assert.equal(tradeDifference(totalTrade([{unit:null,quantity:1}], '1'),totalTrade([], '12')),null);
+assert.equal(formatGems(99999999999999999999n),'99,999,999,999,999,999,999');
+for(const invalid of ['01','-1','1.1','1e4','100000000000000000000','NaN',''])assert.equal(isWholeGemAmount(invalid),false);
+for(const quantity of [0,1.5,1000001])assert.throws(()=>totalTrade([{unit:'1',quantity}], '0'));
+assert.throws(()=>totalTrade([], '-1'));
+assert.throws(()=>totalTrade(Array.from({length:51},()=>({unit:'1',quantity:1})), '0'));
+console.log('PASS exact trade math, missing values, zero, bounds and differences');
+
+assert.equal(totalInventory(Array.from({length:500},()=>({unit:'99999999999999999999',quantity:1}))).value,49999999999999999999500n);
+assert.equal(totalInventory([{unit:null,quantity:2},{unit:'5',quantity:3}]).known,15n);
+assert.equal(totalInventory([{unit:null,quantity:2}]).value,null);
+assert.throws(()=>totalInventory(Array.from({length:501},()=>({unit:'0',quantity:1}))));
+console.log('PASS inventory totals and collection size limit');

@@ -1,5 +1,7 @@
 'use client';
 import Link from 'next/link';
+import {useState} from 'react';
+import Image from 'next/image';
 import { ArrowUpRight, Gem, Database, RefreshCw, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -21,8 +23,16 @@ export function DataNotice({title, text, retry, error = false}: {title: string; 
     {retry && <Button className="mt-5" variant="secondary" onClick={retry}><RefreshCw size={15}/>Refresh</Button>}
   </div>;
 }
-export function ItemArt({large = false}: {large?: boolean}) {
-  return <div aria-label="Item image not available" role="img" className={`relative flex shrink-0 items-center justify-center rounded-xl border border-accent/15 bg-gradient-to-br from-accent/15 via-surface-2 to-surface text-accent/60 ${large ? 'aspect-square w-full max-w-[240px]' : 'h-20 w-20'}`}>
+export function ItemArt({large = false, image}: {large?: boolean; image?: VariantView['image']}) {
+  const [broken,setBroken] = useState('');
+  const shape = large ? 'aspect-square w-full max-w-[240px]' : 'h-20 w-20';
+  if (image && broken!==image.image.image_url) return <figure className="shrink-0 min-w-0">
+    <div className={`relative overflow-hidden rounded-xl border border-border bg-surface-2 ${shape}`}>
+      <Image src={image.image.image_url} alt="Approved item artwork" fill unoptimized sizes={large?'240px':'80px'} loading="lazy" referrerPolicy="no-referrer" className="object-contain p-1" onError={()=>setBroken(image.image.image_url)}/>
+    </div>
+    <figcaption className={`mt-1 break-words text-[10px] leading-tight text-muted ${large?'max-w-[240px]':'max-w-[80px]'}`}>{image.credit.attribution_required?image.credit.attribution_text:image.credit.display_name}</figcaption>
+  </figure>;
+  return <div aria-label="Item image not available" role="img" className={`relative flex shrink-0 items-center justify-center rounded-xl border border-accent/15 bg-gradient-to-br from-accent/15 via-surface-2 to-surface text-accent/60 ${shape}`}>
     <Gem className={large ? 'h-20 w-20' : 'h-9 w-9'} strokeWidth={1.3} aria-hidden/>
   </div>;
 }
@@ -52,7 +62,7 @@ export function CatalogueCard({item, view, sourceKey, source, onVariant}: {item:
   const community = view?.community.find(p => p.source_key === sourceKey);
   return <article className="rounded-2xl border border-border bg-surface p-4 shadow-card transition hover:border-accent/40">
     <div className="flex items-center gap-3">
-      <ItemArt/>
+      <ItemArt image={view?.image}/>
       <div className="min-w-0 flex-1">
         <p className="text-xs text-accent">{item.item.kind || item.item.game_category}</p>
         <Link href={detailHref(item.item.slug)} className="mt-1 flex items-start gap-1 font-display text-base font-semibold hover:text-accent">

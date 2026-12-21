@@ -83,7 +83,7 @@ export function LiveDetail() {
     <Link className="inline-flex items-center gap-2 text-sm text-muted hover:text-accent" href="/values/"><ArrowLeft size={16}/>Back to values</Link>
     {error?<DataNotice title="Item unavailable" text={error} error retry={()=>setRetry(x=>x+1)}/>:!page?<LoadingCatalogue count={2}/>:!item?<DataNotice title="Item not published" text="This item may not have been imported or published yet. Browse the available catalogue."/>:<>
       <section className="grid items-center gap-6 rounded-2xl border border-border bg-surface p-5 sm:grid-cols-[200px_1fr] sm:p-7">
-        <ItemArt large/>
+        <ItemArt large image={variant?.image}/>
         <div><p className="text-sm text-accent">{item.item.game_category}{item.item.kind?' · '+item.item.kind:''}</p><h1 className="mt-2 text-3xl font-bold sm:text-4xl">{item.item.display_name}</h1>
           {item.item.description && <p className="mt-3 text-sm leading-relaxed text-muted">{item.item.description}</p>}
           <p className="mt-3 text-sm text-muted">Tradeability: {item.item.tradeable===null?'Unknown':item.item.tradeable?'Tradeable':'Not tradeable'}{item.item.rarity?' · '+item.item.rarity:''}</p>
@@ -97,7 +97,7 @@ export function LiveDetail() {
           <div key={label} className="rounded-2xl border border-border bg-surface p-5"><p className="text-sm text-muted">{label}</p><p className="mt-3 break-all font-display text-2xl font-bold tabular-nums">{exactValue(value)}</p>{time&&<p className="mt-3 flex items-center gap-1"><Clock size={13} className="text-muted"/><FetchTime time={time} label={label==='Community value'?'Effective':'Fetched'}/></p>}{basis&&<p><FetchTime time={basis} label="Provider observation"/></p>}</div>)}
       </section>
       {source&&variant?<History key={variant.variant.id+':'+source.source_key} view={variant} source={source}/>:<DataNotice title="No published market observations" text="RAP, existence and community values are independent. Missing observations are not treated as zero."/>}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-surface p-5"><p className="text-sm text-muted">Compare trades using the calculator. Demo prices are not live market data.</p><Link href="/calculator/" className="font-semibold text-accent">Open calculator →</Link></div>
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-surface p-5"><p className="text-sm text-muted">Compare trades using published observations from a single source.</p><Link href={'/calculator/?slug='+encodeURIComponent(item.item.slug)+(variant?'&variant='+variant.variant.id:'')} className="font-semibold text-accent">Add to calculator →</Link></div>
     </>}
   </div>;
 }

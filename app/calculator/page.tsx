@@ -3,11 +3,11 @@ import { Suspense } from 'react';
 import { Container } from '@/components/ui/Container';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { TradeCalculator } from '@/components/calculator/TradeCalculator';
+import { LiveTradeCalculator } from '@/components/calculator/LiveTradeCalculator';
 
 const TITLE = 'Trade Calculator - PS99 Values';
 const DESCRIPTION =
-  'Compare both sides of a Pet Simulator 99 trade. Add pets and items in any variant, see the value difference and whether the trade is fair.';
+  'Compare both sides of a Pet Simulator 99 trade. Compare published RAP or community values by source, using exact integer calculations.';
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -33,11 +33,11 @@ export default function CalculatorPage() {
     <Container className="py-8 sm:py-12">
       <PageHeader
         title="Trade calculator"
-        description="Add what you give and what you get. The calculator totals both sides and tells you if the trade is fair."
+        description="Compare offers using approved RAP or community values. Add items, variants and gems without mixing data sources."
       />
       <div className="mt-8">
         <Suspense fallback={<CalculatorSkeleton />}>
-          <TradeCalculator />
+          <LiveTradeCalculator />
         </Suspense>
       </div>
     </Container>

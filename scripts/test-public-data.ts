@@ -3,7 +3,7 @@
  * No credentials, network requests, or database writes.
  */
 import assert from 'node:assert/strict';
-import { loadCatalogue, exactValue, compareExact } from '../lib/supabase/catalogue-view';
+import { loadCatalogue, loadCatalogueByVariantIds, exactValue, compareExact } from '../lib/supabase/catalogue-view';
 import {
   fetchPublicItems, fetchPublicItemVariants, fetchMarketLatest,
   fetchSourceAttribution, groupMarketLatestByVariant,
@@ -130,6 +130,18 @@ async function main() {
     assert.equal(emptyMarket.sources.size,0);
     queue.push({data:[]});
     assert.equal((await loadCatalogue()).items.length,0);
+
+    // Saved lists request only the specified public variants; missing IDs remain absent.
+    queue.push({data:[variant]},{data:[item(1)]},{data:[]},{data:[]});
+    const byId = await loadCatalogueByVariantIds([1,2]);
+    assert.deepEqual(byId.items.flatMap(i=>i.variants.map(v=>v.variant.id)),[1]);
+    assert.equal(requests.at(-4)?.url.searchParams.get('id'),'in.(1,2)');
+    assert.equal(requests.at(-3)?.url.searchParams.get('id'),'in.(1)');
+    assert.equal((await loadCatalogueByVariantIds([])).items.length,0);
+    await assert.rejects(()=>loadCatalogueByVariantIds(Array(501).fill(1)));
+    failure(await fetchPublicItemVariants({variantIds:[1],itemIds:[1]}),'invalid_input');
+    queue.push({data:[item(2)]});
+    failure(await fetchPublicItems({ids:[1]}),'malformed_response');
 
     // Exact 20-digit values, zero, missing and independent sources.
     queue.push({data: [

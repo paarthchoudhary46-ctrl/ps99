@@ -312,11 +312,12 @@ export interface ItemFilters extends PageOptions {
   kind?: string;
   slug?: string;
   search?: string;
+  ids?: readonly number[];
 }
 
 export async function fetchPublicItems(filters: ItemFilters = {}): Promise<PublicDataResult<Page<PublicItem>>> {
   if (!isRecord(filters)) return fail('invalid_input', 'Expected item filters.');
-  const { category, kind, slug, search } = filters;
+  const { category, kind, slug, search, ids } = filters;
   for (const value of [category, kind, slug]) {
     if (value !== undefined && (typeof value !== 'string' || !value.trim() || value.length > 200 || /[\x00-\x1f]/.test(value))) {
       return fail('invalid_input', 'Expected a non-empty filter of at most 200 characters.');
@@ -325,6 +326,9 @@ export async function fetchPublicItems(filters: ItemFilters = {}): Promise<Publi
   if (search !== undefined && (typeof search !== 'string' || !search.trim() || search.length > 80 || /[\x00-\x1f*]/.test(search))) {
     return fail('invalid_input', 'Search must be 1–80 characters without wildcards.');
   }
+  if (ids !== undefined && (!Array.isArray(ids) || ids.length < 1 || ids.length > MAX_VARIANT_IDS || !Array.from(ids).every(isPositiveInt))) {
+    return fail('invalid_input', 'ids must contain 1 to 100 positive integers.');
+  }
   const pattern = search === undefined ? undefined : '%' + search.replace(/[\\%_]/g, (character) => '\\' + character) + '%';
   return fetchPage<PublicItem>({
     table: 'items',
@@ -332,6 +336,7 @@ export async function fetchPublicItems(filters: ItemFilters = {}): Promise<Publi
     options: filters,
     refine: (q) => {
       let query = q;
+      if (ids !== undefined) query = query.in('id', ids);
       if (typeof category === 'string') query = query.eq('game_category', category);
       if (typeof kind === 'string') query = query.eq('kind', kind);
       if (typeof slug === 'string') query = query.eq('slug', slug);
@@ -341,7 +346,8 @@ export async function fetchPublicItems(filters: ItemFilters = {}): Promise<Publi
     parseRow: (raw) => {
       const row = parseItem(raw);
       return row && (category === undefined || row.game_category === category)
-        && (kind === undefined || row.kind === kind) && (slug === undefined || row.slug === slug) ? row : null;
+        && (kind === undefined || row.kind === kind) && (slug === undefined || row.slug === slug)
+        && (ids === undefined || ids.includes(row.id)) ? row : null;
     },
   });
 }
@@ -354,13 +360,14 @@ export interface ItemVariantFilters extends PageOptions {
   /** Restrict to the variants of one item. */
   itemId?: number;
   itemIds?: readonly number[];
+  variantIds?: readonly number[];
 }
 
 export async function fetchPublicItemVariants(
   filters: ItemVariantFilters = {},
 ): Promise<PublicDataResult<Page<PublicItemVariant>>> {
   if (!isRecord(filters)) return fail('invalid_input', 'Expected variant filters.');
-  const { itemId, itemIds } = filters;
+  const { itemId, itemIds, variantIds } = filters;
   if (itemId !== undefined && !isPositiveInt(itemId)) {
     return fail('invalid_input', 'itemId must be a positive integer.');
   }
@@ -368,16 +375,20 @@ export async function fetchPublicItemVariants(
       itemIds.length > MAX_VARIANT_IDS || !Array.from(itemIds).every(isPositiveInt))) {
     return fail('invalid_input', 'itemIds must contain 1 to 100 positive integers and not be combined with itemId.');
   }
+  if (variantIds !== undefined && (itemId !== undefined || itemIds !== undefined || !Array.isArray(variantIds) || variantIds.length < 1 ||
+      variantIds.length > MAX_VARIANT_IDS || !Array.from(variantIds).every(isPositiveInt))) {
+    return fail('invalid_input', 'variantIds must contain 1 to 100 positive integers and be the only variant filter.');
+  }
   return fetchPage<PublicItemVariant>({
     table: 'item_variants',
     columns: ITEM_VARIANT_COLUMNS,
     options: filters,
     refine: itemId !== undefined ? (q) => q.eq('item_id', itemId)
-      : itemIds !== undefined ? (q) => q.in('item_id', itemIds) : undefined,
+      : itemIds !== undefined ? (q) => q.in('item_id', itemIds) : variantIds !== undefined ? (q) => q.in('id', variantIds) : undefined,
     parseRow: (raw) => {
       const row = parseItemVariant(raw);
       return row && (itemId === undefined || row.item_id === itemId)
-        && (itemIds === undefined || itemIds.includes(row.item_id)) ? row : null;
+        && (itemIds === undefined || itemIds.includes(row.item_id)) && (variantIds === undefined || variantIds.includes(row.id)) ? row : null;
     },
   });
 }
