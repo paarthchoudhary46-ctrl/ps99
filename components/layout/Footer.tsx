@@ -7,6 +7,9 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
     title: 'Values',
     links: [
       { label: 'All values', href: '/values' },
+      { label:'Price tiers',href:'/values/tiers/' },
+      { label:'Watchlist',href:'/values/?saved=1' },
+      { label:'My portfolio',href:'/tools/inventory/' },
       { label: 'Trade calculator', href: '/calculator' },
       { label: 'Tools', href: '/tools' },
     ],
@@ -22,7 +25,7 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
   },
   {
     title: 'Explore',
-    links: [{ label: 'Eggs', href: '/values/?category=Eggs' }, { label: 'Enchants', href: '/values/?category=Enchants' }],
+    links: [{label:'PSX lookup',href:'/values/psx/'},{label:'Collectibles',href:'/values/collectibles/'},{label:'Market movers',href:'/tools/market/'},{ label: 'Eggs', href: '/values/?category=Eggs' }, { label: 'Enchants', href: '/values/?category=Enchants' }],
   },
 ];
 

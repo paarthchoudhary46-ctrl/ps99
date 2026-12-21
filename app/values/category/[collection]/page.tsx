@@ -13,6 +13,11 @@ const groups = [
   "Hoverboards",
   "Potions",
   "Charms",
+  "Golden",
+  "Rainbow",
+  "Shiny",
+  "Golden-Shiny",
+  "Rainbow-Shiny",
 ];
 export function generateStaticParams() {
   return groups.map((name) => ({ collection: name.toLowerCase() }));
@@ -35,6 +40,7 @@ export default function Collection({
 }) {
   const name = groups.find((n) => n.toLowerCase() === params.collection)!;
   const pet = groups.slice(0, 3).includes(name);
+  const special = groups.slice(10).includes(name);
   return (
     <Container className="py-6">
       <Link href="/values/" className="text-sm text-accent">
@@ -42,11 +48,12 @@ export default function Collection({
       </Link>
       <h1 className="my-4 text-3xl font-bold">
         {name}
-        {pet ? " pets" : ""}
+        {pet || special ? " pets" : ""}
       </h1>
       <Suspense fallback={<p>Loading prices…</p>}>
         <LiveExplorer
-          collection={pet ? "Pets" : name}
+          collection={pet || special ? "Pets" : name}
+          defaultVariant={special ? name.toLowerCase() : ""}
           petKind={pet ? name : ""}
         />
       </Suspense>

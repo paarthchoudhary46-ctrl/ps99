@@ -1,4 +1,5 @@
 "use client";
+import { Pulse } from "@/components/catalogue/Pulse";
 import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
 import { loadWatchlist, useWatchlist } from "@/components/catalogue/Watchlist";
@@ -218,6 +219,7 @@ export function Market({ alerts }: { alerts: boolean }) {
                   "market-tab " + (group === g ? "market-tab-active" : "")
                 }
                 onClick={() => {
+                  if (g === group) return;
                   setRows([]);
                   choose(g);
                 }}
@@ -342,6 +344,7 @@ export function Market({ alerts }: { alerts: boolean }) {
           );
         })}
       </div>
+      {!alerts && <Pulse />}{" "}
     </div>
   );
 }

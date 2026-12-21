@@ -1,6 +1,8 @@
 "use client";
 
 import { movement } from "@/components/tools/Market";
+import { BoothCheck } from "./BoothCheck";
+import { Related } from "./Related";
 import { rememberVariant, WatchButton, useWatchlist } from "./Watchlist";
 import { Diamond } from "@/components/ui/GameArt";
 import { useEffect, useState } from "react";
@@ -582,6 +584,7 @@ export function LiveDetail() {
                   <WatchButton
                     full
                     watch={watch}
+                    rap={latest?.rap?.value_text}
                     id={variant.variant.id}
                     name={item.item.display_name}
                   />
@@ -656,6 +659,13 @@ export function LiveDetail() {
                 </div>
               ))}
           </section>
+          {variantId && latest?.rap?.value_text != null && (
+            <BoothCheck
+              key={"price" + variantId}
+              price={latest.rap.value_text}
+            />
+          )}
+          {variantId && <Related key={variantId} item={item} id={variantId} />}
           {(source || communitySource) && variant ? (
             <History
               key={

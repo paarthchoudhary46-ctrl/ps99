@@ -18,13 +18,72 @@ function read(storageKey = key): number[] {
     ...new Set<number>(data.filter((x) => Number.isSafeInteger(x) && x > 0)),
   ].slice(0, RANKED_PAGE_SIZE);
 }
+const baseKey = "ps99:watch:baseline:v1";
+type Baseline = { rap: string | null; date: string };
+function readBases() {
+  const parsed = JSON.parse(localStorage.getItem(baseKey) ?? "{}");
+  const out: Record<number, Baseline> = {};
+  for (const [id, value] of Object.entries(parsed ?? {})) {
+    const row = value as Baseline;
+    if (
+      row &&
+      Number.isSafeInteger(+id) &&
+      Number.isFinite(Date.parse(row.date)) &&
+      (row.rap === null ||
+        (typeof row.rap === "string" && /^\d{1,20}$/.test(row.rap)))
+    )
+      out[+id] = row;
+  }
+  return out;
+}
+export function SinceSaved({
+  base,
+  price,
+}: {
+  base?: Baseline;
+  price: string | null;
+}) {
+  if (base?.rap == null)
+    return <p className="text-xs text-muted">Original RAP unknown</p>;
+  const original = BigInt(base.rap);
+  const delta = price === null ? null : BigInt(price) - original;
+  const pct =
+    delta === null || !original
+      ? null
+      : Number((delta * 10000n) / original) / 100;
+  return (
+    <div className="mt-1 text-xs font-medium break-words">
+      <p className="text-muted">
+        Saved {new Date(base.date).toLocaleDateString()} ·{" "}
+        {original.toLocaleString("en-US")}
+      </p>
+      {delta !== null && (
+        <p
+          className={
+            delta > 0n
+              ? "text-emerald-600 dark:text-emerald-300"
+              : delta < 0n
+                ? "text-rose-600 dark:text-rose-300"
+                : "text-muted"
+          }
+        >
+          {delta > 0n ? "+" : ""}
+          {delta.toLocaleString("en-US")} gems{" "}
+          {pct !== null && " (" + pct + "%)"}
+        </p>
+      )}
+    </div>
+  );
+}
 export function useWatchlist() {
+  const [bases, setBases] = useState<Record<number, Baseline>>({});
   const [ids, setIds] = useState<number[]>([]);
   const [message, setMessage] = useState("");
   useEffect(() => {
     function sync() {
       try {
         setIds(read());
+        setBases(readBases());
       } catch {
         setMessage("Enable browser storage to save favourites.");
       }
@@ -33,7 +92,7 @@ export function useWatchlist() {
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
   }, []);
-  function toggle(id: number) {
+  function toggle(id: number, rap: string | null) {
     try {
       const current = read();
       const remove = current.includes(id);
@@ -42,7 +101,12 @@ export function useWatchlist() {
         return;
       }
       const next = remove ? current.filter((x) => x !== id) : [id, ...current];
+      const nextBases = readBases();
+      if (remove) delete nextBases[id];
+      else nextBases[id] = { rap, date: new Date().toISOString() };
+      localStorage.setItem(baseKey, JSON.stringify(nextBases));
       localStorage.setItem(key, JSON.stringify(next));
+      setBases(nextBases);
       setIds(next);
       setMessage(
         remove ? "Removed from watchlist." : "Saved to your watchlist.",
@@ -51,17 +115,19 @@ export function useWatchlist() {
       setMessage("Unable to save. Check your browser storage settings.");
     }
   }
-  return { ids, toggle, message };
+  return { ids, toggle, message, bases };
 }
 export function WatchButton({
   watch,
   id,
   name,
+  rap = null,
   full = false,
 }: {
   watch: ReturnType<typeof useWatchlist>;
   id: number;
   name: string;
+  rap?: string | null;
   full?: boolean;
 }) {
   const saved = watch.ids.includes(id);
@@ -76,7 +142,7 @@ export function WatchButton({
         "inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-surface p-2 text-sm font-semibold hover:border-accent " +
         (saved ? "text-amber-500" : "text-muted")
       }
-      onClick={() => watch.toggle(id)}
+      onClick={() => watch.toggle(id, rap)}
     >
       <Star size={18} fill={saved ? "currentColor" : "none"} />
       {full && label}

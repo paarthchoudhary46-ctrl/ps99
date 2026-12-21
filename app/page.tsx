@@ -1,3 +1,5 @@
+import { Pulse } from "@/components/catalogue/Pulse";
+import { BrowseLinks } from "@/components/catalogue/BrowseLinks";
 import { UpdateSpotlight } from "@/components/content/UpdateSpotlight";
 import type { Metadata } from "next";
 import { GameArt } from "@/components/ui/GameArt";
@@ -72,9 +74,11 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+      <BrowseLinks />
       <UpdateSpotlight />{" "}
       <div className="mt-9">
         <HomeMarket />
+        <Pulse compact />
       </div>
       <section className="mt-9">
         <h2 className="mb-4 text-xl font-bold">More tools</h2>

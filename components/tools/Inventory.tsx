@@ -16,7 +16,7 @@ import {
   inputClass,
 } from "@/components/catalogue/Shared";
 import { Diamond } from "@/components/ui/GameArt";
-type Row = { id: number; qty: number };
+type Row = { id: number; qty: number; cost?: string };
 const key = "ps99:inventory:v1";
 export function Inventory() {
   const [list, setList] = useState<Row[]>([]),
@@ -47,6 +47,15 @@ export function Inventory() {
     }
   }
   useEffect(() => {
+    const linked = Number(new URLSearchParams(location.search).get("variant"));
+    if (Number.isSafeInteger(linked) && linked > 0) {
+      loadCatalogueByVariantIds([linked], true)
+        .then((page) => {
+          setResults(page.items);
+          if (!page.items.length) note("Linked variant unavailable.");
+        })
+        .catch(() => note("Unable to load linked variant."));
+    }
     try {
       const rows: Row[] = JSON.parse(localStorage.getItem(key) ?? "[]");
       if (
@@ -54,6 +63,8 @@ export function Inventory() {
         rows.length > 100 ||
         rows.some(
           (x) =>
+            (x.cost !== undefined &&
+              (typeof x.cost !== "string" || !/^\d{0,20}$/.test(x.cost))) ||
             !Number.isSafeInteger(x.id) ||
             x.id < 1 ||
             !Number.isSafeInteger(x.qty) ||
@@ -79,7 +90,7 @@ export function Inventory() {
   }
   function change(id: number, qty: number) {
     if (Number.isSafeInteger(qty) && qty > 0 && qty <= 1000000)
-      update(list.map((x) => (x.id === id ? { id, qty } : x)));
+      update(list.map((x) => (x.id === id ? { ...x, qty } : x)));
   }
   const entries = list.map((row) => {
     const item = catalog.find((i) =>
@@ -96,6 +107,41 @@ export function Inventory() {
   const total = totalInventory(
     entries.map((x) => ({ unit: x.unit, quantity: x.qty })),
   );
+  const priced = entries.filter((r) => r.unit !== null && r.cost);
+  const invested = priced.reduce(
+    (sum, r) => sum + BigInt(r.cost!) * BigInt(r.qty),
+    0n,
+  );
+  const pnl = priced.reduce(
+    (sum, r) => sum + (BigInt(r.unit!) - BigInt(r.cost!)) * BigInt(r.qty),
+    0n,
+  );
+  function exportHoldings() {
+    const blob = new Blob(
+      [
+        JSON.stringify(
+          {
+            asOf: new Date().toISOString(),
+            holdings: entries.map((r) => ({
+              variantId: r.id,
+              name: r.item?.item.display_name,
+              quantity: r.qty,
+              costPerItem: r.cost || null,
+              rap: r.unit,
+            })),
+          },
+          null,
+          2,
+        ),
+      ],
+      { type: "application/json" },
+    );
+    const anchor = document.createElement("a");
+    anchor.href = URL.createObjectURL(blob);
+    anchor.download = "ps99-inventory.json";
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(anchor.href), 1000);
+  }
   return (
     <div className="grid items-start gap-5 lg:grid-cols-2">
       <section className="min-w-0 space-y-4 rounded-2xl border border-border bg-surface p-4">
@@ -120,8 +166,41 @@ export function Inventory() {
           {total.missing > 0 &&
             total.missing + " unpriced selections excluded."}
         </p>
+        {!!list.length && (
+          <section className="rounded-xl border border-border bg-surface-2 p-4 text-sm">
+            <div className="flex flex-wrap justify-between gap-2">
+              <strong>Estimated gain / loss</strong>
+              <button className="text-accent" onClick={exportHoldings}>
+                Export JSON ↓
+              </button>
+            </div>
+            {priced.length ? (
+              <>
+                <p className="my-2 text-xl font-bold break-all">
+                  {pnl > 0n ? "+" : ""}
+                  {formatGems(pnl)} gems{" "}
+                  {invested > 0n
+                    ? " (" + Number((pnl * 10000n) / invested) / 100 + "%)"
+                    : ""}
+                </p>
+                <p>
+                  Cost {formatGems(invested)} · Current RAP{" "}
+                  {formatGems(invested + pnl)}
+                </p>
+              </>
+            ) : (
+              <p>
+                Enter the average gems paid per copy to track price changes.
+              </p>
+            )}
+            <p className="mt-1 text-xs text-muted">
+              {priced.length} of {entries.length} variants have both a price and
+              cost. Zero cost means free.
+            </p>
+          </section>
+        )}
         <p role="status">{storage}</p>
-        {entries.map(({ id, item, view, unit, qty }) => (
+        {entries.map(({ id, item, view, unit, qty, cost }) => (
           <div
             key={id}
             className="flex flex-wrap items-center gap-2 border-t border-border pt-3"
@@ -158,6 +237,24 @@ export function Inventory() {
             >
               Remove
             </button>
+            <label className="flex w-full flex-wrap items-center gap-2 text-xs text-muted">
+              Paid per copy
+              <input
+                className="min-w-0 flex-1 rounded-lg bg-surface-2 p-2 text-foreground"
+                placeholder="Unknown"
+                value={cost ?? ""}
+                inputMode="numeric"
+                onChange={(e) => {
+                  const value = e.target.value.replaceAll(",", "");
+                  if (/^\d{0,20}$/.test(value))
+                    update(
+                      list.map((r) =>
+                        r.id === id ? { ...r, cost: value } : r,
+                      ),
+                    );
+                }}
+              />
+            </label>
           </div>
         ))}
       </section>

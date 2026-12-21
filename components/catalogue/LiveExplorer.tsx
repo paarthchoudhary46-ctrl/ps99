@@ -1,6 +1,11 @@
 "use client";
 import { useRecent } from "./Watchlist";
-import { useWatchlist, WatchButton, loadWatchlist } from "./Watchlist";
+import {
+  useWatchlist,
+  WatchButton,
+  loadWatchlist,
+  SinceSaved,
+} from "./Watchlist";
 import { Diamond, GameArt } from "@/components/ui/GameArt";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -87,33 +92,22 @@ const variantNames = [
   "Golden shiny",
   "Rainbow shiny",
 ];
-// Scale digits directly so large budgets never pass through floating point.
-function parseBudget(raw: string) {
-  const input = raw.trim().toLowerCase();
-  if (!input) return "";
-  const match = /^(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?([kmbt]?)$/.exec(input);
-  if (!match) return null;
-  const fraction = match[2] ?? "";
-  const places = ["", "k", "m", "b", "t"].indexOf(match[3]) * 3;
-  if (/[1-9]/.test(fraction.slice(places))) return null;
-  const digits = (
-    match[1].replaceAll(",", "") + fraction.slice(0, places).padEnd(places, "0")
-  ).replace(/^0+(?=\d)/, "");
-  return digits.length <= 20 ? digits : null;
-}
+import { parseBudget } from "@/lib/gem-budget";
 export function LiveExplorer({
   collection = "",
   petKind = "",
+  defaultVariant = "",
 }: {
   collection?: string;
   petKind?: string;
+  defaultVariant?: string;
 }) {
   const params = useSearchParams(),
     router = useRouter();
   const search = (params.get("search") ?? "").slice(0, 80),
     category = (params.get("category") ?? collection).slice(0, 100),
     kind = (params.get("kind") ?? petKind).slice(0, 100);
-  const rawVariant = params.get("variant") ?? "",
+  const rawVariant = params.get("variant") ?? defaultVariant,
     variant = VARIANTS.includes(rawVariant as (typeof VARIANTS)[number])
       ? rawVariant
       : "";
@@ -252,6 +246,7 @@ export function LiveExplorer({
   const star = (i: ItemView) => (
     <WatchButton
       watch={watch}
+      rap={get(i, "rap")}
       id={i.variants[0].variant.id}
       name={i.item.display_name}
     />
@@ -511,7 +506,8 @@ export function LiveExplorer({
             page.total ? (
               <>
                 <strong className="text-foreground">
-                  {page.total.toLocaleString()} items
+                  {page.total.toLocaleString()}{" "}
+                  {page.total === 1 ? "item" : "items"}
                 </strong>{" "}
                 · {((pageNo - 1) * RANKED_PAGE_SIZE + 1).toLocaleString()}–
                 {Math.min(
@@ -553,6 +549,22 @@ export function LiveExplorer({
           </button>
         </div>
       </div>
+      {saved && watch.ids.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          <Link href="/tools/alerts/" className="market-tab">
+            Set price alerts
+          </Link>
+          <Link
+            href={"/tools/compare/?variant=" + watch.ids.slice(0, 4).join(",")}
+            className="market-tab"
+          >
+            Compare {Math.min(4, watch.ids.length)} most recent
+          </Link>
+          <Link href="/tools/inventory/" className="market-tab">
+            My portfolio
+          </Link>
+        </div>
+      )}
       {newestFetch && (
         <p className="text-xs text-muted">
           Newest RAP on this page · {new Date(newestFetch).toLocaleString()}{" "}
@@ -693,6 +705,12 @@ export function LiveExplorer({
                       >
                         {get(i, "rap") != null && <Diamond />}
                         {compactValue(get(i, "rap"))}
+                        {saved && (
+                          <SinceSaved
+                            base={watch.bases[v.variant.id]}
+                            price={get(i, "rap")}
+                          />
+                        )}
                       </td>
                       {valued && (
                         <td
@@ -745,6 +763,12 @@ export function LiveExplorer({
                   <h3 className="mt-1 min-h-10 text-sm font-bold group-hover:text-accent">
                     {i.item.display_name}
                   </h3>
+                  {saved && (
+                    <SinceSaved
+                      base={watch.bases[v.variant.id]}
+                      price={get(i, "rap")}
+                    />
+                  )}
                   <div className="mt-2 flex justify-between gap-2 border-t border-border pt-3">
                     <div>
                       <p className="text-xs text-muted">RAP</p>

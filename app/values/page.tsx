@@ -1,22 +1,23 @@
-import type { Metadata } from 'next';
-import { Suspense } from 'react';
-import { ButtonLink } from '@/components/ui/ButtonLink';
-import { Container } from '@/components/ui/Container';
+import { BrowseLinks } from "@/components/catalogue/BrowseLinks";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { ButtonLink } from "@/components/ui/ButtonLink";
+import { Container } from "@/components/ui/Container";
 
-import { Skeleton } from '@/components/ui/Skeleton';
-import { LiveExplorer } from '@/components/catalogue/LiveExplorer';
-import { SITE_NAME } from '@/lib/site';
+import { Skeleton } from "@/components/ui/Skeleton";
+import { LiveExplorer } from "@/components/catalogue/LiveExplorer";
+import { SITE_NAME } from "@/lib/site";
 
 const TITLE = `Pet Simulator 99 Values List | ${SITE_NAME}`;
 const DESCRIPTION =
-  'Search and filter Values list for Huges, Titanics, Gargantuans, exclusives, eggs and more. Switch between Normal, Golden, Rainbow and Shiny variants.';
+  "Search and filter Values list for Huges, Titanics, Gargantuans, exclusives, eggs and more. Switch between Normal, Golden, Rainbow and Shiny variants.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
   description: DESCRIPTION,
-  alternates: { canonical: '/values/' },
-  openGraph: { title: TITLE, description: DESCRIPTION, type: 'website' },
-  twitter: { card: 'summary', title: TITLE, description: DESCRIPTION },
+  alternates: { canonical: "/values/" },
+  openGraph: { title: TITLE, description: DESCRIPTION, type: "website" },
+  twitter: { card: "summary", title: TITLE, description: DESCRIPTION },
 };
 
 function ValuesFallback() {
@@ -41,14 +42,19 @@ export default function ValuesPage() {
   return (
     <Container className="py-4 sm:py-7">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Values</h1>
-        <ButtonLink href="/calculator/" variant="secondary">Trade calculator</ButtonLink>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+          Values
+        </h1>
+        <ButtonLink href="/calculator/" variant="secondary">
+          Trade calculator
+        </ButtonLink>
       </div>
       <div className="mt-4">
         <Suspense fallback={<ValuesFallback />}>
           <LiveExplorer />
         </Suspense>
       </div>
+      <BrowseLinks />
     </Container>
   );
 }

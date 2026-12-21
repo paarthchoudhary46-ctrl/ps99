@@ -47,6 +47,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }));
 
   const pages = [
+    "/values/tiers/",
+    "/values/psx/",
+    "/values/collectibles/",
     ...Object.keys(plans).map((x) => "/tools/" + x + "/"),
     ...[
       "huge",
@@ -59,6 +62,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       "hoverboards",
       "potions",
       "charms",
+      "golden",
+      "rainbow",
+      "shiny",
+      "golden-shiny",
+      "rainbow-shiny",
     ].map((x) => "/values/category/" + x + "/"),
   ];
   return [
