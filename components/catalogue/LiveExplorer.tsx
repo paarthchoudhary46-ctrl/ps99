@@ -704,7 +704,7 @@ export function LiveExplorer({
                         title={exactValue(get(i, "rap"))}
                       >
                         {get(i, "rap") != null && <Diamond />}
-                        {compactValue(get(i, "rap"))}
+                        {v?.zeroRap ? "Unpriced" : compactValue(get(i, "rap"))}
                         {saved && (
                           <SinceSaved
                             base={watch.bases[v.variant.id]}
@@ -777,7 +777,7 @@ export function LiveExplorer({
                         title={exactValue(get(i, "rap"))}
                       >
                         {get(i, "rap") != null && <Diamond />}
-                        {compactValue(get(i, "rap"))}
+                        {v?.zeroRap ? "Unpriced" : compactValue(get(i, "rap"))}
                       </p>
                     </div>
                     {valued && (
@@ -810,8 +810,7 @@ export function LiveExplorer({
         </div>
       )}
       <p className="text-xs text-muted">
-        RAP is a recorded market average. A dash means no observation is
-        available.
+        Unpriced means the feed reported zero RAP. A dash means no observation was available. Neither counts as a price.
       </p>
       {!privateList && (
         <div className="flex items-center justify-between gap-2">

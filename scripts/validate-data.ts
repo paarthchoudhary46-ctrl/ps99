@@ -145,7 +145,7 @@ const sampleCount =
 console.log(
   `Checked ${ITEMS.length} items, ${CODES.length} codes, ${VIDEOS.length} videos, ${UPDATES.length} updates, ${GUIDES.length} guides.`,
 );
-if (sampleCount > 0) console.log(`Note: ${sampleCount} entries are still marked isSample: true (the "Sample data" banner stays on until they are replaced).`);
+if (sampleCount > 0) err('data', 'Remove sample records before publishing.');
 for (const w of warnings) console.warn(`WARNING  ${w}`);
 if (errors.length > 0) {
   for (const e of errors) console.error(`ERROR    ${e}`);

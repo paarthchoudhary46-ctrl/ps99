@@ -19,7 +19,7 @@ export function Pulse({ compact = false }: { compact?: boolean }) {
         )}
       </div>
       <p className="mt-1 text-xs text-muted">
-        {period(prior)} – {latest.slice(11, 16)} UTC ·{" "}
+        {period(prior)} – {period(latest)} UTC ·{" "}
         {total.toLocaleString("en-US")} comparable variants
       </p>
       <div className="mt-4 flex overflow-hidden rounded-full h-2" aria-hidden>

@@ -43,7 +43,7 @@ export function SinceSaved({
   base?: Baseline;
   price: string | null;
 }) {
-  if (base?.rap == null)
+  if (base?.rap == null || base.rap === "0")
     return <p className="text-xs text-muted">Original RAP unknown</p>;
   const original = BigInt(base.rap);
   const delta = price === null ? null : BigInt(price) - original;

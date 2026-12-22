@@ -3,7 +3,7 @@
  * No credentials, network requests, or database writes.
  */
 import assert from 'node:assert/strict';
-import { loadCatalogue, loadCatalogueByVariantIds, exactValue, compareExact } from '../lib/supabase/catalogue-view';
+import { usableMarket, loadCatalogue, loadCatalogueByVariantIds, exactValue, compareExact } from '../lib/supabase/catalogue-view';
 import {
   fetchPublicItems, fetchPublicItemVariants, fetchMarketLatest,
   fetchSourceAttribution, groupMarketLatestByVariant,
@@ -143,6 +143,17 @@ async function main() {
     queue.push({data:[item(2)]});
     failure(await fetchPublicItems({ids:[1]}),'malformed_response');
 
+    const raw = groupMarketLatestByVariant([
+      market(1, 'ps99rap', 'rap', '0'), market(2, 'ps99rap', 'exists', '0'),
+      market(3, 'source_b', 'rap', '0'),
+    ]).get(1)!;
+    const priced = usableMarket(raw);
+    assert.equal(priced.zeroRap, true);
+    assert.equal(priced.market[0].rap, null);
+    assert.equal(priced.market[0].exists?.value_text, '0');
+    assert.equal(priced.market[1].rap?.value_text, '0');
+    assert.equal(raw[0].rap?.value_text, '0');
+    assert.equal(usableMarket([]).zeroRap, false);
     // Exact 20-digit values, zero, missing and independent sources.
     queue.push({data: [
       market(1, 'source_a', 'rap', '99999999999999999999'),

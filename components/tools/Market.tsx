@@ -16,7 +16,7 @@ import {
 } from "@/lib/supabase/catalogue-view";
 import { ItemArt, inputClass } from "@/components/catalogue/Shared";
 export function movement(price: string, base: string) {
-  if (!BigInt(base)) return null;
+  if (!BigInt(price) || !BigInt(base)) return null;
   return Number(((BigInt(price) - BigInt(base)) * 10000n) / BigInt(base)) / 100;
 }
 type Tile = {

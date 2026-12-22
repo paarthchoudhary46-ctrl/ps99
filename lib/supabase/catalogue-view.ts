@@ -14,7 +14,16 @@ export const PAGE_SIZE = 18;
 // Deliberately distinct from RAP. Only a separately approved curated source supplies values.
 export const COMMUNITY_SOURCE = 'ps99_values';
 export type CreditedImage = {image: AttributedItemImage; credit: PublicSourceAttribution};
-export type VariantView = { variant: PublicItemVariant; market: SourceMarketLatest[]; community: PublicCommunityValue[]; image?: CreditedImage };
+// Keep raw reads exact. Only this feed's zero RAP is excluded from valuations.
+export function usableMarket(rows: SourceMarketLatest[]) {
+  const zeroRap = rows.some(row => row.source_key === 'ps99rap' && row.rap?.value_text === '0');
+  return {
+    zeroRap,
+    market: rows.map(row => row.source_key === 'ps99rap' && row.rap?.value_text === '0'
+      ? { ...row, rap: null } : row),
+  };
+}
+export type VariantView = { zeroRap?: boolean; variant: PublicItemVariant; market: SourceMarketLatest[]; community: PublicCommunityValue[]; image?: CreditedImage };
 export type ItemView = { item: PublicItem; variants: VariantView[] };
 export type CataloguePage = { items: ItemView[]; nextCursor: number | null; sources: Map<string, PublicSourceAttribution> };
 
@@ -92,7 +101,7 @@ async function hydrateCatalogue(page: Page<PublicItem>, variants: PublicItemVari
   for (const variant of variants) {
     const list = itemMap.get(variant.item_id) ?? [];
     const image = images.find(i=>i.variant_id===variant.id && sources.has(i.source_key));
-    list.push({ variant, market: groupedMarket.get(variant.id) ?? [], community: groupedCommunity.get(variant.id) ?? [],
+    list.push({ variant, ...usableMarket(groupedMarket.get(variant.id) ?? []), community: groupedCommunity.get(variant.id) ?? [],
       ...(image ? {image:{image,credit:sources.get(image.source_key)!}} : {}) });
     itemMap.set(variant.item_id, list);
   }

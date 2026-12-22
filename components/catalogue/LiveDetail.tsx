@@ -99,7 +99,7 @@ function History({
                 metric,
                 limit: 100,
               }),
-            ).rows.map((r: PublicMarketHistoryPoint) => ({
+            ).rows.filter(r => metric !== "rap" || activeSource.source_key !== "ps99rap" || r.value_text !== "0").map((r: PublicMarketHistoryPoint) => ({
               date: r.observed_at,
               value: r.value_text,
               basis:
@@ -571,7 +571,7 @@ export function LiveDetail() {
                       onClick={() => setChosen(v.variant.id)}
                     >
                       {v.variant.variant_key.replaceAll("-", " ")} ·{" "}
-                      {compactValue(
+                      {v.zeroRap ? "Unpriced" : compactValue(
                         v.market.find((m) => m.source_key === sourceKey)?.rap
                           ?.value_text,
                       )}
@@ -638,8 +638,13 @@ export function LiveDetail() {
                     {value != null && label !== "Existence count" && (
                       <Diamond />
                     )}
-                    {exactValue(value)}
+                    {variant?.zeroRap && label.startsWith("Recent") ? "Unpriced" : exactValue(value)}
                   </p>
+                  {variant?.zeroRap && label.startsWith("Recent") && (
+                    <p className="mt-2 text-sm text-muted">
+                      The latest reading was zero. This variant is excluded from price calculations until a positive RAP is reported.
+                    </p>
+                  )}
                   {time && (
                     <p className="mt-3 flex items-center gap-1">
                       <Clock size={13} className="text-muted" />
