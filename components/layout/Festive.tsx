@@ -11,6 +11,19 @@ const defaults = {
   volume: 30,
 };
 const storage = "ps99-festive-v1";
+const welcomeKey = "ps99-last-welcome";
+function localDay() {
+  const date = new Date();
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].join("-");
+}
+function alreadyPlayed() {
+  try {
+    return localStorage.getItem(welcomeKey) === localDay();
+  } catch {
+    // Avoid repeated autoplay if persistent storage is blocked.
+    return true;
+  }
+}
 const switches = [
   ["decor", "Christmas decorations"],
   ["snow", "Falling snow"],
@@ -172,7 +185,7 @@ export function Festive() {
   // The navbar stays mounted across client-side navigation.
   useEffect(() => {
     if (!ready || welcomed.current) return;
-    if (!prefs.sound || !prefs.volume) {
+    if (!prefs.sound || !prefs.volume || alreadyPlayed()) {
       welcomed.current = true;
       return;
     }
@@ -180,7 +193,7 @@ export function Festive() {
       if (welcomed.current || document.hidden) return;
       try {
         const ctx = (audio.current ??= new AudioContext());
-        const ring = () => {
+        const claimAndPlay = () => {
           if (
             welcomed.current ||
             document.hidden ||
@@ -190,7 +203,23 @@ export function Festive() {
           )
             return;
           welcomed.current = true;
+          if (alreadyPlayed()) return;
+          try {
+            localStorage.setItem(welcomeKey, localDay());
+          } catch {
+            return;
+          }
           play(true);
+        };
+        // Serialize simultaneous foreground tabs after audio is unlocked.
+        const ring = () => {
+          if (navigator.locks) {
+            void navigator.locks
+              .request(welcomeKey, claimAndPlay)
+              .catch(claimAndPlay);
+          } else {
+            claimAndPlay();
+          }
         };
         if (ctx.state === "running") ring();
         else
@@ -337,6 +366,10 @@ export function Festive() {
           <Music2 size={16} />
           {prefs.sound ? "Play holiday bells" : "Enable sound & play bells"}
         </button>
+        <p className="mt-3 text-xs text-muted">
+          Welcome bells play once a day in this browser. Replay them anytime
+          above.
+        </p>
         {error && <p role="alert">Audio is unavailable in this browser.</p>}
         <p className="motion-safe:hidden mt-3 text-xs text-muted">
           Reduced motion pauses snowfall and click bubbles.

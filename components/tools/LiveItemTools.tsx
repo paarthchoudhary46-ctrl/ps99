@@ -1,4 +1,5 @@
 "use client";
+import { BoothCheck } from "@/components/catalogue/BoothCheck";
 import { loadWatchlist } from "@/components/catalogue/Watchlist";
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -28,7 +29,12 @@ function variantFor(s: Selection) {
 function price(s: Selection | undefined) {
   return s ? variantValue(variantFor(s), MARKET_SOURCE, "rap") : null;
 }
-export function LiveItemTools({ mode }: { mode: "compare" | "convert" }) {
+export function LiveItemTools({
+  mode,
+}: {
+  mode: "compare" | "convert" | "booth";
+}) {
+  const capacity = mode === "booth" ? 1 : mode === "convert" ? 2 : 4;
   const [query, setQuery] = useState(""),
     [results, setResults] = useState<ItemView[]>([]),
     [loading, setLoading] = useState(false),
@@ -94,10 +100,11 @@ export function LiveItemTools({ mode }: { mode: "compare" | "convert" }) {
   }
   function add(item: ItemView, v: VariantView) {
     if (
-      selected.length >= (mode === "convert" ? 2 : 4) ||
+      selected.length >= capacity ||
       selected.some((s) => s.variantId === v.variant.id)
     )
       return;
+    if (mode === "booth") window.scrollTo({ top: 0 });
     setSelected((s) => [...s, { item, variantId: v.variant.id }]);
   }
   const a = price(selected[0]),
@@ -113,12 +120,14 @@ export function LiveItemTools({ mode }: { mode: "compare" | "convert" }) {
       <section className="rounded-2xl border border-border bg-surface p-4 sm:p-6">
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="text-lg font-bold">
-            {mode === "convert"
-              ? "Choose two items"
-              : "Compare up to four items"}
+            {mode === "booth"
+              ? "Listing item"
+              : mode === "convert"
+                ? "Choose two items"
+                : "Compare up to four items"}
           </h2>
           <span className="text-xs text-muted">
-            {selected.length}/{mode === "convert" ? 2 : 4}
+            {selected.length}/{capacity}
           </span>
         </div>
         {mode === "compare" && comparison && (
@@ -232,6 +241,15 @@ export function LiveItemTools({ mode }: { mode: "compare" | "convert" }) {
             </strong>
           </p>
         )}
+        {mode === "booth" && selected.length > 0 && (
+          <div className="mt-4">
+            {a === null ? (
+              <p>No RAP for this variant. Choose another variant.</p>
+            ) : (
+              <BoothCheck key={comparison} price={a} />
+            )}
+          </div>
+        )}
         {mode === "convert" && selected.length === 2 && (
           <div className="mt-5 border-t border-border pt-4">
             <div className="flex items-end gap-2">
@@ -276,7 +294,10 @@ export function LiveItemTools({ mode }: { mode: "compare" | "convert" }) {
           </div>
         )}
       </section>
-      <section className="rounded-2xl border border-border bg-surface p-4 sm:p-6">
+      <section
+        hidden={mode === "booth" && selected.length > 0}
+        className="rounded-2xl border border-border bg-surface p-4 sm:p-6"
+      >
         <h2 className="mb-4 text-lg font-bold">Find items</h2>
         <form className="flex gap-2" onSubmit={search}>
           <input
@@ -340,7 +361,7 @@ export function LiveItemTools({ mode }: { mode: "compare" | "convert" }) {
                     variant="secondary"
                     disabled={
                       !v ||
-                      selected.length >= (mode === "convert" ? 2 : 4) ||
+                      selected.length >= capacity ||
                       selected.some((s) => s.variantId === v?.variant.id)
                     }
                     onClick={() => v && add(item, v)}

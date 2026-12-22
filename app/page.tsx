@@ -1,3 +1,4 @@
+import { FeaturedTools } from "@/components/tools/FeaturedTools";
 import { Pulse } from "@/components/catalogue/Pulse";
 import { BrowseLinks } from "@/components/catalogue/BrowseLinks";
 import { UpdateSpotlight } from "@/components/content/UpdateSpotlight";
@@ -63,6 +64,7 @@ export default function HomePage() {
           <span>✦</span>
         </div>
       </section>
+      <FeaturedTools home />
       <section className="mt-7">
         <h2 className="mb-3 text-xl font-bold">Browse by category</h2>
         <div className="grid grid-cols-2 gap-2 min-[480px]:grid-cols-4 sm:gap-3 lg:grid-cols-8">

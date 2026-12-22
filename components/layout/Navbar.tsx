@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Menu, Search, X } from 'lucide-react';
+import { featured } from '@/components/tools/FeaturedTools';
 import { NAV_LINKS } from '@/lib/site';
 import { cn } from '@/lib/utils';
 import { Logo } from '@/components/layout/Logo';
@@ -30,6 +31,8 @@ export function Navbar() {
   const pathname = usePathname() ?? '/';
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const toolsRef = useRef<HTMLLIElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
   const moreRef = useRef<HTMLLIElement>(null);
@@ -38,6 +41,7 @@ export function Navbar() {
   useEffect(() => {
     setDrawerOpen(false);
     setMoreOpen(false);
+    setToolsOpen(false);
   }, [pathname]);
 
   // Esc closes either menu, click outside closes "More"
@@ -49,8 +53,13 @@ export function Navbar() {
         toggleRef.current?.focus();
       }
       if (moreOpen) setMoreOpen(false);
+      if (toolsOpen) {
+        setToolsOpen(false);
+        toolsRef.current?.querySelector('button')?.focus();
+      }
     }
     function onPointer(e: MouseEvent) {
+      if (toolsOpen && !toolsRef.current?.contains(e.target as Node)) setToolsOpen(false);
       if (moreOpen && moreRef.current && !moreRef.current.contains(e.target as Node)) setMoreOpen(false);
     }
     document.addEventListener('keydown', onKey);
@@ -59,7 +68,7 @@ export function Navbar() {
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('mousedown', onPointer);
     };
-  }, [drawerOpen, moreOpen]);
+  }, [drawerOpen, moreOpen, toolsOpen]);
 
   // focus the first drawer link when it opens
   useEffect(() => {
@@ -78,6 +87,24 @@ export function Navbar() {
         <ul className="hidden flex-1 items-center gap-1 lg:flex">
           {PRIMARY.map((link) => {
             const active = isActive(pathname, link.href);
+            if (link.href === '/tools') return (
+              <li key={link.href} ref={toolsRef} className="relative flex items-center"
+                onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setToolsOpen(false); }}>
+                <Link href="/tools/" className={cn(linkClass(active), 'font-bold text-accent')} onClick={() => setToolsOpen(false)}>Tools</Link>
+                <button type="button" aria-label="Tool shortcuts" aria-expanded={toolsOpen}
+                  onClick={() => setToolsOpen(v => !v)} className="-ml-2 rounded-lg px-1 py-2 hover:bg-surface-2">
+                  <ChevronDown size={16} aria-hidden />
+                </button>
+                {toolsOpen && (
+                  <div className="absolute left-1/2 top-full mt-2 grid w-96 -translate-x-1/2 grid-cols-2 gap-1 rounded-2xl border border-border bg-surface p-3 shadow-card">
+                    {featured.map(([name, href]) => (
+                      <Link key={href} href={href} onClick={() => setToolsOpen(false)} className={linkClass(false)}>{name}</Link>
+                    ))}
+                    <Link href="/tools/" onClick={() => setToolsOpen(false)} className="col-span-2 border-t border-border px-3 pt-3 text-sm font-bold text-accent">All tools →</Link>
+                  </div>
+                )}
+              </li>
+            );
             return (
               <li key={link.href}>
                 <Link href={link.href} aria-current={active ? 'page' : undefined} className={linkClass(active)}>
@@ -161,8 +188,14 @@ export function Navbar() {
           ref={drawerRef}
           className="absolute inset-x-0 top-full max-h-[calc(100vh-4rem)] animate-slide-down overflow-y-auto border-b border-border bg-background/95 px-4 pb-5 pt-3 shadow-2xl backdrop-blur-xl lg:hidden"
         >
+          <div className="mb-2 grid grid-cols-2 gap-1 border-b border-border pb-3">
+            <Link href="/tools/" onClick={() => setDrawerOpen(false)} className="col-span-2 px-3 py-2 font-bold text-accent">All tools →</Link>
+            {featured.map(([name, href]) => (
+              <Link key={href} href={href} onClick={() => setDrawerOpen(false)} className="rounded-lg bg-surface-2 px-3 py-3 text-sm font-semibold">{name}</Link>
+            ))}
+          </div>
           <ul className="mx-auto grid max-w-content gap-1 sm:grid-cols-2">
-            {NAV_LINKS.map((link) => {
+            {NAV_LINKS.filter(link => link.href !== '/tools').map((link) => {
               const active = isActive(pathname, link.href);
               return (
                 <li key={link.href}>

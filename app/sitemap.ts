@@ -47,6 +47,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }));
 
   const pages = [
+    "/tools/booth/",
     "/values/tiers/",
     "/values/psx/",
     "/values/collectibles/",
