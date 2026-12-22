@@ -1,3 +1,5 @@
+import { VideosPreview } from "@/components/home/VideosPreview";
+import { getVideos } from "@/lib/data";
 import { FeaturedTools } from "@/components/tools/FeaturedTools";
 import { Pulse } from "@/components/catalogue/Pulse";
 import { BrowseLinks } from "@/components/catalogue/BrowseLinks";
@@ -5,7 +7,7 @@ import { UpdateSpotlight } from "@/components/content/UpdateSpotlight";
 import type { Metadata } from "next";
 import { GameArt } from "@/components/ui/GameArt";
 import Link from "next/link";
-import { ArrowRight, Calculator, Gift, Egg, Wrench } from "lucide-react";
+import { ArrowRight, Calculator } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { HeroSearch } from "@/components/home/HeroSearch";
 import { HomeMarket } from "@/components/catalogue/HomeMarket";
@@ -82,21 +84,24 @@ export default function HomePage() {
         <HomeMarket />
         <Pulse compact />
       </div>
+      <div className="mt-9">
+        <VideosPreview videos={getVideos().filter(v => ["EiAPLCchL-A", "DbTyTob8qDg", "RztyAGnq3uE"].includes(v.id))} />
+      </div>
       <section className="mt-9">
         <h2 className="mb-4 text-xl font-bold">More tools</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            { name: "Calculator", href: "/calculator/", Icon: Calculator },
-            { name: "Giveaways", href: "/giveaways/", Icon: Gift },
-            { name: "Egg Hatch Planner", href: "/tools/hatch/", Icon: Egg },
-            { name: "All tools", href: "/tools/", Icon: Wrench },
-          ].map(({ name, href, Icon }) => (
+          {([
+            { name: "Calculator", href: "/calculator/", art: "gem" },
+            { name: "Giveaways", href: "/giveaways/", art: "present" },
+            { name: "Egg Hatch Planner", href: "/tools/hatch/", art: "egg" },
+            { name: "All tools", href: "/tools/", art: "bag" },
+          ] as const).map(({ name, href, art }) => (
             <Link
               href={href}
               key={name}
               className="flex items-center gap-3 rounded-xl border border-border bg-surface p-4 hover:border-accent"
             >
-              <Icon className="text-accent" size={23} />
+              <GameArt name={art} className="h-10 w-10 object-contain" />
               <span className="font-semibold">{name}</span>
               <ArrowRight size={17} className="ml-auto text-muted" />
             </Link>

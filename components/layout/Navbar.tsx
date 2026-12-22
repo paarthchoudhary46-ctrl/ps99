@@ -1,5 +1,6 @@
 'use client';
 
+import { GameArt } from "@/components/ui/GameArt";
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -88,17 +89,17 @@ export function Navbar() {
           {PRIMARY.map((link) => {
             const active = isActive(pathname, link.href);
             if (link.href === '/tools') return (
-              <li key={link.href} ref={toolsRef} className="relative flex items-center"
+              <li key={link.href} ref={toolsRef} className={cn('relative flex items-center rounded-lg', active && 'bg-surface-2')}
                 onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setToolsOpen(false); }}>
-                <Link href="/tools/" className={cn(linkClass(active), 'font-bold text-accent')} onClick={() => setToolsOpen(false)}>Tools</Link>
+                <Link href="/tools/" className={cn(linkClass(false), 'font-bold text-accent')} onClick={() => setToolsOpen(false)}>Tools</Link>
                 <button type="button" aria-label="Tool shortcuts" aria-expanded={toolsOpen}
-                  onClick={() => setToolsOpen(v => !v)} className="-ml-2 rounded-lg px-1 py-2 hover:bg-surface-2">
+                  onClick={() => setToolsOpen(v => !v)} className="rounded-lg py-2 pl-1 pr-2 text-accent hover:bg-accent/10">
                   <ChevronDown size={16} aria-hidden />
                 </button>
                 {toolsOpen && (
-                  <div className="absolute left-1/2 top-full mt-2 grid w-96 -translate-x-1/2 grid-cols-2 gap-1 rounded-2xl border border-border bg-surface p-3 shadow-card">
-                    {featured.map(([name, href]) => (
-                      <Link key={href} href={href} onClick={() => setToolsOpen(false)} className={linkClass(false)}>{name}</Link>
+                  <div className="absolute z-10 left-1/2 top-full mt-2 grid w-96 -translate-x-1/2 grid-cols-2 gap-1 rounded-2xl border border-border bg-surface p-3 shadow-card">
+                    {featured.map(([name, href, art]) => (
+                      <Link key={href} href={href} onClick={() => setToolsOpen(false)} className={cn(linkClass(false), "flex items-center gap-2 px-2")}><GameArt name={art} className="h-6 w-6 object-contain" />{name}</Link>
                     ))}
                     <Link href="/tools/" onClick={() => setToolsOpen(false)} className="col-span-2 border-t border-border px-3 pt-3 text-sm font-bold text-accent">All tools →</Link>
                   </div>
@@ -116,14 +117,14 @@ export function Navbar() {
           {EXTRA.map((link) => {
             const active = isActive(pathname, link.href);
             return (
-              <li key={link.href} className="hidden xl:block">
+              <li key={link.href} className="hidden min-[1370px]:block">
                 <Link href={link.href} aria-current={active ? 'page' : undefined} className={linkClass(active)}>
                   {link.label}
                 </Link>
               </li>
             );
           })}
-          <li className="relative xl:hidden" ref={moreRef}>
+          <li className="relative min-[1370px]:hidden" ref={moreRef}>
             <button
               type="button"
               aria-haspopup="menu"
@@ -137,7 +138,7 @@ export function Navbar() {
             {moreOpen ? (
               <div
                 role="menu"
-                className="absolute left-0 top-full mt-2 w-44 animate-slide-down rounded-xl border border-border bg-surface p-1.5 shadow-card"
+                className="absolute z-10 left-0 top-full mt-2 w-44 animate-slide-down rounded-xl border border-border bg-surface p-1.5 shadow-card"
               >
                 {EXTRA.map((link) => {
                   const active = isActive(pathname, link.href);
@@ -186,12 +187,12 @@ export function Navbar() {
         <div
           id="mobile-menu"
           ref={drawerRef}
-          className="absolute inset-x-0 top-full max-h-[calc(100vh-4rem)] animate-slide-down overflow-y-auto border-b border-border bg-background/95 px-4 pb-5 pt-3 shadow-2xl backdrop-blur-xl lg:hidden"
+          className="absolute z-10 inset-x-0 top-full max-h-[calc(100vh-4rem)] animate-slide-down overflow-y-auto border-b border-border bg-background px-4 pb-5 pt-3 shadow-2xl backdrop-blur-xl lg:hidden"
         >
           <div className="mb-2 grid grid-cols-2 gap-1 border-b border-border pb-3">
             <Link href="/tools/" onClick={() => setDrawerOpen(false)} className="col-span-2 px-3 py-2 font-bold text-accent">All tools →</Link>
-            {featured.map(([name, href]) => (
-              <Link key={href} href={href} onClick={() => setDrawerOpen(false)} className="rounded-lg bg-surface-2 px-3 py-3 text-sm font-semibold">{name}</Link>
+            {featured.map(([name, href, art]) => (
+              <Link key={href} href={href} onClick={() => setDrawerOpen(false)} className="flex items-center gap-2 rounded-lg bg-surface-2 px-2 py-3 text-sm font-semibold"><GameArt name={art} className="h-6 w-6 object-contain" />{name}</Link>
             ))}
           </div>
           <ul className="mx-auto grid max-w-content gap-1 sm:grid-cols-2">

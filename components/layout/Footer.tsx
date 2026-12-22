@@ -1,73 +1,61 @@
-import Link from 'next/link';
-import { Logo } from '@/components/layout/Logo';
-import { SITE_NAME } from '@/lib/site';
+import { ArrowUpRight } from "lucide-react";
+import Link from "next/link";
+import { Logo } from "@/components/layout/Logo";
+import { GameArt } from "@/components/ui/GameArt";
+import { DISCORD_INVITE, SITE_NAME } from "@/lib/site";
 
-const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
-  {
-    title: 'Values',
-    links: [
-      { label: 'All values', href: '/values' },
-      { label:'Price tiers',href:'/values/tiers/' },
-      { label:'Watchlist',href:'/values/?saved=1' },
-      { label:'My portfolio',href:'/tools/inventory/' },
-      { label: 'Trade calculator', href: '/calculator' },
-      { label: 'Tools', href: '/tools' },
-    ],
-  },
-  {
-    title: 'Community',
-    links: [
-      { label: 'Giveaways', href: '/giveaways' },
-      { label: 'Discord', href: '/discord' },
-      { label: 'YouTube', href: '/youtube' },
-      { label: 'Updates', href: '/updates' },
-    ],
-  },
-  {
-    title: 'Explore',
-    links: [{label:'PSX lookup',href:'/values/psx/'},{label:'Collectibles',href:'/values/collectibles/'},{label:'Market movers',href:'/tools/market/'},{ label: 'Eggs', href: '/values/?category=Eggs' }, { label: 'Enchants', href: '/values/?category=Enchants' }],
-  },
-];
+const columns = [
+  ["Pets & items", "cat", [
+    ["All values", "/values/"], ["Huge pets", "/values/category/huge/"],
+    ["Titanic pets", "/values/category/titanic/"], ["Gargantuan pets", "/values/category/gargantuan/"],
+    ["Collectibles", "/values/collectibles/"], ["PSX lookup", "/values/psx/"],
+  ]],
+  ["Price lists", "gem", [
+    ["Price tiers", "/values/tiers/"], ["Market movers", "/tools/market/"],
+    ["Golden pets", "/values/category/golden/"], ["Rainbow pets", "/values/category/rainbow/"],
+    ["Shiny pets", "/values/category/shiny/"], ["Price alerts", "/tools/alerts/"],
+  ]],
+  ["Trade tools", "booth", [
+    ["Calculator", "/calculator/"], ["Compare items", "/tools/compare/"],
+    ["Booth checker", "/tools/booth/"], ["Inventory worth", "/tools/inventory/"],
+    ["Watchlist", "/values/?saved=1"], ["All tools", "/tools/"],
+  ]],
+  ["Community", "present", [
+    ["Discord", "/discord/"], ["Giveaways", "/giveaways/"], ["YouTube videos", "/youtube/"],
+    ["Game updates", "/updates/"],
+  ]],
+] as const;
 
 export function Footer() {
-  const year = new Date().getFullYear();
   return (
-    <footer className="mt-24 border-t border-border bg-surface/40">
-      <div className="mx-auto max-w-content px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid gap-10 md:grid-cols-[1.4fr_2fr]">
+    <footer className="mt-14 border-t border-border bg-gradient-to-b from-surface to-accent/5">
+      <div className="mx-auto max-w-content px-4 py-8 sm:px-6 lg:px-8">
+        <div className="grid gap-7 lg:grid-cols-[1fr_3fr]">
           <div>
-            <Link href="/" aria-label="Go to home page" className="inline-block rounded-lg">
-              <Logo />
-            </Link>
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">
-              Clear, fast Pet Simulator 99 values, calculators and community tools. Made by fans, for fans.
-            </p>
+            <Link href="/" aria-label="Home" className="inline-flex"><Logo /></Link>
+            <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted">Check pet prices, compare offers and track your collection in diamonds.</p>
+            <a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 rounded-xl border border-accent/30 bg-accent/10 px-3 py-2 text-sm font-bold text-accent hover:underline">
+              Trade on Discord <ArrowUpRight size={16} className="inline" aria-hidden />
+            </a>
           </div>
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
-            {COLUMNS.map((col) => (
-              <nav key={col.title} aria-label={col.title}>
-                <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-foreground">{col.title}</h2>
-                <ul className="mt-4 space-y-2.5">
-                  {col.links.map((link) => (
-                    <li key={link.href}>
-                      <Link href={link.href} className="text-sm text-muted transition-colors hover:text-foreground">
-                        {link.label}
-                      </Link>
-                    </li>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-4">
+            {columns.map(([title, art, links]) => (
+              <nav key={title} aria-label={title}>
+                <h2 className="flex items-center gap-2 text-sm font-bold sm:text-base">
+                  <GameArt name={art} className="h-7 w-7 object-contain" />{title}
+                </h2>
+                <ul className="mt-2">
+                  {links.map(([label, href]) => (
+                    <li key={href}><Link href={href} prefetch={false} className="inline-block py-1.5 text-sm text-muted hover:text-accent hover:underline">{label}</Link></li>
                   ))}
                 </ul>
               </nav>
             ))}
           </div>
         </div>
-        <div className="mt-10 border-t border-border pt-6 text-xs leading-relaxed text-muted">
-          <p>
-            {SITE_NAME} is an unofficial fan site and is not affiliated with, endorsed by, or connected to Roblox
-            Corporation or BIG Games. Pet Simulator 99 and all related names and images are trademarks of their respective
-            owners. RAP is a recent average price, not a guaranteed trading value.
-          </p>
-          <p className="mt-2">Data credit: <a href="https://ps99rap.com/" target="_blank" rel="noopener noreferrer" className="hover:underline">PS99RAP</a>. Pet Simulator 99 artwork and hatch data: <a href="https://www.biggames.io/" target="_blank" rel="noopener noreferrer" className="hover:underline">BIG Games</a>.</p>
-          <p className="mt-2">&copy; {year} {SITE_NAME}</p>
+        <div className="mt-6 border-t border-border pt-4 text-xs leading-relaxed text-muted">
+          <p>© {new Date().getFullYear()} {SITE_NAME} · Unofficial fan site. We are independent of Roblox and BIG Games. RAP is a recent average price. Actual trades may differ.</p>
+          <p>Market data from <a className="hover:underline" href="https://ps99rap.com/">PS99RAP</a>. Pet Simulator 99 artwork and hatch data from <a className="hover:underline" href="https://www.biggames.io/">BIG Games</a>. All trademarks and images belong to their respective owners.</p>
         </div>
       </div>
     </footer>

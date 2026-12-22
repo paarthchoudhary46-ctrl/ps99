@@ -6,8 +6,8 @@ export const featured = [
   ["PSX lookup", "/values/psx/", "cat", "Find legacy pets"],
   ["Collectibles", "/values/collectibles/", "egg", "Explore item groups"],
   ["Booth checker", "/tools/booth/", "booth", "Check an asking price"],
-  ["Market movers", "/tools/market/", "gem", "RAP gains and drops"],
-  ["Inventory worth", "/tools/inventory/", "enchant", "Track profit and loss"],
+  ["Market movers", "/tools/market/", "chest", "RAP gains and drops"],
+  ["Inventory worth", "/tools/inventory/", "bag", "Track profit and loss"],
   ["Watchlist", "/values/?saved=1", "huge", "Changes since saving"],
   ["Compare items", "/tools/compare/", "board", "Compare and share"],
 ] as const;

@@ -20,9 +20,9 @@ function VideoCard({ video }: { video: VideoEntry }) {
     <Link
       href={href}
       {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-      className="group flex gap-4 rounded-2xl border border-border bg-surface p-3 transition duration-200 hover:border-primary/50 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 motion-safe:hover:-translate-y-0.5"
+      className="group flex flex-col gap-2 rounded-2xl border border-border bg-surface p-3 transition duration-200 hover:border-primary/50 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 motion-safe:hover:-translate-y-0.5"
     >
-      <div className="relative aspect-video w-32 shrink-0 overflow-hidden rounded-xl bg-surface-2 sm:w-40">
+      <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-surface-2">
         {video.isSample ? (
           <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary/30 to-accent/20" aria-hidden="true" />
         ) : (
@@ -57,16 +57,16 @@ export function VideosPreview({ videos }: { videos: VideoEntry[] }) {
       <SectionHeader
         id="home-videos"
         title="Featured videos"
-        description="Watch before you trade."
+        description="Pricing tips, beginner help and standout hatches."
         href="/youtube/"
-        linkLabel="More videos"
+        linkLabel="All videos"
       />
       {videos.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-border bg-surface px-6 py-10 text-center text-sm text-muted">
           No videos listed yet.
         </p>
       ) : (
-        <ul className="grid gap-4">
+        <ul className="grid gap-4 md:grid-cols-3">
           {videos.map((v) => (
             <li key={v.id}>
               <VideoCard video={v} />

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { TriangleAlert } from 'lucide-react';
+
 import { Container } from '@/components/ui/Container';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { FeaturedVideo } from '@/components/youtube/FeaturedVideo';
@@ -20,24 +20,14 @@ export const metadata: Metadata = {
 export default function YouTubePage() {
   const videos = getVideos();
   const featured = videos.find((v) => v.featured) ?? videos[0] ?? null;
-  const hasSample = videos.some((v) => v.isSample);
+
 
   return (
     <Container className="py-8 sm:py-12">
       <PageHeader
         title="Pet Simulator 99 videos"
-        description="A hand-picked list of videos about values, guides, news and highlights. Videos load from YouTube only when you press play."
+        description="Explore pricing tips, hatch highlights and past updates. Check the upload date before using older prices or event advice."
       />
-
-      {hasSample && (
-        <div role="note" className="mt-6 flex items-start gap-3 rounded-2xl border border-warning/40 bg-warning/10 p-4">
-          <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
-          <div>
-            <p className="text-sm font-medium text-warning">Sample videos</p>
-            <p className="text-sm text-foreground/90">Placeholder videos. Add real ones in data/videos.ts.</p>
-          </div>
-        </div>
-      )}
 
       {featured && <FeaturedVideo video={featured} />}
       <VideoBrowser videos={videos} featuredId={featured ? featured.id : null} />
