@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import Image from 'next/image';
 import { ArrowUpRight, Gem, Database, RefreshCw, AlertTriangle, PawPrint, Egg, BookOpen, FlaskConical, Package, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -45,10 +45,25 @@ export function ItemArt({itemName,large=false,compact=false,image,category,varia
   const shape=large?'aspect-square w-full max-w-[180px]':compact?'h-12 w-12':'h-20 w-20';
   const icon = itemName && (category==='Booths'||category==='Hoverboards') && (!variant||variant==='base'||variant==='normal') ? extraIcons[itemName] : undefined;
   const url = image?.image.image_url || (icon ? 'https://ps99.biggamesapi.io/image/'+icon : undefined);
-  if(url&&broken!==url)return <div className={'relative shrink-0 overflow-hidden rounded-xl '+shape}><Image src={url} alt="Item artwork" fill unoptimized sizes={large?'180px':compact?'48px':'80px'} loading="lazy" referrerPolicy="no-referrer" className="object-contain p-1" onError={()=>setBroken(url)}/></div>;
+  if(url&&broken!==url) {
+    const rainbow = image?.preview && variant?.includes('rainbow');
+    const label = image?.preview ? 'Base artwork preview · ' + variant?.replaceAll('-', ' ') : 'Item artwork';
+    return <div title={label} className={'relative shrink-0 overflow-hidden rounded-xl '+shape}>
+      <Image src={url} alt={label} fill unoptimized sizes={large?'180px':compact?'48px':'80px'} loading="lazy" referrerPolicy="no-referrer" className="object-contain p-1" onError={()=>setBroken(url)}/>
+      {rainbow && <span aria-hidden className="absolute inset-x-1 bottom-0 h-1.5 rounded-full" style={{background:'linear-gradient(90deg,#ff5184,#ffc34d,#68df8f,#24c6fa,#ad74ff)'}}/>}
+      {image?.preview && variant?.includes('shiny') && <Sparkles aria-hidden size={compact?15:23} className="absolute right-0 top-0 rounded-full bg-amber-100 p-0.5 text-amber-700"/>}
+    </div>;
+  }
   const Icon=category==='Pets'?PawPrint:category==='Eggs'?Egg:category==='Enchants'?BookOpen:category==='Potions'?FlaskConical:category?Package:Gem;
   const tone=variant?.includes('rainbow')?'art-rainbow':variant?.includes('golden')?'art-gold':variant?.includes('shiny')?'art-shiny':'art-normal';
   return <div role="img" aria-label="Item artwork unavailable" className={'item-placeholder '+tone+' '+shape+' relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl'}><Icon className={large?'h-14 w-14':compact?'h-6 w-6':'h-9 w-9'} strokeWidth={1.6} aria-hidden/>{variant?.includes('shiny')&&<Sparkles size={13} className="absolute right-1 top-1"/>}</div>;
+}
+export function PriceAge({time}:{time:string}) {
+  const [now,tick]=useState(()=>Date.now());
+  useEffect(()=>{ const id=setInterval(()=>tick(Date.now()),60000);return ()=>clearInterval(id); },[]);
+  const hours=Math.floor((now-Date.parse(time))/3600000);
+  if(!Number.isFinite(hours)||hours<0)return null;
+  return <span className={hours>=12?'font-semibold text-warning':'text-muted'}> · {hours<1?'Under an hour ago':hours+'h ago'}{hours>=12?' · Check recent sales before trading':''}</span>;
 }
 export function FetchTime({time, label = 'Fetched'}: {time?: string | null; label?: string}) {
   return time ? <time dateTime={time} title={time} className="text-xs text-muted">{label} {new Date(time).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'})}</time> : <span className="text-xs text-muted">Time unavailable</span>;

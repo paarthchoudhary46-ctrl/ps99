@@ -38,7 +38,7 @@ import {
   type RankedPage,
 } from "@/lib/supabase/ranked-catalogue";
 import {
-  ItemArt,
+  PriceAge, ItemArt,
   LoadingCatalogue,
   DataNotice,
   inputClass,
@@ -568,9 +568,7 @@ export function LiveExplorer({
       {newestFetch && (
         <p className="text-xs text-muted">
           Newest RAP on this page · {new Date(newestFetch).toLocaleString()}{" "}
-          {Date.now() - Date.parse(newestFetch) > 86400000
-            ? "· Older than a day"
-            : ""}
+          <PriceAge time={newestFetch} />
         </p>
       )}
       {error ? (

@@ -1,5 +1,6 @@
 "use client";
 
+import { rapInsights, spikeDirection } from "@/lib/rap-insights";
 import { movement } from "@/components/tools/Market";
 import { BoothCheck } from "./BoothCheck";
 import { Related } from "./Related";
@@ -38,7 +39,7 @@ import {
 } from "@/lib/supabase/public-data";
 import { unwrap } from "@/lib/supabase/catalogue-view";
 import {
-  FetchTime,
+  PriceAge, FetchTime,
   DataNotice,
   LoadingCatalogue,
   ItemArt,
@@ -152,6 +153,9 @@ function History({
   const filtered =
     points?.filter((p) => Date.parse(p.date) >= Date.now() - days * 86400000) ??
     [];
+  const insight = rapInsights(points ?? [], Date.now());
+  const current = view.market.find(r => r.source_key === activeSource?.source_key)?.rap;
+  const spike = spikeDirection(current?.value_text ?? undefined, insight.median);
   const big = filtered.map((p) => BigInt(p.value));
   const min = big.reduce((m, v) => (v < m ? v : m), big[0] ?? 0n),
     max = big.reduce((m, v) => (v > m ? v : m), big[0] ?? 0n);
@@ -228,7 +232,7 @@ function History({
       </div>
       {points?.length && !error ? (
         <div className="mt-3 flex flex-wrap gap-3 text-sm">
-          {[1, 7].map((period) => {
+          {[1, 7, 30].map((period) => {
             const latest = points[0],
               target = Date.parse(latest.date) - period * 86400000;
             const baseline = points
@@ -252,7 +256,7 @@ function History({
                     : undefined
                 }
               >
-                {period === 1 ? "24h" : "7d"} ·{" "}
+                {period === 1 ? "24h" : period + "d"} ·{" "}
                 {pct === null
                   ? "Insufficient history"
                   : (pct > 0 ? "+" : "") + pct + "%"}
@@ -264,7 +268,16 @@ function History({
           </span>
         </div>
       ) : null}
-      {metric === "rap" &&
+      {metric === "rap" && points && !error && (
+        <div className="mt-4 rounded-xl border border-border p-4 text-sm">
+          <h3 className="font-bold">Typical RAP · previous 30 days</h3>
+          <p className="mt-1 text-muted">{insight.days} of 30 completed days with positive prices. One reading per day.</p>
+          {insight.median === null ? <p className="mt-1">Needs {7-insight.days} more priced {insight.days===6?"day":"days"} to show a median.</p> :
+            <p className="mt-1">Median · <strong>{exactValue(insight.median.toString())} gems</strong></p>}
+          {spike && <p className="mt-2 font-semibold text-warning">Latest RAP is at least 50% {spike} its median. Check recent sales before trading.</p>}
+        </div>
+      )}
+      {metric === "rap" && !spike &&
         move !== null &&
         (move >= 5000n || move <= -5000n) && (
           <p className="mt-3 text-sm text-warning">
@@ -530,13 +543,14 @@ export function LiveDetail() {
       ) : (
         <>
           <section className="grid items-center gap-6 rounded-2xl border border-border bg-surface p-5 sm:grid-cols-[200px_1fr] sm:p-7">
-            <ItemArt
+            <div><ItemArt
               large
               image={variant?.image}
               itemName={item.item.display_name}
               category={item.item.game_category}
               variant={variant?.variant.variant_key}
             />
+            {variant?.image?.preview && <p className="mt-2 text-xs text-muted">Base artwork preview · {variant.variant.variant_key.replaceAll("-", " ")}</p>}</div>
             <div>
               <p className="text-sm text-accent">
                 {item.item.game_category}
@@ -646,7 +660,7 @@ export function LiveDetail() {
                     </p>
                   )}
                   {time && (
-                    <p className="mt-3 flex items-center gap-1">
+                    <p className="mt-3 flex flex-wrap items-center gap-1 text-xs">
                       <Clock size={13} className="text-muted" />
                       <FetchTime
                         time={time}
@@ -656,6 +670,7 @@ export function LiveDetail() {
                       />
                     </p>
                   )}
+                  {time && label.startsWith("Recent") && <PriceAge time={time} />}
                   {basis && (
                     <p>
                       <FetchTime time={basis} label="Provider observation" />

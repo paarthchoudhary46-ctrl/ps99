@@ -13,7 +13,7 @@ export const COLLECTIONS = ['Pets','Eggs','Booths','Hoverboards','Enchants','Pot
 export const PAGE_SIZE = 18;
 // Deliberately distinct from RAP. Only a separately approved curated source supplies values.
 export const COMMUNITY_SOURCE = 'ps99_values';
-export type CreditedImage = {image: AttributedItemImage; credit: PublicSourceAttribution};
+export type CreditedImage = { preview?: boolean;image: AttributedItemImage; credit: PublicSourceAttribution};
 // Keep raw reads exact. Only this feed's zero RAP is excluded from valuations.
 export function usableMarket(rows: SourceMarketLatest[]) {
   const zeroRap = rows.some(row => row.source_key === 'ps99rap' && row.rap?.value_text === '0');
@@ -82,8 +82,21 @@ async function hydrateCatalogue(page: Page<PublicItem>, variants: PublicItemVari
   // Approved image migration is present. Missing schema or a failed read withholds
   // images only; the catalogue remains usable. Never load an uncredited third-party picture.
   const images: AttributedItemImage[] = [];
+  const artworkVariants = [...variants];
   if (includeImages) {
-    for (const ids of chunks(variants.map(v=>v.id),40)) {
+    // Ranked pages only load one variant per item. Fetch sibling IDs for artwork
+    // in batches, keeping prices and supply strictly on the selected variant.
+    const petIds = new Set(page.rows.filter(i=>i.game_category==='Pets').map(i=>i.id));
+    const need = variants.filter(v=>petIds.has(v.item_id) &&
+      (v.variant_key.includes('shiny') || v.variant_key.includes('rainbow')) &&
+      !variants.some(s=>s.item_id===v.item_id && s.variant_key==='normal'));
+    for (const itemIds of chunks([...new Set(need.map(v=>v.item_id))],40)) {
+      try {
+        const siblings = await collect(p=>fetchPublicItemVariants({...p,itemIds}));
+        artworkVariants.push(...siblings.filter(v=>v.variant_key==='normal'||v.variant_key==='golden'));
+      } catch { /* Image preview is optional. */ }
+    }
+    for (const ids of chunks([...new Set(artworkVariants.map(v=>v.id))],80)) {
       try { images.push(...await collect(p=>fetchAttributedItemImages({...p,variantIds:ids}))); }
       catch { /* fail closed, no fallback external URL */ }
     }
@@ -100,9 +113,15 @@ async function hydrateCatalogue(page: Page<PublicItem>, variants: PublicItemVari
   const itemMap = new Map<number, VariantView[]>();
   for (const variant of variants) {
     const list = itemMap.get(variant.item_id) ?? [];
-    const image = images.find(i=>i.variant_id===variant.id && sources.has(i.source_key));
+    let image = images.find(i=>i.variant_id===variant.id && sources.has(i.source_key));
+    if (!image && page.rows.some(i=>i.id===variant.item_id && i.game_category==='Pets') &&
+      (variant.variant_key.includes('shiny') || variant.variant_key.includes('rainbow'))) {
+      const key = variant.variant_key==='golden-shiny' ? 'golden' : 'normal';
+      const sibling = artworkVariants.find(v=>v.item_id===variant.item_id && v.variant_key===key);
+      if (sibling) image = images.find(i=>i.variant_id===sibling.id && i.source_key==='biggames_artwork' && sources.has(i.source_key));
+    }
     list.push({ variant, ...usableMarket(groupedMarket.get(variant.id) ?? []), community: groupedCommunity.get(variant.id) ?? [],
-      ...(image ? {image:{image,credit:sources.get(image.source_key)!}} : {}) });
+      ...(image ? {image:{image,preview:image.variant_id!==variant.id,credit:sources.get(image.source_key)!}} : {}) });
     itemMap.set(variant.item_id, list);
   }
   return { items: page.rows.map(item => ({item, variants: (itemMap.get(item.id) ?? []).sort((a,b)=>variantOrder(a.variant.variant_key,b.variant.variant_key))})), nextCursor: page.nextCursor, sources: new Map([...sources].filter(([key])=>market.some(r=>r.source_key===key)||community.some(r=>r.source_key===key))) };

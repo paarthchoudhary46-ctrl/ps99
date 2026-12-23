@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {rapInsights,spikeDirection} from '../lib/rap-insights';
+const now=Date.parse('2026-12-23T12:00:00Z');
+const reading=(day:number,value:string)=>({date:new Date(now-day*86400000).toISOString(),value});
+const input=[1,2,3,4,5,6].map(d=>reading(d,String(d)));
+assert.deepEqual(rapInsights([...input,reading(0,'100'),reading(31,'7'),reading(1,'5'),reading(7,'0')],now),{days:6,median:null});
+assert.equal(rapInsights([...input,reading(30,'4000')],now).median,4n);
+assert.equal(rapInsights([...input,reading(7,'7'),reading(8,'8')],now).median,5n);
+assert.equal(rapInsights(input.concat(reading(7,'7')).map(r=>({...r,value:'99999999999999999999'})),now).median,99999999999999999999n);
+assert.equal(spikeDirection('150',100n),'above');
+assert.equal(spikeDirection('50',100n),'below');
+assert.equal(spikeDirection('0',100n),null);
+assert.equal(spikeDirection('149',100n),null);
+console.log('PASS daily RAP coverage, gaps, median and spike thresholds');
