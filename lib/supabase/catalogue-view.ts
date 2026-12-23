@@ -13,7 +13,7 @@ export const COLLECTIONS = ['Pets','Eggs','Booths','Hoverboards','Enchants','Pot
 export const PAGE_SIZE = 18;
 // Deliberately distinct from RAP. Only a separately approved curated source supplies values.
 export const COMMUNITY_SOURCE = 'ps99_values';
-export type CreditedImage = { preview?: boolean;image: AttributedItemImage; credit: PublicSourceAttribution};
+export type CreditedImage = { preview?: boolean; artworkKey?: string; image: AttributedItemImage; credit: PublicSourceAttribution};
 // Keep raw reads exact. Only this feed's zero RAP is excluded from valuations.
 export function usableMarket(rows: SourceMarketLatest[]) {
   const zeroRap = rows.some(row => row.source_key === 'ps99rap' && row.rap?.value_text === '0');
@@ -88,8 +88,9 @@ async function hydrateCatalogue(page: Page<PublicItem>, variants: PublicItemVari
     // in batches, keeping prices and supply strictly on the selected variant.
     const petIds = new Set(page.rows.filter(i=>i.game_category==='Pets').map(i=>i.id));
     const need = variants.filter(v=>petIds.has(v.item_id) &&
-      (v.variant_key.includes('shiny') || v.variant_key.includes('rainbow')) &&
-      !variants.some(s=>s.item_id===v.item_id && s.variant_key==='normal'));
+      ['shiny','rainbow','golden','golden-shiny','rainbow-shiny'].includes(v.variant_key) &&
+      (!variants.some(s=>s.item_id===v.item_id && s.variant_key==='normal') ||
+       (v.variant_key==='golden-shiny' && !variants.some(s=>s.item_id===v.item_id && s.variant_key==='golden'))));
     for (const itemIds of chunks([...new Set(need.map(v=>v.item_id))],40)) {
       try {
         const siblings = await collect(p=>fetchPublicItemVariants({...p,itemIds}));
@@ -114,14 +115,20 @@ async function hydrateCatalogue(page: Page<PublicItem>, variants: PublicItemVari
   for (const variant of variants) {
     const list = itemMap.get(variant.item_id) ?? [];
     let image = images.find(i=>i.variant_id===variant.id && sources.has(i.source_key));
+    let artworkKey = variant.variant_key;
     if (!image && page.rows.some(i=>i.id===variant.item_id && i.game_category==='Pets') &&
-      (variant.variant_key.includes('shiny') || variant.variant_key.includes('rainbow'))) {
-      const key = variant.variant_key==='golden-shiny' ? 'golden' : 'normal';
-      const sibling = artworkVariants.find(v=>v.item_id===variant.item_id && v.variant_key===key);
-      if (sibling) image = images.find(i=>i.variant_id===sibling.id && i.source_key==='biggames_artwork' && sources.has(i.source_key));
+      ['shiny','rainbow','golden','golden-shiny','rainbow-shiny'].includes(variant.variant_key)) {
+      // Only share artwork, never an observation, across verified siblings.
+      const keys = variant.variant_key==='golden-shiny' ? ['golden','normal'] : ['normal'];
+      for (const key of keys) {
+        const sibling = artworkVariants.find(v=>v.item_id===variant.item_id && v.variant_key===key);
+        if (!sibling) continue;
+        image = images.find(i=>i.variant_id===sibling.id && i.source_key==='biggames_artwork' && sources.has(i.source_key));
+        if (image) { artworkKey=key; break; }
+      }
     }
     list.push({ variant, ...usableMarket(groupedMarket.get(variant.id) ?? []), community: groupedCommunity.get(variant.id) ?? [],
-      ...(image ? {image:{image,preview:image.variant_id!==variant.id,credit:sources.get(image.source_key)!}} : {}) });
+      ...(image ? {image:{image,artworkKey,preview:image.variant_id!==variant.id,credit:sources.get(image.source_key)!}} : {}) });
     itemMap.set(variant.item_id, list);
   }
   return { items: page.rows.map(item => ({item, variants: (itemMap.get(item.id) ?? []).sort((a,b)=>variantOrder(a.variant.variant_key,b.variant.variant_key))})), nextCursor: page.nextCursor, sources: new Map([...sources].filter(([key])=>market.some(r=>r.source_key===key)||community.some(r=>r.source_key===key))) };

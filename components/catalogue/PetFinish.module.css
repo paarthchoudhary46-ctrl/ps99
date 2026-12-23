@@ -1,0 +1,53 @@
+/* The source image and the alpha mask share a centered, contained box. */
+.sprite {
+  isolation: isolate;
+  position: absolute;
+  inset: 4px;
+}
+.finish {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mask: var(--pet-mask) center / contain no-repeat;
+  -webkit-mask: var(--pet-mask) center / contain no-repeat;
+}
+.rainbow img {
+  filter: grayscale(1) brightness(1.2) contrast(.88);
+}
+.gold img {
+  filter: grayscale(1) sepia(.6) brightness(1.24) contrast(.96);
+}
+.rainbow .tint {
+  background: linear-gradient(143deg,#ff5479 3%,#ffad52 16%,#f5fb62 26%,#64fc80 39%,#44f6cd 50%,#55d3ff 61%,#797aff 75%,#e356fd 90%,#ff77a1);
+  mix-blend-mode: multiply;
+  opacity: .91;
+}
+.gold .tint {
+  background: linear-gradient(134deg,#ff9b0e 2%,#ffe823 24%,#fff890 36%,#ffcd09 51%,#ff9c13 75%,#fff159 97%);
+  mix-blend-mode: multiply;
+  opacity: .94;
+}
+.shiny .lustre {
+  background:
+    linear-gradient(122deg,transparent 9%,#fff8 19%,#fff1 22%,transparent 25% 38%,#fff6 45%,#fff1 55%,transparent 57% 72%,#fff7 79%,transparent 85%),
+    radial-gradient(ellipse at 24% 10%,#fff8,transparent 55%),
+    linear-gradient(0deg,#ffdf6d44,#ffffff16);
+  mix-blend-mode: screen;
+}
+.glint {
+  position: absolute;
+  width: 27%;
+  aspect-ratio: 1;
+  background: white;
+  clip-path: polygon(50% 0,60% 34%,71% 42%,100% 50%,70% 58%,59% 68%,50% 100%,41% 68%,31% 58%,0 50%,31% 42%,40% 34%);
+}
+.stars {
+  filter: drop-shadow(0 0 1px #f1ac05) drop-shadow(0 0 3px #fff6b8);
+}
+.glint:nth-child(1) { top: 5%; right: 7%; }
+.glint:nth-child(2) { width: 17%; top: 24%; right: 2%; }
+.glint:nth-child(3) { width: 21%; bottom: 7%; left: 8%; }
+@supports not ((mask-image: url("")) or (-webkit-mask-image: url(""))) {
+  .finish { display:none; }
+  .rainbow img { filter: saturate(1.5) hue-rotate(90deg); }
+}

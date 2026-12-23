@@ -550,7 +550,7 @@ export function LiveDetail() {
               category={item.item.game_category}
               variant={variant?.variant.variant_key}
             />
-            {variant?.image?.preview && <p className="mt-2 text-xs text-muted">Base artwork preview · {variant.variant.variant_key.replaceAll("-", " ")}</p>}</div>
+            {variant?.image?.preview && <p className="mt-2 text-xs text-muted">Variant preview · {variant.variant.variant_key.replaceAll("-", " ")}</p>}</div>
             <div>
               <p className="text-sm text-accent">
                 {item.item.game_category}
@@ -573,22 +573,29 @@ export function LiveDetail() {
                 {item.item.rarity ? item.item.rarity : ""}
               </p>
               {item.variants.length > 1 && item.variants.length <= 12 && (
-                <div className="mt-4 flex flex-wrap gap-2">
+                <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-3">
                   {item.variants.map((v) => (
                     <button
                       key={v.variant.id}
                       className={
-                        "market-tab " +
+                        "market-tab flex min-w-0 flex-wrap items-center gap-1 text-left !p-1.5 " +
                         (variantId === v.variant.id ? "market-tab-active" : "")
                       }
                       aria-pressed={variantId === v.variant.id}
                       onClick={() => setChosen(v.variant.id)}
                     >
-                      {v.variant.variant_key.replaceAll("-", " ")} ·{" "}
+                      {item.item.game_category === "Pets" && (
+                        <ItemArt compact category="Pets" variant={v.variant.variant_key} image={v.image} itemName={item.item.display_name} />
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="block capitalize leading-tight">{v.variant.variant_key.replaceAll("-", " ")}</span>
+                        <span className="block text-xs font-normal tabular-nums">
                       {v.zeroRap ? "Unpriced" : compactValue(
                         v.market.find((m) => m.source_key === sourceKey)?.rap
                           ?.value_text,
                       )}
+                        </span>
+                      </span>
                     </button>
                   ))}
                 </div>

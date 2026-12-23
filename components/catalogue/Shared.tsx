@@ -1,4 +1,6 @@
 'use client';
+import type { CSSProperties } from 'react';
+import finish from './PetFinish.module.css';
 import Link from 'next/link';
 import {useEffect,useState} from 'react';
 import Image from 'next/image';
@@ -42,16 +44,30 @@ const extraIcons: Record<string,string> = {
 
 export function ItemArt({itemName,large=false,compact=false,image,category,variant}: {itemName?:string;large?:boolean;compact?:boolean;image?:VariantView['image'];category?:string;variant?:string}) {
   const [broken,setBroken]=useState('');
+  const [loaded,setLoaded]=useState('');
   const shape=large?'aspect-square w-full max-w-[180px]':compact?'h-12 w-12':'h-20 w-20';
   const icon = itemName && (category==='Booths'||category==='Hoverboards') && (!variant||variant==='base'||variant==='normal') ? extraIcons[itemName] : undefined;
   const url = image?.image.image_url || (icon ? 'https://ps99.biggamesapi.io/image/'+icon : undefined);
   if(url&&broken!==url) {
-    const rainbow = image?.preview && variant?.includes('rainbow');
-    const label = image?.preview ? 'Base artwork preview · ' + variant?.replaceAll('-', ' ') : 'Item artwork';
+    const effect = image?.preview && category === 'Pets' ? variant ?? '' : '';
+    const rainbow = effect.includes('rainbow');
+    const gold = effect.includes('golden') && image?.artworkKey !== 'golden';
+    const shiny = effect.includes('shiny');
+    const classes = [finish.sprite,rainbow && finish.rainbow,gold && finish.gold,shiny && finish.shiny].filter(Boolean).join(' ');
+    const label = [itemName || 'Item artwork',variant?.replaceAll('-', ' '),effect && 'variant preview'].filter(Boolean).join(' · ');
     return <div title={label} className={'relative shrink-0 overflow-hidden rounded-xl '+shape}>
-      <Image src={url} alt={label} fill unoptimized sizes={large?'180px':compact?'48px':'80px'} loading="lazy" referrerPolicy="no-referrer" className="object-contain p-1" onError={()=>setBroken(url)}/>
-      {rainbow && <span aria-hidden className="absolute inset-x-1 bottom-0 h-1.5 rounded-full" style={{background:'linear-gradient(90deg,#ff5184,#ffc34d,#68df8f,#24c6fa,#ad74ff)'}}/>}
-      {image?.preview && variant?.includes('shiny') && <Sparkles aria-hidden size={compact?15:23} className="absolute right-0 top-0 rounded-full bg-amber-100 p-0.5 text-amber-700"/>}
+      <span className={classes} style={effect ? {'--pet-mask': 'url('+JSON.stringify(url)+')'} as CSSProperties : undefined}>
+        <Image key={url} src={url} alt={label} fill unoptimized sizes={large?'180px':compact?'48px':'80px'} loading="lazy" referrerPolicy="no-referrer" className="object-contain" onLoad={()=>setLoaded(url)} onError={()=>setBroken(url)}/>
+        {loaded===url && <>
+          {(rainbow || gold) && <span aria-hidden className={finish.finish+' '+finish.tint}/>}
+          {shiny && <>
+            <span aria-hidden className={finish.finish+' '+finish.lustre}/>
+            <span aria-hidden className={finish.finish+' '+finish.stars}>
+              <i className={finish.glint}/><i className={finish.glint}/><i className={finish.glint}/>
+            </span>
+          </>}
+        </>}
+      </span>
     </div>;
   }
   const Icon=category==='Pets'?PawPrint:category==='Eggs'?Egg:category==='Enchants'?BookOpen:category==='Potions'?FlaskConical:category?Package:Gem;
