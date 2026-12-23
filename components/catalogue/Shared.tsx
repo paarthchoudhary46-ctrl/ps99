@@ -57,7 +57,7 @@ export function ItemArt({itemName,large=false,compact=false,image,category,varia
     const label = [itemName || 'Item artwork',variant?.replaceAll('-', ' '),effect && 'variant preview'].filter(Boolean).join(' · ');
     return <div title={label} className={'relative shrink-0 overflow-hidden rounded-xl '+shape}>
       <span className={classes} style={effect ? {'--pet-mask': 'url('+JSON.stringify(url)+')'} as CSSProperties : undefined}>
-        <Image key={url} src={url} alt={label} fill unoptimized sizes={large?'180px':compact?'48px':'80px'} loading="lazy" referrerPolicy="no-referrer" className="object-contain" onLoad={()=>setLoaded(url)} onError={()=>setBroken(url)}/>
+        <Image key={url} crossOrigin={image?.image.source_key==='biggames_artwork' && category==='Pets'?'anonymous':undefined} src={url} alt={label} fill unoptimized sizes={large?'180px':compact?'48px':'80px'} loading="lazy" referrerPolicy="no-referrer" className="object-contain" onLoad={()=>setLoaded(url)} onError={()=>setBroken(url)}/>
         {loaded===url && <>
           {(rainbow || gold) && <span aria-hidden className={finish.finish+' '+finish.tint}/>}
           {shiny && <>
