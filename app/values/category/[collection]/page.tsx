@@ -42,7 +42,7 @@ export default function Collection({
   const pet = groups.slice(0, 3).includes(name);
   const special = groups.slice(10).includes(name);
   return (
-    <Container className="py-6">
+    <Container className="catalogue-width py-4">
       <Link href="/values/" className="text-sm text-accent">
         ← All values
       </Link>

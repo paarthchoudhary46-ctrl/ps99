@@ -321,33 +321,33 @@ export function LiveExplorer({
         className={
           privateList
             ? ""
-            : "lg:grid lg:grid-cols-[204px_minmax(0,1fr)] xl:grid-cols-[236px_minmax(0,1fr)] lg:gap-6"
+            : "catalogue-layout"
         }
       >
         {!privateList && (
           <aside aria-label="Categories" className="hidden lg:block">
-            <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto space-y-2.5 p-1">
+            <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto space-y-2 p-0.5">
               {categories.map(([label, , , icon], idx) => (
                 <button
                   key={label}
                   type="button"
                   aria-pressed={idx === selected}
                   className={
-                    "flex w-full items-center gap-3 rounded-xl border px-3 xl:px-4 py-3 text-left text-lg font-bold tracking-tight transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent " +
+                    "flex w-full items-center gap-2.5 rounded-xl border px-3 xl:px-4 py-2.5 text-left text-base font-bold tracking-tight transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent " +
                     (idx === selected
                       ? "border-primary bg-gradient-to-br from-primary to-primary-hover text-white shadow-md"
                       : "border-border bg-surface text-foreground hover:border-accent/60 hover:bg-surface-2")
                   }
                   onClick={() => choose(idx)}
                 >
-                  <GameArt name={icon} className="h-7 w-7 shrink-0 object-contain" />
+                  <GameArt name={icon} className="h-6 w-6 shrink-0 object-contain" />
                   {label}
                 </button>
               ))}
             </div>
           </aside>
         )}
-        <div className="min-w-0 space-y-4">
+        <div className="min-w-0 space-y-2.5">
           {recent ? (
             <div className="flex flex-wrap gap-3 justify-between text-sm text-muted">
               Last 18 variants viewed in this browser.
@@ -363,7 +363,7 @@ export function LiveExplorer({
               open this list.
             </p>
           ) : (
-            <div className="market-toolbar rounded-2xl border border-border bg-surface p-4 sm:p-5">
+            <div className="market-toolbar rounded-2xl border border-border bg-surface p-3">
               <form
                 onSubmit={submit}
                 role="search"
@@ -464,7 +464,7 @@ export function LiveExplorer({
                   Actual sale prices may differ.
                 </p>
               )}
-              <div className={"mt-3 grid grid-cols-2 gap-2 [&_select]:min-w-0 [&_select]:max-w-full " + (inMisc ? "sm:grid-cols-4 lg:grid-cols-3" : "sm:grid-cols-3 lg:grid-cols-2")}>
+              <div className={"catalogue-filters mt-2 grid grid-cols-2 gap-2 [&_select]:min-w-0 [&_select]:max-w-full " + (inMisc ? "sm:grid-cols-4 lg:grid-cols-3" : "sm:grid-cols-3 lg:grid-cols-2")}>
                 <label className={"min-w-0 text-xs font-medium text-muted lg:hidden " + (inMisc ? "" : "col-span-2 sm:col-span-1")}>
                   Category
                   <select
@@ -761,17 +761,17 @@ export function LiveExplorer({
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 min-[340px]:grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+            <div className="catalogue-grid">
               {items.map((i) => {
                 const v = i.variants[0];
                 return (
                   <article key={v.variant.id} className="relative min-w-0">
-                    <div className="absolute right-2 top-2 z-10">{star(i)}</div>
+                    <div className="absolute right-1.5 top-1.5 z-10 [&>button]:rounded-lg [&>button]:p-1.5">{star(i)}</div>
                     <Link
                       href={href(i)}
-                      className="flex h-full flex-col group market-item rounded-2xl border border-border bg-surface p-2 transition hover:-translate-y-1 hover:border-accent/60 sm:p-3"
+                      className="catalogue-card group market-item flex h-full flex-col rounded-2xl border border-border bg-surface transition hover:-translate-y-0.5 hover:border-accent/60"
                     >
-                      <div className="flex items-center justify-center rounded-xl bg-[radial-gradient(ellipse_at_center,rgb(var(--ps-accent)/0.14),rgb(var(--ps-surface-2)/0.45))] p-2 [&>*]:max-w-[132px]">
+                      <div className="catalogue-art" data-variant={v.variant.variant_key}>
                         <ItemArt
                           large
                           image={v?.image}
@@ -780,23 +780,23 @@ export function LiveExplorer({
                           variant={v?.variant.variant_key}
                         />
                       </div>
-                      <div className="flex-1 px-1 py-3">
-                        <h3 className="text-sm sm:text-base font-bold leading-snug group-hover:text-accent [overflow-wrap:anywhere]">
+                      <div className="flex-1 px-0.5 py-2">
+                        <h3 title={i.item.display_name} className="line-clamp-2 font-bold leading-tight group-hover:text-accent [overflow-wrap:anywhere]">
                           {i.item.display_name}
                         </h3>
-                        <p className={"mt-1 text-[11px] font-bold uppercase tracking-wider " +
+                        <p className={"mt-0.5 text-[11px] font-bold uppercase leading-tight tracking-wider " +
                           (v.variant.variant_key.includes("rainbow") ? "text-success" :
                            v.variant.variant_key.includes("golden") ? "text-warning" :
                            v.variant.variant_key.includes("shiny") ? "text-accent" : "text-muted")}>
                           {variantLabel(v.variant)}
                         </p>
                       </div>
-                      <dl className="px-1 text-xs tabular-nums">
-                        <div className="border-t border-dashed border-border pt-2">
-                          <dt className="font-semibold text-muted">Value</dt>
+                      <dl className="px-0.5 text-xs tabular-nums">
+                        <div className="border-t border-dashed border-border pt-1.5">
+                          <dt className="sr-only">Value</dt>
                           <dd className="flex flex-wrap items-center justify-between gap-1">
                             <strong
-                              className="text-2xl sm:text-[1.7rem] tracking-tight"
+                              className="catalogue-price tracking-tight"
                               title={exactValue(priceOf(model(i)))}
                             >
                               {valueText(i)}
@@ -810,29 +810,22 @@ export function LiveExplorer({
                             <dd>{demandOf(model(i))}</dd>
                           </div>
                         )}
-                        <div className="mt-2 flex flex-wrap items-center gap-x-1 border-t border-border pt-2 pb-1 font-semibold">
-                          <dt className="text-muted">RAP</dt>
-                          <dd title={exactValue(get(i, "rap"))}>
-                            {v.zeroRap
-                              ? "Unpriced"
-                              : compactValue(get(i, "rap"))}
-                            {saved && (
-                              <SinceSaved
-                                base={watch.bases[v.variant.id]}
-                                price={get(i, "rap")}
-                              />
-                            )}
-                          </dd>
-                        </div>
+                      </dl>
+                      <dl className="catalogue-stats">
                         {counts && (
-                          <div className="flex flex-wrap items-center gap-x-1 pb-1">
-                            <dt className="text-muted">Exists</dt>
-                            <dd title={exactValue(get(i, "exists"))}>
-                              {compactValue(get(i, "exists"))}
-                            </dd>
+                          <div>
+                            <dt>Exists</dt>
+                            <dd title={exactValue(get(i, "exists"))}>{compactValue(get(i, "exists"))}</dd>
                           </div>
                         )}
+                        <div>
+                          <dt>RAP</dt>
+                          <dd title={exactValue(get(i, "rap"))}>
+                            {v.zeroRap ? "Unpriced" : compactValue(get(i, "rap"))}
+                          </dd>
+                        </div>
                       </dl>
+                      {saved && <SinceSaved base={watch.bases[v.variant.id]} price={get(i, "rap")} />}
                     </Link>
                   </article>
                 );

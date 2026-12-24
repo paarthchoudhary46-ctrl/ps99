@@ -29,7 +29,7 @@ function ValuesFallback() {
         ))}
       </div>
       <Skeleton className="h-36 w-full rounded-2xl sm:h-32" />
-      <div className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+      <div className="catalogue-grid">
         {Array.from({ length: 8 }, (_, i) => (
           <Skeleton key={i} className="h-52 w-full rounded-2xl" />
         ))}
@@ -40,7 +40,7 @@ function ValuesFallback() {
 
 export default function ValuesPage() {
   return (
-    <Container className="py-4 sm:py-7">
+    <Container className="catalogue-width py-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
           Values
