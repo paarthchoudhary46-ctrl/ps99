@@ -1,6 +1,6 @@
 "use client";
 
-import { rapInsights, spikeDirection } from "@/lib/rap-insights";
+import { rapInsights, recentRapRange, spikeDirection } from "@/lib/rap-insights";
 import { movement } from "@/components/tools/Market";
 import { BoothCheck } from "./BoothCheck";
 import { Related } from "./Related";
@@ -154,6 +154,7 @@ function History({
     points?.filter((p) => Date.parse(p.date) >= Date.now() - days * 86400000) ??
     [];
   const insight = rapInsights(points ?? [], Date.now());
+  const range = recentRapRange(points ?? [], Date.now());
   const current = view.market.find(r => r.source_key === activeSource?.source_key)?.rap;
   const spike = spikeDirection(current?.value_text ?? undefined, insight.median);
   const big = filtered.map((p) => BigInt(p.value));
@@ -274,6 +275,7 @@ function History({
           <p className="mt-1 text-muted">{insight.days} of 30 completed days with positive prices. One reading per day.</p>
           {insight.median === null ? <p className="mt-1">Needs {7-insight.days} more priced {insight.days===6?"day":"days"} to show a median.</p> :
             <p className="mt-1">Median · <strong>{exactValue(insight.median.toString())} gems</strong></p>}
+          {range && <p className="mt-2">Typical range · <strong>{exactValue(range.low.toString())}–{exactValue(range.high.toString())} gems</strong><span className="block text-xs text-muted">Central RAP readings from {range.days} of the last 14 completed days. Individual trades can differ.</span></p>}
           {spike && <p className="mt-2 font-semibold text-warning">Latest RAP is at least 50% {spike} its median. Check recent sales before trading.</p>}
         </div>
       )}

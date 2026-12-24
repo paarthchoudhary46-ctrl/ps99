@@ -6,6 +6,7 @@ export const SITE_URL: string = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://loca
 export const NAV_LINKS: { label: string; href: string }[] = [
   { label: 'Home', href: '/' },
   { label: 'Values', href: '/values' },
+  { label: 'Trading', href: '/trading' },
   { label: 'Calculator', href: '/calculator' },
   { label: 'Tools', href: '/tools' },
   { label: 'Giveaways', href: '/giveaways' },

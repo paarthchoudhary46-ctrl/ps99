@@ -16,6 +16,7 @@ const columns = [
     ["Shiny pets", "/values/category/shiny/"], ["Price alerts", "/tools/alerts/"],
   ]],
   ["Trade tools", "booth", [
+    ["Trade board", "/trading/"],
     ["Calculator", "/calculator/"], ["Compare items", "/tools/compare/"],
     ["Booth checker", "/tools/booth/"], ["Inventory worth", "/tools/inventory/"],
     ["Watchlist", "/values/?saved=1"], ["All tools", "/tools/"],

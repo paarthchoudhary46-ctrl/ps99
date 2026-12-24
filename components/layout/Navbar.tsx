@@ -117,14 +117,14 @@ export function Navbar() {
           {EXTRA.map((link) => {
             const active = isActive(pathname, link.href);
             return (
-              <li key={link.href} className="hidden min-[1370px]:block">
+              <li key={link.href} className="hidden min-[1480px]:block">
                 <Link href={link.href} aria-current={active ? 'page' : undefined} className={linkClass(active)}>
                   {link.label}
                 </Link>
               </li>
             );
           })}
-          <li className="relative min-[1370px]:hidden" ref={moreRef}>
+          <li className="relative min-[1480px]:hidden" ref={moreRef}>
             <button
               type="button"
               aria-haspopup="menu"

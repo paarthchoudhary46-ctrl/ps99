@@ -1,4 +1,7 @@
 'use client';
+import Link from 'next/link';
+import {parseOffer,encodeOffer} from '@/lib/trade-link';
+import {buttonVariants} from '@/components/ui/Button';
 import {Diamond} from '@/components/ui/GameArt';
 import { useEffect, useState, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -17,6 +20,27 @@ function selectedVariant(line: Line): VariantView | undefined {return line.item.
 
 export function LiveTradeCalculator() {
   const params=useSearchParams();
+  const code=params.get('offer');
+  useEffect(()=>{
+    if(code===null)return;
+    const sides=parseOffer(code);
+    if(!sides){setNotice('Invalid trade link.');return;}
+    let live=true;
+    setLinked(true);
+    loadCatalogueByVariantIds(sides.flatMap(s=>s.items.map(i=>i.id)),true).then(page=>{
+      if(!live)return;
+      const lines=(n:number)=>sides[n].items.map(({id,qty})=>{
+        const item=page.items.find(i=>i.variants.some(v=>v.variant.id===id));
+        if(!item)throw new Error('Unavailable');
+        return {item,variantId:id,qty};
+      });
+      setTrade({give:lines(0),receive:lines(1)});
+      setGems({give:sides[0].gems,receive:sides[1].gems});
+      setNotice('Showing the poster’s side first. Swap to see your side.');
+    }).catch(()=>{if(live)setNotice('Could not load the entire offer. Check the link or try again.');})
+      .finally(()=>{if(live)setLinked(false);});
+    return ()=>{live=false;};
+  },[code]);
   const startSlug=params.get('slug')??'';
   const startVariant=params.get('variant')??'';
   const [term,setTerm]=useState('');
@@ -45,7 +69,7 @@ export function LiveTradeCalculator() {
   const [searchAfter,setSearchAfter]=useState(0);
 
   useEffect(()=>{
-    if (!startSlug) return;
+    if (!startSlug || code!==null) return;
     let alive=true;
     setLinked(true);
     loadCatalogue({slug:startSlug,limit:1}).then(p=>{
@@ -56,7 +80,7 @@ export function LiveTradeCalculator() {
       else setNotice('The linked item or variant is not published.');
     }).catch(e=>{if(alive)setNotice(dataErrorMessage(e));}).finally(()=>{if(alive)setLinked(false);});
     return ()=>{alive=false;};
-  },[startSlug,startVariant]);
+  },[startSlug,startVariant,code]);
 
   useEffect(()=>{
     if(!searchRequest)return;
@@ -98,9 +122,11 @@ export function LiveTradeCalculator() {
     setNotice('Prices refreshed.');
     setRefreshing(false);
   }
-  const totals=(side:Side)=>totalTrade(trade[side].map(l=>({unit:variantValue(selectedVariant(l),sourceKey,metric),quantity:l.qty})),gems[side]||'0');
+  const totals=(side:Side)=>totalTrade(trade[side].map(l=>({unit:variantValue(selectedVariant(l),sourceKey,metric)==='0'?null:variantValue(selectedVariant(l),sourceKey,metric),quantity:l.qty})),gems[side]||'0');
   const give=totals('give'),receive=totals('receive'),diff=tradeDifference(give,receive);
 
+  const pack=(k:Side)=>({gems:gems[k],items:trade[k].map(l=>({id:l.variantId,qty:l.qty}))});
+  const draft=encodeOffer(pack('give'),pack('receive'));
   const active=trade.give.length+trade.receive.length>0;
   const busy=refreshing||linked;
   const amount=give.known+receive.known;
@@ -122,7 +148,7 @@ export function LiveTradeCalculator() {
           return <div key={l.variantId} className="flex flex-wrap items-center gap-2 rounded-xl bg-surface-2 p-2">
             <ItemArt compact image={v?.image} itemName={name} category={l.item.item.game_category} variant={v?.variant.variant_key}/>
             <div className="min-w-0 flex-[1_1_130px] break-words text-sm font-semibold">{name}
-              <p className="text-xs font-normal text-muted">{v?variantLabel(v.variant):'Unavailable'} · {unit===null?'No price':formatGems(BigInt(unit))+' each'}</p>
+              <p className="text-xs font-normal text-muted">{v?variantLabel(v.variant):'Unavailable'} · {unit===null||unit==='0'?'No price':formatGems(BigInt(unit))+' each'}</p>
             </div>
             <div className="flex items-center gap-1">
               <button aria-label={'Decrease '+name} disabled={l.qty===1} onClick={()=>qty(key,l.variantId,l.qty-1)}>−</button>
@@ -165,6 +191,10 @@ export function LiveTradeCalculator() {
       </>}
       <p className="mt-2 text-sm text-muted">{linked?'Loading linked item…':notice}</p>
     </section>
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-4">
+      <p className="text-sm text-muted">To share, fill both sides with up to 8 distinct items each. Include at least one item.</p>
+      {parseOffer(draft)&&!busy?<Link className={buttonVariants()} href={'/trading/?offer='+draft}>Preview &amp; share trade</Link>:<Link className="font-bold text-accent" href="/trading/">Browse trades →</Link>}
+    </div>
     <dialog ref={dialog} onClose={()=>{setSearchRequest(0);setSearching(false);}} aria-labelledby="pick-title" className="trade-dialog">
       <div className="sticky top-0 z-10 bg-surface p-4">
         <div className="mb-3 flex items-center justify-between">
@@ -188,7 +218,7 @@ export function LiveTradeCalculator() {
             const v=item.variants.find(x=>x.variant.id===selected[id])??item.variants[0];
             const existing=trade[side].find(l=>l.variantId===v?.variant.id);
             const full=existing?existing.qty>=MAX_QUANTITY:trade[side].length>=MAX_TRADE_LINES;
-            const price=variantValue(v,sourceKey,metric);
+            const rawPrice=variantValue(v,sourceKey,metric);const price=rawPrice==="0"?null:rawPrice;
             return <div className="flex min-w-0 flex-col rounded-xl border border-border bg-surface-2 p-2 text-center" key={id}>
               <button className="flex flex-1 flex-col items-center gap-1 text-sm font-semibold hover:text-accent" disabled={!v||full} onClick={()=>v&&add(item,v.variant.id,side)}>
                 <ItemArt image={v?.image} itemName={name} category={item.item.game_category} variant={v?.variant.variant_key}/>
