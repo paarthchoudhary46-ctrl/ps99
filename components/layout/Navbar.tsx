@@ -4,7 +4,7 @@ import { GameArt } from "@/components/ui/GameArt";
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Menu, Search, X } from 'lucide-react';
+import { ChevronDown, Menu, Search, X, UserRound } from 'lucide-react';
 import { featured } from '@/components/tools/FeaturedTools';
 import { NAV_LINKS } from '@/lib/site';
 import { cn } from '@/lib/utils';
@@ -161,9 +161,10 @@ export function Navbar() {
 
         <div className="ps-actions ml-auto flex items-center gap-2 lg:ml-0">
           <Festive/><ThemeToggle/>
+          <Link href="/account/" aria-label="My account" title="My account" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-2 text-accent hover:border-accent"><UserRound size={18} aria-hidden /></Link>
           <Link
             href="/values/?focus=search"
-            className="inline-flex h-9 items-center gap-2 rounded-xl border border-border bg-surface-2 px-3 text-sm text-muted transition-colors hover:border-primary/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+            className="hidden min-[390px]:inline-flex h-9 items-center gap-2 rounded-xl border border-border bg-surface-2 px-3 text-sm text-muted transition-colors hover:border-primary/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
           >
             <Search className="h-4 w-4" aria-hidden />
             <span className="hidden sm:inline">Search</span>
@@ -196,6 +197,7 @@ export function Navbar() {
             ))}
           </div>
           <ul className="mx-auto grid max-w-content gap-1 sm:grid-cols-2">
+            <li className="min-[390px]:hidden"><Link href="/values/?focus=search" onClick={() => setDrawerOpen(false)} className="block px-4 py-3 text-base">Search</Link></li>
             {NAV_LINKS.filter(link => link.href !== '/tools').map((link) => {
               const active = isActive(pathname, link.href);
               return (

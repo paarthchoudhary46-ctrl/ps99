@@ -8,6 +8,6 @@ Check cron.job_run_details, the latest successful import and pg_database_size(cu
 
 The calculator encodes only public variant IDs, quantities and gem amounts in links. Link contents can be changed and must never serve as proof. The /trading/ board reads current public catalogue data. Listings expire after 24 hours. A private cleanup job removes listings older than 7 days. Self-reported closes never enter market tables. Signed-in Discord users can see posters' Discord profile IDs. No messages are collected.
 
-Discord sign-in remains disabled until the project owner configures a Discord OAuth application and adds its credentials directly to the Supabase Discord provider. Use https://nxwjzeriavnpcnhzotbz.supabase.co/auth/v1/callback in Discord and allow https://development.ps99-values-4xz.pages.dev/trading/ in Supabase redirect settings. Keep credentials out of Next.js and Git. Test as two consenting accounts before launch. Use the development hostname for login.
+Discord sign-in is enabled on the development project. The provider credentials stay in Supabase. Use https://nxwjzeriavnpcnhzotbz.supabase.co/auth/v1/callback in Discord and allow https://development.ps99-values-4xz.pages.dev/trading/ in Supabase redirect settings. Keep credentials out of Next.js and Git. Test as two consenting accounts before launch. Use the development hostname for login.
 
 Run node --import tsx scripts/test-trade-link.ts and npm run build. The SQL test in scripts/test-board.sql must run in a disposable database or a rolled-back transaction as administrator.

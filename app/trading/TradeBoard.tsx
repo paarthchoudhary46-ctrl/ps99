@@ -95,7 +95,7 @@ export function TradeBoard() {
   const [mine, filter] = useState(false);
   const [cursor, page] = useState<number[]>([]);
   const [signed, sign] = useState(false);
-  const [enabled, enable] = useState(false);
+
   const [version, refresh] = useState(0);
   const [rows, setRows] = useState<Listing[]>([]);
   const [items, setItems] = useState<ItemView[]>([]);
@@ -110,14 +110,6 @@ export function TradeBoard() {
     const { data } = c.auth.onAuthStateChange((_, session) =>
       sign(!!session?.user.identities?.some((i) => i.provider === "discord")),
     );
-    const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-    if (key)
-      fetch(process.env.NEXT_PUBLIC_SUPABASE_URL + "/auth/v1/settings", {
-        headers: { apikey: key },
-      })
-        .then((r) => r.json())
-        .then((x) => enable(x.external?.discord === true))
-        .catch(() => enable(false));
     return () => data.subscription.unsubscribe();
   }, []);
   useEffect(() => {
@@ -181,10 +173,22 @@ export function TradeBoard() {
       clearTimeout(timer);
     };
   }, [term, mine, before, version, code, signed]);
+  useEffect(() => {
+    if (/(?:^|[?#&])error(?:_code)?=/.test(location.search + location.hash)) {
+      history.replaceState(history.state, "", location.pathname);
+      notify("Discord sign-in was cancelled or could not finish. Try again.");
+    }
+  }, []);
   async function login() {
     const c = getSupabaseClient();
     if (!c) return;
-    if (code) sessionStorage.setItem("ps99-offer", code);
+    try {
+      if (code && parseOffer(code)) sessionStorage.setItem("ps99-offer", code);
+      else sessionStorage.removeItem("ps99-offer");
+    } catch {
+      notify("Enable browser storage to sign in.");
+      return;
+    }
     const { error } = await c.auth.signInWithOAuth({
       provider: "discord",
       options: { redirectTo: location.origin + "/trading/" },
@@ -193,9 +197,14 @@ export function TradeBoard() {
   }
   useEffect(() => {
     if (!signed || code !== null) return;
-    const saved = sessionStorage.getItem("ps99-offer");
-    sessionStorage.removeItem("ps99-offer");
-    if (saved && parseOffer(saved)) router.replace("/trading/?offer=" + saved);
+    try {
+      const saved = sessionStorage.getItem("ps99-offer");
+      sessionStorage.removeItem("ps99-offer");
+      if (saved && parseOffer(saved))
+        router.replace("/trading/?offer=" + saved);
+    } catch {
+      notify("Could not restore the offer on this device.");
+    }
   }, [signed, code, router]);
   async function edit(id?: number, completed = false) {
     const c = getSupabaseClient();
@@ -245,6 +254,18 @@ export function TradeBoard() {
           >
             {code !== null ? "Browse trades" : "+ Create offer"}
           </Link>
+          {signed ? (
+            <Link
+              href="/account/"
+              className={buttonVariants({ variant: "secondary" })}
+            >
+              My account
+            </Link>
+          ) : (
+            <Button className="bg-[#5865f2] hover:bg-[#4955d7]" onClick={login}>
+              Sign in with Discord
+            </Button>
+          )}
           <a
             href={DISCORD_INVITE}
             target="_blank"
@@ -425,13 +446,9 @@ export function TradeBoard() {
         </div>
       )}
       <aside className="space-y-2 text-sm text-muted">
-        {!signed && enabled && (
-          <Button onClick={login}>Sign in with Discord</Button>
-        )}
         <p>
-          {!enabled && !signed
-            ? "Board publishing opens when Discord sign-in is connected. Sharing links works now."
-            : "Publishing shares your Discord profile with signed-in Discord traders. Up to 3 open listings, 10 per day and 1 per minute."}
+          Publishing shares your Discord profile with signed-in Discord traders.
+          Up to 3 open listings, 10 per day and 1 per minute.
         </p>
         <p>
           Offers are unverified. Check the variant, quantity and gems in the
