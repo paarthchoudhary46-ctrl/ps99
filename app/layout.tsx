@@ -1,3 +1,4 @@
+import {SiteBar} from "@/components/SiteStaff";
 import type { Metadata, Viewport } from 'next';
 import { Inter, Sora } from 'next/font/google';
 import './globals.css';
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         <Navbar />
+        <SiteBar />
         <main id="main" className="min-h-[60vh]">
           {children}
         </main>

@@ -25,7 +25,7 @@ import {
 import { Composer, preference, Preferences, type Draft } from "./Composer";
 import { Offer, lookup } from "./Offer";
 
-import { ReportReview } from "./ReportReview";
+
 import { Avatar, TraderSettings, TraderActions, type TraderCard } from "./TraderSocial";
 
 type Listing = Draft & {
@@ -486,7 +486,7 @@ export function TradeBoard() {
           )}
         </div>
       </header>
-      {viewer && browse && <ReportReview key={viewer} />}
+
       {viewer && !create && (
         <TraderSettings key={viewer + ":" + blockVersion} reload={() => refresh((v) => v + 1)} />
       )}

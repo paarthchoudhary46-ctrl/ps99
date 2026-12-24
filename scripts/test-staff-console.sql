@@ -1,0 +1,63 @@
+begin;
+
+do $$
+declare a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); c uuid:=gen_random_uuid(); t bigint; r bigint; k bigint; j jsonb; boss uuid; val bigint;
+begin
+ insert into auth.users(id) values(a),(b),(c);
+ insert into auth.identities(user_id,provider_id,provider,identity_data)
+ select u,providerkey,'discord',jsonb_build_object('sub',providerkey) from (values(a,'123456789012345711'),(b,'123456789012345712'),(c,'123456789012345713')) x(u,providerkey);
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ t:=public.post_trade_ad('0,12889.1~0','Trader123','[Upgrade]');
+ begin perform public.reply_to_trade(t,'500~0,12889.1'); raise exception 'Self reply';exception when others then if sqlerrm<>'Ad unavailable' then raise;end if;end;
+ perform set_config('request.jwt.claim.sub',b::text,true);
+ r:=public.reply_to_trade(t,'500~0,12889.1');
+ if not public.trader_action(t,false,'spam') then raise exception 'report failed';end if;
+ select case_id into k from ps99_internal.trader_reports where member=b and item=t;
+
+ select member into boss from ps99_internal.trade_reviewers where level='owner';
+ perform public.site_status();
+ perform public.staff_console('evidence',jsonb_build_object('id',k,'text','test proof'));
+ if not public.ticket_file_allowed(k||'/1',true) then raise exception 'upload';end if;
+ begin perform public.staff_console('users'); raise exception 'leak';exception when insufficient_privilege then null;end;
+ perform set_config('request.jwt.claim.sub',boss::text,true);
+ perform public.staff_console('users');perform public.staff_console('staff');perform public.staff_console('overview');perform public.staff_console('settings');perform public.staff_console('events');perform public.staff_console('ads');perform public.staff_console('logs');
+ perform public.staff_console('role',jsonb_build_object('subject',c,'action','admin'));
+ perform set_config('request.jwt.claim.sub',c::text,true);
+ begin perform public.staff_console('role',jsonb_build_object('subject',boss,'action','user')); raise exception 'owner demoted';exception when insufficient_privilege then null;end;
+ begin perform public.staff_console('role',jsonb_build_object('subject',b,'action','admin')); raise exception 'admin escalation';exception when insufficient_privilege then null;end;
+ perform set_config('request.jwt.claim.sub',boss::text,true);
+ perform public.staff_console('role',jsonb_build_object('subject',c,'action','moderator'));
+ perform public.staff_console('add','{"name":"Rollback test pet 72","category":"Pets","published":true}');
+ j:=public.staff_console('catalogue','{"q":"Rollback test pet 72"}');val:=(j->0->>'id')::bigint;
+ if val is null then raise exception 'pet missing';end if;
+ perform public.staff_console('edit',jsonb_build_object('id',val,'published',true,'text','Example'));
+ perform public.staff_console('value',jsonb_build_object('id',val,'amount','12345678901234567890','trend','Rising','demand','High'));
+ perform public.staff_console('history',jsonb_build_object('id',val));
+ if public.community_board('Rollback test pet 72')->0->>'amount' is distinct from '12345678901234567890' then raise exception 'precision';end if;
+ perform public.staff_console('event',jsonb_build_object('name','Trial','text','Trial','ends',now()+interval '1 day'));
+ perform public.staff_console('configure','{"text":"trial","alerts":false}');
+ perform set_config('request.jwt.claim.sub',c::text,true);
+ begin perform public.staff_console('role',jsonb_build_object('subject',c,'action','owner'));raise exception 'escalated';exception when insufficient_privilege then null;end;
+ perform public.staff_console('tickets');perform public.staff_console('claim',jsonb_build_object('id',k));
+ perform public.staff_console('request',jsonb_build_object('id',k,'text','example'));
+ perform public.staff_console('note',jsonb_build_object('id',k,'text','secret-note'));
+ begin perform public.staff_console('punish',jsonb_build_object('ticket',k,'action','permanent','text','trial'));raise exception 'ban';exception when insufficient_privilege then null;end;
+ perform public.staff_console('punish',jsonb_build_object('ticket',k,'action','24 hours','text','trial'));
+ perform public.staff_console('decision',jsonb_build_object('id',k,'revision',3,'action','resolved'));
+ perform set_config('request.jwt.claim.sub',b::text,true);
+ if public.staff_console('mine')::text like '%secret-note%' then raise exception 'notes';end if;
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ begin perform public.post_trade_ad('0,12889.1~0','Trader123','[Upgrade]');raise exception 'suspension';exception when others then if sqlerrm<>'Trading restricted' then raise;end if;end;
+ j:=public.staff_console('my_penalties');
+ perform public.staff_console('appeal',jsonb_build_object('id',j->0->>'id','text','test appeal'));
+ perform set_config('request.jwt.claim.sub',boss::text,true);
+ perform public.staff_console('penalties');
+ perform public.staff_console('lift',jsonb_build_object('id',j->0->>'id','text','appeal accepted'));
+ if ps99_internal.restricted(a) then raise exception 'lift';end if;
+ perform public.staff_console('punish',jsonb_build_object('subject',b,'action','permanent','text','permanent test'));
+ if not ps99_internal.restricted(b) then raise exception 'permanent';end if;
+ perform public.staff_console('transfer',jsonb_build_object('subject',c,'confirm','123456789012345713'));
+ if ps99_internal.rank_of(c)<>'owner' or ps99_internal.rank_of(boss)<>'admin' then raise exception 'transfer';end if;
+end$$;
+select 'passed' result;
+rollback;

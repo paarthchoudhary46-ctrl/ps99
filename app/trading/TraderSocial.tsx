@@ -79,6 +79,7 @@ export function TraderActions({id,inbox,eligible,card,done}:{
     try {
       const result=await getSupabaseClient()?.rpc("trader_action",{p_item:id,p_inbox:inbox,p_action:action});
       if(!result?.data || result.error) throw Error();
+      if(!rating && action!=="block"){window.location.assign("/admin/?personal=1");return}
       done(action==="block"?"Trader blocked. Manage blocks in Discord profile.":action==="positive"||action==="negative"?"Feedback recorded.":"Private report submitted.",action==="block");
     } catch {say("Could not save. Refresh to check availability or limits.")}
     finally {lock(false)}
@@ -96,7 +97,7 @@ export function TraderActions({id,inbox,eligible,card,done}:{
         <option value="block">Block trader</option>
       </select>
       {action && <>
-        <p>{rating?"One permanent rating per trader. Rate the interaction only. This does not verify a sale.":action==="block"?"You will stop seeing each other’s ads and replies while signed in. Ads remain public. This does not block anyone on Discord.":"Only site administrators can see this report. Reporting does not block the trader."}</p>
+        <p>{rating?"One permanent rating per trader. Rate the interaction only. This does not verify a sale.":action==="block"?"You will stop seeing each other’s ads and replies while signed in. Ads remain public. This does not block anyone on Discord.":"Submit privately to staff. You can add a description, screenshots and video links on the next page."}</p>
         <Button size="sm" disabled={busy} onClick={submit}>{rating?"Confirm feedback":action==="block"?"Confirm block":"Send report"}</Button>
       </>}
       {error && <p role="alert">{error}</p>}
