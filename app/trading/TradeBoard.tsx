@@ -25,7 +25,10 @@ import {
 import { Composer, preference, Preferences, type Draft } from "./Composer";
 import { Offer, lookup } from "./Offer";
 
+import { Avatar, TraderSettings, TraderActions, type TraderCard } from "./TraderSocial";
+
 type Listing = Draft & {
+  trader?: TraderCard;
   ad_id?: number;
   reply_status?: string;
   listing_id: number;
@@ -66,6 +69,7 @@ export function TradeBoard() {
     before = cursor.at(-1) ?? null;
   const [signed, sign] = useState(false),
     [busy, lock] = useState(false);
+  const [blockVersion, changedBlocks] = useState(0);
   const [version, refresh] = useState(0);
   const [rows, setRows] = useState<Listing[]>([]),
     [items, setItems] = useState<ItemView[]>([]);
@@ -177,6 +181,20 @@ export function TradeBoard() {
         });
         if (error || !Array.isArray(data)) throw Error();
         list = data;
+      }
+      if (signed && !create && list.length) {
+        try {
+          const result = await getSupabaseClient()?.rpc("trader_cards", {
+            p_ids: list.slice(0, 8).map((row) => row.listing_id),
+            p_inbox: inbox,
+          });
+          if (result?.data && !result.error) {
+            const cards = result.data as Record<number, TraderCard>;
+            list = list.map((row) => ({ ...row, trader: cards[row.listing_id] }));
+          }
+        } catch {
+          // The existing ad and inbox still work if profiles are unavailable.
+        }
       }
       const ids = list.slice(0, 8).flatMap((l) => {
         const parsed = parseAd(l.offer);
@@ -467,6 +485,9 @@ export function TradeBoard() {
           )}
         </div>
       </header>
+      {viewer && !create && (
+        <TraderSettings key={viewer + ":" + blockVersion} reload={() => refresh((v) => v + 1)} />
+      )}
       {browse && (
         <section className={card + " space-y-3"}>
           <div className="flex items-center justify-between">
@@ -636,17 +657,22 @@ export function TradeBoard() {
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-violet-500/20 text-lg font-black">
-                    {ad.alias[0]?.toUpperCase() || "?"}
-                  </span>
+                  <Avatar url={l.trader?.avatar} label={l.trader?.name || ad.alias} />
                   <div className="min-w-0 break-all">
                     <h2 className="font-bold">
-                      {ad.alias || "Your offer"}
+                      {l.trader?.name ? <><bdi>{l.trader.name}</bdi> · {ad.alias}</> : ad.alias || "Your offer"}
                       {inbox && l.reply_status && unread.get(l.listing_id) === l.reply_status && (
                         <span className="ml-2 rounded-full bg-violet-600 px-2 py-1 text-xs text-white">Unread</span>
                       )}
                       {l.mine && !inbox ? " · You" : ""}
                     </h2>
+                    {l.trader && (
+                      <p className="text-xs text-muted">
+                        {l.trader.positive + l.trader.negative
+                          ? "Trader feedback · " + l.trader.positive + " positive · " + l.trader.negative + " negative"
+                          : "No trader feedback yet"}
+                      </p>
+                    )}
                     <span className="flex items-center gap-1 text-xs text-muted">
                       <Clock size={12} />
                       <Link href={url}>
@@ -802,6 +828,24 @@ export function TradeBoard() {
                   catalogue={items}
                   busy={busy}
                   onSubmit={(d) => respond(l.listing_id, "", d)}
+                />
+              )}
+              {signed && !create && (inbox || !l.mine) && (
+                <TraderActions
+                  key={viewer + ":" + inbox + ":" + l.listing_id}
+                  id={l.listing_id}
+                  inbox={inbox}
+                  eligible={inbox && l.reply_status === "interested"}
+                  card={l.trader}
+                  done={(message, blocked) => {
+                    if (account.current !== viewer) return;
+                    if (blocked) {
+                      changedBlocks((v) => v + 1);
+                      page([]);
+                    }
+                    notify(message);
+                    refresh((v) => v + 1);
+                  }}
                 />
               )}
             </article>

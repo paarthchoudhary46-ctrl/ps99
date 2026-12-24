@@ -1,0 +1,40 @@
+begin;
+do $$
+declare a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); c uuid:=gen_random_uuid(); t bigint; r bigint;
+begin
+ insert into auth.users(id) values(a),(b),(c);
+ insert into auth.identities(user_id,provider_id,provider,identity_data)
+ select u,k,'discord',jsonb_build_object('sub',k) from (values(a,'123456789012345691'),(b,'123456789012345692'),(c,'123456789012345693')) x(u,k);
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ t:=public.post_trade_ad('0,12889.1~0','Trader123','[Upgrade]');
+ begin perform public.reply_to_trade(t,'500~0,12889.1'); raise exception 'Self reply';exception when others then if sqlerrm<>'Ad unavailable' then raise;end if;end;
+ perform set_config('request.jwt.claim.sub',b::text,true);
+ r:=public.reply_to_trade(t,'500~0,12889.1');
+ if public.trader_action(r,true,'positive') or public.trader_action(t,false,'positive') then raise exception 'Early rating';end if;
+ if public.trader_cards(array[t],false)->t::text->>'name' is not null then raise exception 'Default';end if;
+ perform set_config('request.jwt.claim.sub',c::text,true);
+ if public.trader_action(r,true,'block') or public.trader_cards(array[r],true)<>'{}'::jsonb then raise exception 'Stranger';end if;
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ update auth.identities set identity_data=identity_data||jsonb_build_object('name','Alex','avatar_url','https://cdn.discordapp.com/avatars/123456789012345691/0123456789abcdef0123456789abcdef.png','email','secret@example.invalid') where user_id=a;
+ if public.trader_action(t,false,'block') then raise exception 'Self';end if;
+ perform public.trader_settings(true,true);
+ perform public.respond_trade_reply(r,'interested');
+ perform set_config('request.jwt.claim.sub',b::text,true);
+ if public.trader_cards(array[r],true)->r::text->>'name' is distinct from 'Alex' or public.trader_cards(array[t],false)->t::text->>'avatar' is null or public.trader_cards(array[t],false)::text like '%secret%' then raise exception 'Display';end if;
+ if not public.trader_action(r,true,'positive') then raise exception 'Rating';end if;
+ if public.trader_action(r,true,'negative') or public.trader_cards(array[t],false)->t::text->>'positive' is distinct from '1' then raise exception 'Duplicate feedback';end if;
+ if not public.trader_action(t,false,'scam') then raise exception 'Report';end if;
+ if public.trader_action(t,false,'spam') then raise exception 'Duplicate report';end if;
+ if not public.trader_action(t,false,'block') then raise exception 'Block';end if;
+ if exists(select from public.browse_trade_ads(p_id=>t)) or exists(select from public.trade_inbox()) or exists(select from public.unread_trade_replies()) or public.read_trade_reply(r,'interested') or public.respond_trade_reply(r,'withdrawn') then raise exception 'Blocked access';end if;
+ begin perform public.reply_to_trade(t,'500~0,12889.1'); raise exception 'Blocked reply';exception when others then if sqlerrm<>'Ad unavailable' then raise;end if;end;
+ perform set_config('request.jwt.claim.sub',a::text,true);
+ if exists(select from public.trade_inbox()) or public.trader_action(r,true,'negative') then raise exception 'Reverse block';end if;
+ perform public.trader_settings(false,false);
+ perform set_config('request.jwt.claim.sub',b::text,true);
+ perform public.trader_settings(p_unblock=>(public.trader_settings()->'blocks'->0->>'token')::uuid);
+ if not exists(select from public.trade_inbox()) or public.trader_cards(array[r],true)->r::text->>'name' is not null then raise exception 'Unblock or opt out';end if;
+ if has_function_privilege('anon','public.trader_action(bigint,boolean,text)','execute') or has_table_privilege('authenticated','ps99_internal.trader_reports','select') then raise exception 'Permissions';end if;
+end $$;
+select 'social passed' as result;
+rollback;

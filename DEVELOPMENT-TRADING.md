@@ -22,3 +22,9 @@ Run scripts/test-replies.sql and scripts/test-trade-ads.sql in a rollback transa
 
 ## Unread counteroffers
 Signed-in traders see a count across active pages. The board checks once a minute while visible and on tab return. Refresh the inbox to load new offers. Use Mark as read for an individual update. Owners receive pending and withdrawn events, senders receive interested and declined events. Each transition has one recipient and cannot repeat. A stale acknowledgement cannot clear a new state. Existing active events begin unread. No Discord messages are sent. Run scripts/test-replies.sql in a disposable transaction.
+
+## Trader profiles and safety
+Names and avatars default off. The owner can preview and opt into each independently. Only signed-in Discord members can see opted-in details on active ads and eligible replies. Profile fields come from Discord identities. Avatars are restricted to the matching Discord CDN path. Names are display labels, not verified identities.
+
+Each party can leave one permanent positive or negative rating per counterpart while a reply is interested and active. Counts are interaction feedback only. Reports store category, reporter, target, ad or reply reference and time privately in ps99_internal.trader_reports for administrator review. No automatic penalties or external messages. Maximum 20 reports per rolling day. Original ad and reply contents follow normal cleanup. Blocks (up to 500) hide both sides while signed in and prevent new replies and status changes. Unblock via profile settings. Public browsing and external Discord are unaffected.
+Run scripts/test-trader-social.sql and scripts/test-replies.sql separately in rolled-back transactions. Verify visibility, contact and feedback on two consenting Discord accounts before launch.
