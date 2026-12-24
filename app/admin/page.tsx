@@ -8,6 +8,15 @@ import { Avatar } from "../trading/TraderSocial";
 import styles from "./panel.module.css";
 
 type Row = {
+  suggestion: string | null;
+  rap: string | null;
+  flag: string | null;
+  days7: number;
+  confidence: string;
+  interest: string;
+  modeltrend: string;
+  sampled: string;
+  released: boolean;
   id: string;
   name: string;
   username: string;
@@ -62,7 +71,10 @@ type Row = {
   title: string;
   body: string;
   active: boolean;
-  automatic:boolean;drawn:string|null;winner_discord:string|null;entries:number;
+  automatic: boolean;
+  drawn: string | null;
+  winner_discord: string | null;
+  entries: number;
   notice: string;
   alerts: boolean;
   paused: boolean;
@@ -277,6 +289,7 @@ function Desk({ role, personal }: { role: string; personal: boolean }) {
         "decision",
         "configure",
         "value",
+        "lock",
         "add",
         "edit",
         "event",
@@ -305,7 +318,10 @@ function Desk({ role, personal }: { role: string; personal: boolean }) {
         say("Use a JPEG, PNG or WebP image up to 2 MB.");
         return;
       }
-      const r = await c.rpc("staff_console", { op, p });
+      const r =
+        op === "lock"
+          ? await c.rpc("set_value_lock", p)
+          : await c.rpc("staff_console", { op, p });
       if (r.error || !r.data) throw Error();
       saved = true;
       if (file?.size) {
@@ -502,6 +518,19 @@ function Desk({ role, personal }: { role: string; personal: boolean }) {
                 }}
               />
             )}
+            {tab === "catalogue" && (
+              <button
+                aria-pressed={filter === "review"}
+                onClick={() => {
+                  filterBy(filter === "review" ? "open" : "review");
+                  go(0);
+                }}
+              >
+                {filter === "review"
+                  ? "Show all variants"
+                  : "Review flagged prices"}
+              </button>
+            )}
             {tab === "tickets" &&
               ["open", "resolved", "dismissed"].map((f) => (
                 <button
@@ -540,7 +569,11 @@ function Desk({ role, personal }: { role: string; personal: boolean }) {
                     required
                     maxLength={600}
                   />
-                  <label><input type="checkbox" name="automatic" value="true" /> Accept site entries and draw one random winner at closing time</label>
+                  <label>
+                    <input type="checkbox" name="automatic" value="true" />{" "}
+                    Accept site entries and draw one random winner at closing
+                    time
+                  </label>
                   <label>
                     Closing time
                     <input type="datetime-local" name="ends" required />
@@ -892,13 +925,48 @@ function Desk({ role, personal }: { role: string; personal: boolean }) {
                       {r.category} · {r.published ? "Published" : "Hidden"} ·{" "}
                       {r.amount
                         ? BigInt(r.amount).toLocaleString() + " gems"
-                        : "No community value"}
+                        : "No staff override"}
                     </p>
-                    <Box title="Set community value">
+                    <p>
+                      RAP {r.rap ? BigInt(r.rap).toLocaleString() : "—"} ·{" "}
+                      {r.suggestion
+                        ? "Suggested " +
+                          BigInt(r.suggestion).toLocaleString() +
+                          " gems · " +
+                          r.confidence
+                        : "Held · " + (r.flag || "No fresh price")}
+                    </p>
+                    {r.sampled && (
+                      <p>
+                        {r.days7}/7 days · Trend {r.modeltrend} · Interest{" "}
+                        {r.interest} · {date(r.sampled)}
+                      </p>
+                    )}
+                    {r.entry && (
+                      <div className={styles.line}>
+                        <b>
+                          {r.released
+                            ? "Automatic pricing"
+                            : "Staff value locked"}
+                        </b>
+                        {form(
+                          "lock",
+                          {
+                            variant_id_input: r.id,
+                            entry_input: r.entry,
+                            locked: r.released,
+                          },
+                          r.released
+                            ? "Restore staff lock"
+                            : "Release to automatic pricing",
+                        )}
+                      </div>
+                    )}
+                    <Box title="Review and lock a staff value">
                       {form(
                         "value",
                         { id: r.id, entry: r.entry },
-                        "Publish estimate",
+                        "Publish and lock",
                         <>
                           <input
                             name="amount"
@@ -906,7 +974,7 @@ function Desk({ role, personal }: { role: string; personal: boolean }) {
                             inputMode="numeric"
                             pattern="0|[1-9][0-9]{0,19}"
                             placeholder="Whole gems"
-                            defaultValue={r.amount || ""}
+                            defaultValue={r.amount || r.suggestion || ""}
                           />
                           <label>
                             Demand
@@ -946,8 +1014,26 @@ function Desk({ role, personal }: { role: string; personal: boolean }) {
                     <h2>{r.title}</h2>
                     <p>{r.body}</p>
                     <p>{r.active ? "Ends " + date(r.ends) : "Closed"}</p>
-                    {r.automatic&&<p>{r.entries} entries · {r.drawn?r.winner_discord?"Winner Discord ID "+r.winner_discord:"No eligible winner":r.active?"Automatic draw":"Cancelled"}</p>}
-{r.active && form("end", { id: r.id }, r.automatic?"Cancel draw without a winner":"End giveaway")}
+                    {r.automatic && (
+                      <p>
+                        {r.entries} entries ·{" "}
+                        {r.drawn
+                          ? r.winner_discord
+                            ? "Winner Discord ID " + r.winner_discord
+                            : "No eligible winner"
+                          : r.active
+                            ? "Automatic draw"
+                            : "Cancelled"}
+                      </p>
+                    )}
+                    {r.active &&
+                      form(
+                        "end",
+                        { id: r.id },
+                        r.automatic
+                          ? "Cancel draw without a winner"
+                          : "End giveaway",
+                      )}
                   </>
                 )}
                 {tab === "logs" && (

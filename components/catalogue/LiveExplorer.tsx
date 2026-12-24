@@ -1,4 +1,5 @@
 "use client";
+import {usePrices,priceOf,labelOf} from "./PriceInfo";
 import { useRecent } from "./Watchlist";
 import {
   useWatchlist,
@@ -241,7 +242,9 @@ export function LiveExplorer({
   const hasNext = budget
     ? matches.length > RANKED_PAGE_SIZE
     : pageNo < lastPage;
-  const valued = items.some((i) => get(i, "community") !== null);
+  const estimates = usePrices(items.map(i=>i.variants[0].variant.id));
+  const valued = !!estimates && !estimates.failed;
+  const model = (i:ItemView)=>estimates?.rows[i.variants[0].variant.id];
   const counts = items.some((i) => get(i, "exists") !== null);
   const star = (i: ItemView) => (
     <WatchButton
@@ -633,9 +636,9 @@ export function LiveExplorer({
                   {valued && (
                     <th
                       className="px-3 py-3 text-right font-semibold"
-                      title="Separately reviewed trading values"
+                      title="PS99 Values estimates and staff overrides"
                     >
-                      Value
+                      Estimate
                     </th>
                   )}
                   {counts && (
@@ -713,9 +716,9 @@ export function LiveExplorer({
                       {valued && (
                         <td
                           className="px-3 text-right font-semibold tabular-nums"
-                          title={exactValue(get(i, "community"))}
+                          title={exactValue(priceOf(model(i)))}
                         >
-                          {compactValue(get(i, "community"))}
+                          {compactValue(priceOf(model(i)))}<span className="block text-xs font-normal text-muted">{labelOf(model(i))}</span>
                         </td>
                       )}
                       {counts && (
@@ -780,12 +783,12 @@ export function LiveExplorer({
                     </div>
                     {valued && (
                       <div className="text-right">
-                        <p className="text-xs text-muted">Value</p>
+                        <p className="text-xs text-muted">{labelOf(model(i))}</p>
                         <p
                           className="font-semibold"
-                          title={exactValue(get(i, "community"))}
+                          title={exactValue(priceOf(model(i)))}
                         >
-                          {compactValue(get(i, "community"))}
+                          {compactValue(priceOf(model(i)))}
                         </p>
                       </div>
                     )}

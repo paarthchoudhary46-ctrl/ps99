@@ -1,4 +1,5 @@
 "use client";
+import {PriceInfo} from "./PriceInfo";
 
 import { rapInsights, recentRapRange, spikeDirection } from "@/lib/rap-insights";
 import { movement } from "@/components/tools/Market";
@@ -218,7 +219,7 @@ function History({
               Existence
             </option>
             <option value="community" disabled={!communitySource}>
-              Community value
+              Staff value record
             </option>
           </select>
         </label>
@@ -643,7 +644,7 @@ export function LiveDetail() {
                 basis: latest?.rap?.provider_observed_at,
               },
               {
-                label: "Community value",
+                label: "Staff value record",
                 value: community?.value_text,
                 time: community?.effective_at,
                 basis: null,
@@ -655,7 +656,7 @@ export function LiveDetail() {
                 basis: latest?.exists?.provider_observed_at,
               },
             ]
-              .filter((r) => r.label !== "Community value" || community)
+              .filter((r) => r.label !== "Staff value record" || community)
               .map(({ label, value, time, basis }) => (
                 <div
                   key={label}
@@ -679,7 +680,7 @@ export function LiveDetail() {
                       <FetchTime
                         time={time}
                         label={
-                          label === "Community value" ? "Effective" : "Fetched"
+                          label === "Staff value record" ? "Effective" : "Fetched"
                         }
                       />
                     </p>
@@ -693,6 +694,7 @@ export function LiveDetail() {
                 </div>
               ))}
           </section>
+          {variant && <PriceInfo id={variant.variant.id} key={"model"+variant.variant.id}/>}
           {variantId && latest?.rap?.value_text != null && (
             <BoothCheck
               key={"price" + variantId}

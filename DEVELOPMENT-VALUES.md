@@ -1,0 +1,11 @@
+# Development value model v1
+
+The job ps99-dev-values runs at minute 26 every fourth UTC hour following the scheduled import at minute 12. No external API calls or history backfills. Only successful published positive PS99RAP data is eligible. Use the latest price today and the most recent positive archived reading on each previous UTC date. Supply uses a separate successful run from the same snapshot. Automatic prices expire after six hours. A new RAP import can temporarily hide estimates until the next computation.
+
+Require at least three priced days within seven. Withhold estimates for known supply at or below 100, a 50% rise or fall against the preceding six days' median, a weekly upper quartile above 1.5 times the lower quartile, or a large weekly/monthly shift once 14 observations exist. These are heuristics, not proof of misconduct. Unknown supply is never zero. Weight the weekly median 90% and current RAP 10% until there are 14 priced days in 30. Then use 60% weekly median, 30% monthly median and 10% current. Round once in PostgreSQL numeric. Below five days in seven is provisional. High coverage requires six weekly and 21 monthly dates plus known supply. No accuracy guarantee.
+
+Trend needs four dates in each of two consecutive weeks with a 5% deadband. Board interest is a separate coarse count of distinct requesting traders on active ads, shown only at five or more. No ad, feedback, request or close enters pricing. Raw RAP and supply remain unchanged. Daily model history keeps the first eligible estimate per UTC date, stops at 300 MiB and shows up to 90 observations. No retrospective values.
+
+Admin > Values & items > Review flagged prices highlights unresolved market flags. Publishing a staff value locks that decision by default. Releasing switches back to the model or an unpriced status. A new decision always locks again. Manual history remains separate, including released decisions. Only owners and admins can change locks, with stale-entry protection and staff logging.
+
+Run scripts/test-variant-price-model.sql in a rolled-back transaction in development. It requires a configured owner and live eligible readings. Do not run fragments.

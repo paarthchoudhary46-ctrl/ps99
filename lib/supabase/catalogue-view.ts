@@ -12,7 +12,7 @@ import { fetchCurrentCommunityValues, groupCommunityValuesByVariant, type Public
 export const COLLECTIONS = ['Pets','Eggs','Booths','Hoverboards','Enchants','Potions','XPPotions','Charms','Currency','MiscItems','CardItems','Boosts','Boxes','Fruits','Seeds','FishingRods','Lootboxes','Ultimates','Achievements','Buffs','GuildBattles','Mastery','RandomEvents','Ranks','Rarity','Rebirths','SecretRooms','Shovels','Sprinklers','Upgrades','WateringCans','Worlds','ZoneFlags','Zones','Merchants'] as const;
 export const PAGE_SIZE = 18;
 // Deliberately distinct from RAP. Only a separately approved curated source supplies values.
-export const COMMUNITY_SOURCE = 'ps99_values';
+export const COMMUNITY_SOURCE = 'staff_values';
 export type CreditedImage = { preview?: boolean; artworkKey?: string; image: AttributedItemImage; credit: PublicSourceAttribution};
 // Keep raw reads exact. Only this feed's zero RAP is excluded from valuations.
 export function usableMarket(rows: SourceMarketLatest[]) {
