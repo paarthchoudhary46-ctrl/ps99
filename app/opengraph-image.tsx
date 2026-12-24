@@ -82,7 +82,7 @@ export default function OpengraphImage() {
               </div>
             ))}
           </div>
-          <div style={{ display: 'flex', fontSize: 24, color: '#8B92A8' }}>Unofficial fan site</div>
+          <div style={{ display: 'flex', fontSize: 24, color: '#8B92A8' }}>Pet Simulator 99 values</div>
         </div>
       </div>
     ),

@@ -29,7 +29,7 @@ export function UpdatesBanner({ total, officialCount, linkedCount }: UpdatesBann
         </p>
         <p className="mt-2 text-xs text-muted">
           {total} {total === 1 ? 'post' : 'posts'} listed, {officialCount} official, {linkedCount} with a source link.
-          This is an unofficial fan site.
+
         </p>
       </div>
     </aside>

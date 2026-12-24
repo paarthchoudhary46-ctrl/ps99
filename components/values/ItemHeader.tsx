@@ -1,12 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
 import { ChevronRight, Clock } from 'lucide-react';
 import type { Item, VariantKey } from '@/lib/types';
 import { CATEGORY_LABELS, VARIANT_LABELS } from '@/lib/types';
 import { RARITY_STYLES } from '@/lib/rarity';
-import { formatDate, timeAgo } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 import { cn, itemValue } from '@/lib/utils';
 import { Badge } from '@/components/ui/Badge';
 import { ButtonLink } from '@/components/ui/ButtonLink';
@@ -21,12 +20,8 @@ interface ItemHeaderProps {
   variant: VariantKey;
 }
 
-/** Static date first (matches the prebuilt HTML), relative time after mount. */
 function LastUpdated({ iso }: { iso: string }) {
-  const [label, setLabel] = useState(() => formatDate(iso));
-  useEffect(() => {
-    setLabel(timeAgo(iso));
-  }, [iso]);
+  const label = formatDate(iso);
   return (
     <span className="inline-flex items-center gap-1.5 text-sm text-muted" title={formatDate(iso)}>
       <Clock className="h-3.5 w-3.5" aria-hidden="true" />

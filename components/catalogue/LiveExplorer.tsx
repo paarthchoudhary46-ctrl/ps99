@@ -1,6 +1,6 @@
 "use client";
-import {Freshness, pollMarket} from "./Freshness";
-import {usePrices,priceOf,labelOf} from "./PriceInfo";
+import { pollMarket } from "./Freshness";
+import { usePrices, priceOf, ValueChange, demandOf } from "./PriceInfo";
 import { useRecent } from "./Watchlist";
 import {
   useWatchlist,
@@ -158,30 +158,34 @@ export function LiveExplorer({
     let active = true;
     setPage(null);
     setError(null);
-    let seq=0;
-    function fetchPage(background=false){
-    const id=++seq;
-    const request = privateList
-      ? loadWatchlist(savedKey ? savedKey.split(",").map(Number) : [])
-      : loadRankedCatalogue({
-          search,
-          category,
-          kind,
-          variant,
-          sort,
-          offset: (pageNo - 1) * RANKED_PAGE_SIZE,
-          limit: RANKED_PAGE_SIZE + (budget ? 1 : 0),
+    let seq = 0;
+    function fetchPage(background = false) {
+      const id = ++seq;
+      const request = privateList
+        ? loadWatchlist(savedKey ? savedKey.split(",").map(Number) : [])
+        : loadRankedCatalogue({
+            search,
+            category,
+            kind,
+            variant,
+            sort,
+            offset: (pageNo - 1) * RANKED_PAGE_SIZE,
+            limit: RANKED_PAGE_SIZE + (budget ? 1 : 0),
+          });
+      request
+        .then((p) => {
+          if (active && id === seq) {
+            setPage(p);
+            setError(null);
+          }
+        })
+        .catch((e) => {
+          if (active && !background && id === seq)
+            setError(dataErrorMessage(e));
         });
-    request
-      .then((p) => {
-        if (active && id===seq) {setPage(p);setError(null);}
-      })
-      .catch((e) => {
-        if (active && !background && id===seq) setError(dataErrorMessage(e));
-      });
     }
     fetchPage();
-    const stop=pollMarket(()=>fetchPage(true));
+    const stop = pollMarket(() => fetchPage(true));
     return () => {
       stop();
       active = false;
@@ -250,8 +254,8 @@ export function LiveExplorer({
   const hasNext = budget
     ? matches.length > RANKED_PAGE_SIZE
     : pageNo < lastPage;
-  const estimates = usePrices(items.map(i=>i.variants[0].variant.id));
-  const model = (i:ItemView)=>estimates?.rows[i.variants[0].variant.id];
+  const estimates = usePrices(items.map((i) => i.variants[0].variant.id));
+  const model = (i: ItemView) => estimates?.rows[i.variants[0].variant.id];
   const valueText = (i: ItemView) =>
     estimates ? compactValue(priceOf(model(i))) : "…";
   const counts = items.some((i) => get(i, "exists") !== null);
@@ -263,10 +267,28 @@ export function LiveExplorer({
       name={i.item.display_name}
     />
   );
-  const latestTime = (times:(string | undefined | null)[]) =>
-    times.filter((t):t is string=>!!t).sort((a,b)=>Date.parse(b)-Date.parse(a))[0];
-  const newestFetch=latestTime(items.map(i=>i.variants[0].market.find(m=>m.source_key===MARKET_SOURCE)?.rap?.fetched_at));
-  const newestValue=latestTime(items.map(i=>priceOf(model(i))!=null ? model(i)?.updated : undefined));
+  const categories: readonly (readonly [string, string, string])[] = [
+    ...tabs,
+    ...COLLECTIONS.filter((c) => !tabs.some((t) => t[1] === c)).map(
+      (c) =>
+        [
+          c === "MiscItems"
+            ? "Misc. items"
+            : c === "XPPotions"
+              ? "XP potions"
+              : c,
+          c,
+          "",
+        ] as const,
+    ),
+  ];
+  const selected = categories.findIndex(
+    ([, c, k]) => category === c && kind === k,
+  );
+  function choose(index: number) {
+    const [, category, kind] = categories[index];
+    apply({ category, kind, variant: "" });
+  }
   const href = (i: ItemView) =>
     detailHref(i.item.slug) +
     (i.variants[0] ? "&variant=" + i.variants[0].variant.id : "");
@@ -321,514 +343,555 @@ export function LiveExplorer({
           {watch.message}
         </span>
       </div>
-      {recent ? (
-        <div className="flex flex-wrap gap-3 justify-between text-sm text-muted">
-          Last 18 variants viewed in this browser.
-          {historyList.ids.length > 0 && (
-            <button className="text-accent" onClick={historyList.clear}>
-              Clear history
-            </button>
-          )}
-        </div>
-      ) : saved ? (
-        <p className="text-sm text-muted">
-          Up to 36 variants saved on this browser. Prices update when you open
-          this list.
-        </p>
-      ) : (
-        <div className="market-toolbar rounded-2xl border border-border bg-surface p-4 sm:p-5">
-          <form
-            onSubmit={submit}
-            role="search"
-            className="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[1fr_12rem_auto]"
-          >
-            <label className="relative col-span-2 sm:col-span-1 flex-1 min-w-0">
-              <span className="sr-only">Search pets and items</span>
-              <Search
-                size={19}
-                className="absolute left-3 top-3.5 text-muted"
-              />
-              <input
-                ref={input}
-                value={term}
-                onChange={(e) => setTerm(e.target.value)}
-                maxLength={80}
-                className={inputClass + " pl-10"}
-                placeholder="Find a pet or item…"
-              />
-            </label>
-            <label className="relative">
-              <span className="absolute left-3 top-3">
-                <Diamond />
-              </span>
-              <input
-                aria-label="Max RAP in gems"
-                placeholder="Max RAP · 2.5M"
-                maxLength={32}
-                aria-invalid={invalid}
-                className={inputClass + " pl-10"}
-                value={draft}
-                onChange={(e) => {
-                  setDraft(e.target.value);
-                  setInvalid(false);
-                }}
-              />
-            </label>
-            <Button type="submit" className="h-11">
-              Search
-            </Button>
-          </form>
-          {invalid && (
-            <p className="mt-2 text-sm text-danger" role="alert">
-              Enter a whole gem amount up to 20 digits, such as 25,000 or 2.5M.
-            </p>
-          )}
-          <details open={!!budget} className="mt-3">
-            <summary className="cursor-pointer text-sm font-semibold text-muted hover:text-accent">
-              RAP budgets & shortcuts
-            </summary>
-          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-muted">Gem budget</span>
-            {["1000000", "10000000", "100000000", "1000000000"].map(
-              (n, index) => (
+      <div
+        className={
+          privateList
+            ? ""
+            : "lg:grid lg:grid-cols-[168px_minmax(0,1fr)] xl:grid-cols-[190px_minmax(0,1fr)] lg:gap-5"
+        }
+      >
+        {!privateList && (
+          <aside aria-label="Categories" className="hidden lg:block">
+            <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto space-y-1 pr-1">
+              {categories.map(([label], idx) => (
                 <button
-                  key={n}
+                  key={label}
+                  type="button"
+                  aria-pressed={idx === selected}
                   className={
-                    "market-tab " + (budget === n ? "market-tab-active" : "")
+                    "market-tab flex w-full items-center gap-2 text-left " +
+                    (idx === selected ? "market-tab-active" : "")
                   }
-                  onClick={() => {
-                    setInvalid(false);
-                    setDraft(n);
-                    apply({ budget: n, search: term.trim() });
-                  }}
+                  onClick={() => choose(idx)}
                 >
-                  {["1M", "10M", "100M", "1B"][index]}
+                  {label in tabArt ? (
+                    <GameArt
+                      name={tabArt[label as keyof typeof tabArt]}
+                      className="h-5 w-5"
+                    />
+                  ) : (
+                    <span aria-hidden className="w-5 text-center text-accent">
+                      ·
+                    </span>
+                  )}
+                  {label}
                 </button>
-              ),
-            )}
-            {budget && (
-              <button
-                className="text-accent"
-                onClick={() => apply({ budget: "", sort: "rap-desc" })}
+              ))}
+            </div>
+          </aside>
+        )}
+        <div className="min-w-0 space-y-4">
+          {recent ? (
+            <div className="flex flex-wrap gap-3 justify-between text-sm text-muted">
+              Last 18 variants viewed in this browser.
+              {historyList.ids.length > 0 && (
+                <button className="text-accent" onClick={historyList.clear}>
+                  Clear history
+                </button>
+              )}
+            </div>
+          ) : saved ? (
+            <p className="text-sm text-muted">
+              Up to 36 variants saved on this browser. Prices update when you
+              open this list.
+            </p>
+          ) : (
+            <div className="market-toolbar rounded-2xl border border-border bg-surface p-4 sm:p-5">
+              <form
+                onSubmit={submit}
+                role="search"
+                className="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[1fr_12rem_auto]"
               >
-                Clear budget
+                <label className="relative col-span-2 sm:col-span-1 flex-1 min-w-0">
+                  <span className="sr-only">Search pets and items</span>
+                  <Search
+                    size={19}
+                    className="absolute left-3 top-3.5 text-muted"
+                  />
+                  <input
+                    ref={input}
+                    value={term}
+                    onChange={(e) => setTerm(e.target.value)}
+                    maxLength={80}
+                    className={inputClass + " pl-10"}
+                    placeholder="Find a pet or item…"
+                  />
+                </label>
+                <label className="relative">
+                  <span className="absolute left-3 top-3">
+                    <Diamond />
+                  </span>
+                  <input
+                    aria-label="Max RAP in gems"
+                    placeholder="Max RAP · 2.5M"
+                    maxLength={32}
+                    aria-invalid={invalid}
+                    className={inputClass + " pl-10"}
+                    value={draft}
+                    onChange={(e) => {
+                      setDraft(e.target.value);
+                      setInvalid(false);
+                    }}
+                  />
+                </label>
+                <Button type="submit" className="h-11">
+                  Search
+                </Button>
+              </form>
+              {invalid && (
+                <p className="mt-2 text-sm text-danger" role="alert">
+                  Enter a whole gem amount up to 20 digits, such as 25,000 or
+                  2.5M.
+                </p>
+              )}
+              <details open={!!budget} className="mt-3">
+                <summary className="cursor-pointer text-sm font-semibold text-muted hover:text-accent">
+                  RAP budgets & shortcuts
+                </summary>
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                  <span className="text-muted">Gem budget</span>
+                  {["1000000", "10000000", "100000000", "1000000000"].map(
+                    (n, index) => (
+                      <button
+                        key={n}
+                        className={
+                          "market-tab " +
+                          (budget === n ? "market-tab-active" : "")
+                        }
+                        onClick={() => {
+                          setInvalid(false);
+                          setDraft(n);
+                          apply({ budget: n, search: term.trim() });
+                        }}
+                      >
+                        {["1M", "10M", "100M", "1B"][index]}
+                      </button>
+                    ),
+                  )}
+                  {budget && (
+                    <button
+                      className="text-accent"
+                      onClick={() => apply({ budget: "", sort: "rap-desc" })}
+                    >
+                      Clear budget
+                    </button>
+                  )}
+                  <Link
+                    className="ml-auto font-semibold text-accent"
+                    href="/values/?category=Pets&kind=Huge&variant=normal&sort=rap-asc"
+                  >
+                    Cheapest Huges →
+                  </Link>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-3 text-xs font-semibold text-accent">
+                  <Link href="/values/?category=Pets&kind=Titanic&variant=normal&sort=rap-asc">
+                    Cheapest Titanics →
+                  </Link>
+                  <Link href="/tools/market/">Market movers →</Link>
+                  <Link href="/tools/alerts/">Price alerts →</Link>
+                </div>
+              </details>
+              {budget && (
+                <p className="mt-2 text-sm text-muted">
+                  Up to {exactValue(budget)} gems by RAP · Cheapest first ·
+                  Actual sale prices may differ.
+                </p>
+              )}
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2 [&_select]:min-w-0 [&_select]:max-w-full">
+                <label className="col-span-2 min-w-0 text-xs font-medium text-muted sm:col-span-1 lg:hidden">
+                  Category
+                  <select
+                    className={inputClass + " mt-1"}
+                    value={selected}
+                    onChange={(e) => choose(Number(e.target.value))}
+                  >
+                    {selected < 0 && (
+                      <option value="-1">{kind || category}</option>
+                    )}
+                    {categories.map(([label], idx) => (
+                      <option value={idx} key={label}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="text-xs font-medium text-muted">
+                  Variant
+                  <select
+                    value={variant}
+                    onChange={(e) => apply({ variant: e.target.value })}
+                    className={inputClass + " mt-1"}
+                  >
+                    {VARIANTS.map((v, i) => (
+                      <option key={v} value={v}>
+                        {variantNames[i]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="min-w-0 text-xs font-medium text-muted">
+                  Sort by
+                  <select
+                    disabled={!!budget}
+                    value={sort}
+                    onChange={(e) => apply({ sort: e.target.value })}
+                    className={inputClass + " mt-1"}
+                  >
+                    <option value="rap-desc">Highest RAP</option>
+                    <option value="rap-asc">Lowest RAP</option>
+                    <option value="exists-desc">Most copies</option>
+                    <option value="exists-asc">Fewest copies</option>
+                    <option value="name">Name A–Z</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted" aria-live="polite">
+              {page && budget ? (
+                items.length + " matches on this page"
+              ) : page ? (
+                page.total ? (
+                  <>
+                    <strong className="text-foreground">
+                      {page.total.toLocaleString()}{" "}
+                      {page.total === 1 ? "item" : "items"}
+                    </strong>{" "}
+                    · {((pageNo - 1) * RANKED_PAGE_SIZE + 1).toLocaleString()}–
+                    {Math.min(
+                      pageNo * RANKED_PAGE_SIZE,
+                      page.total,
+                    ).toLocaleString()}
+                  </>
+                ) : (
+                  "No results"
+                )
+              ) : error ? (
+                "Unable to load"
+              ) : (
+                "Loading items…"
+              )}
+            </p>
+            <div className="flex gap-1 rounded-xl border border-border bg-surface p-1">
+              <button
+                onClick={() => setView("table")}
+                aria-label="List view"
+                aria-pressed={view === "table"}
+                className={
+                  "rounded-lg p-2 " +
+                  (view === "table" ? "bg-accent/15 text-accent" : "text-muted")
+                }
+              >
+                <List size={18} />
               </button>
-            )}
-            <Link
-              className="ml-auto font-semibold text-accent"
-              href="/values/?category=Pets&kind=Huge&variant=normal&sort=rap-asc"
-            >
-              Cheapest Huges →
-            </Link>
+              <button
+                onClick={() => setView("grid")}
+                aria-label="Grid view"
+                aria-pressed={view === "grid"}
+                className={
+                  "rounded-lg p-2 " +
+                  (view === "grid" ? "bg-accent/15 text-accent" : "text-muted")
+                }
+              >
+                <LayoutGrid size={18} />
+              </button>
+            </div>
           </div>
-          <div className="mt-2 flex flex-wrap gap-3 text-xs font-semibold text-accent">
-            <Link href="/values/?category=Pets&kind=Titanic&variant=normal&sort=rap-asc">
-              Cheapest Titanics →
-            </Link>
-            <Link href="/tools/market/">Market movers →</Link>
-            <Link href="/tools/alerts/">Price alerts →</Link>
-          </div>
-          </details>
-          {budget && (
-            <p className="mt-2 text-sm text-muted">
-              Up to {exactValue(budget)} gems by RAP · Cheapest first · Actual
-              sale prices may differ.
+          {saved && watch.ids.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              <Link href="/tools/alerts/" className="market-tab">
+                Set price alerts
+              </Link>
+              <Link
+                href={
+                  "/tools/compare/?variant=" + watch.ids.slice(0, 4).join(",")
+                }
+                className="market-tab"
+              >
+                Compare {Math.min(4, watch.ids.length)} most recent
+              </Link>
+              <Link href="/tools/inventory/" className="market-tab">
+                My portfolio
+              </Link>
+            </div>
+          )}
+          {estimates?.failed && (
+            <p role="status" className="text-sm text-warning">
+              Values temporarily unavailable.
             </p>
           )}
-          <div className="mt-3 flex overflow-x-auto gap-2 p-1 sm:flex-wrap [&>button]:shrink-0">
-            {tabs.map(([label, c, k]) => (
-              <button
-                key={label}
-                aria-pressed={category === c && kind === k}
-                onClick={() => apply({ category: c, kind: k, variant: "" })}
-                className={
-                  "market-tab " +
-                  (category === c && kind === k ? "market-tab-active" : "")
-                }
-              >
-                <GameArt
-                  name={tabArt[label]}
-                  className="inline-block w-6 h-6 mr-2"
-                />
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 [&>label]:grid [&>label]:min-w-0 [&_select]:min-w-0 [&_select]:max-w-full [&_select]:px-1 sm:[&_select]:px-3">
-            <label className="text-xs font-medium text-muted">
-              Category
-              <select
-                value={category}
-                onChange={(e) =>
-                  apply({ category: e.target.value, kind: "", variant: "" })
-                }
-                className={inputClass + " mt-1"}
-              >
-                <option value="">All categories</option>
-                {category &&
-                  !COLLECTIONS.includes(
-                    category as (typeof COLLECTIONS)[number],
-                  ) && <option>{category}</option>}
-                {COLLECTIONS.map((c) => (
-                  <option value={c} key={c}>
-                    {c === "MiscItems"
-                      ? "Misc. items"
-                      : c === "XPPotions"
-                        ? "XP potions"
-                        : c}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-xs font-medium text-muted">
-              Variant
-              <select
-                value={variant}
-                onChange={(e) => apply({ variant: e.target.value })}
-                className={inputClass + " mt-1"}
-              >
-                {VARIANTS.map((v, i) => (
-                  <option key={v} value={v}>
-                    {variantNames[i]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="col-span-2 text-xs font-medium text-muted sm:col-span-1">
-              Sort by
-              <select
-                disabled={!!budget}
-                value={sort}
-                onChange={(e) => apply({ sort: e.target.value })}
-                className={inputClass + " mt-1"}
-              >
-                <option value="rap-desc">Highest RAP</option>
-                <option value="rap-asc">Lowest RAP</option>
-                <option value="exists-desc">Most copies</option>
-                <option value="exists-asc">Fewest copies</option>
-                <option value="name">Name A–Z</option>
-              </select>
-            </label>
-          </div>
-        </div>
-      )}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted" aria-live="polite">
-          {page && budget ? (
-            items.length + " matches on this page"
-          ) : page ? (
-            page.total ? (
-              <>
-                <strong className="text-foreground">
-                  {page.total.toLocaleString()}{" "}
-                  {page.total === 1 ? "item" : "items"}
-                </strong>{" "}
-                · {((pageNo - 1) * RANKED_PAGE_SIZE + 1).toLocaleString()}–
-                {Math.min(
-                  pageNo * RANKED_PAGE_SIZE,
-                  page.total,
-                ).toLocaleString()}
-              </>
-            ) : (
-              "No results"
-            )
-          ) : error ? (
-            "Unable to load"
+          {error ? (
+            <DataNotice
+              title="Values unavailable"
+              text={error}
+              error
+              retry={() => setRetry((x) => x + 1)}
+            />
+          ) : !page ? (
+            <LoadingCatalogue />
+          ) : !items.length && recent ? (
+            <DataNotice
+              title="No recent items"
+              text="Open an item from the catalogue to see it here."
+            />
+          ) : !items.length && saved ? (
+            <DataNotice
+              title="No visible favourites"
+              text="Select the star on any item to save its variant here."
+            />
+          ) : !items.length ? (
+            <DataNotice
+              title="No matching items"
+              text="Try a different search or variant."
+              retry={() =>
+                apply({
+                  budget: "",
+                  search: "",
+                  category: "",
+                  kind: "",
+                  variant: "",
+                  sort: "rap-desc",
+                })
+              }
+            />
+          ) : view === "table" ? (
+            <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[420px] text-left text-sm">
+                  <thead className="bg-surface-2/70 text-xs text-muted">
+                    <tr>
+                      <th className="p-4 font-semibold">Item</th>
+                      <th className="px-3 py-3 text-right font-bold text-accent">
+                        Value
+                      </th>
+                      <th className="px-3 py-3 text-right font-semibold">
+                        <button
+                          disabled={privateList || !!budget}
+                          className="hover:text-accent"
+                          onClick={() =>
+                            apply({
+                              sort:
+                                sort === "rap-desc" ? "rap-asc" : "rap-desc",
+                            })
+                          }
+                        >
+                          RAP{" "}
+                          {sort === "rap-desc"
+                            ? "↓"
+                            : sort === "rap-asc"
+                              ? "↑"
+                              : ""}
+                        </button>
+                      </th>
+                      {counts && (
+                        <th className="px-3 py-3 text-right font-semibold">
+                          <button
+                            disabled={privateList || !!budget}
+                            className="hover:text-accent"
+                            onClick={() =>
+                              apply({
+                                sort:
+                                  sort === "exists-desc"
+                                    ? "exists-asc"
+                                    : "exists-desc",
+                              })
+                            }
+                          >
+                            Exists{" "}
+                            {sort === "exists-desc"
+                              ? "↓"
+                              : sort === "exists-asc"
+                                ? "↑"
+                                : ""}
+                          </button>
+                        </th>
+                      )}
+                      <th className="p-3">
+                        <span className="sr-only">Watchlist</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {items.map((i) => {
+                      const v = i.variants[0];
+                      return (
+                        <tr
+                          key={v.variant.id}
+                          className="group transition-colors hover:bg-surface-2/60"
+                        >
+                          <th className="p-3 font-normal">
+                            <Link
+                              href={href(i)}
+                              className="flex items-center gap-3"
+                            >
+                              <ItemArt
+                                image={v?.image}
+                                itemName={i.item.display_name}
+                                category={i.item.game_category}
+                                variant={v?.variant.variant_key}
+                                compact
+                              />
+                              <span className="min-w-0">
+                                <span className="block font-semibold group-hover:text-accent">
+                                  {i.item.display_name}
+                                </span>
+                                <span className="text-xs text-muted">
+                                  {i.item.kind || i.item.game_category} ·{" "}
+                                  {v ? variantLabel(v.variant) : "—"}
+                                </span>
+                              </span>
+                            </Link>
+                          </th>
+                          <td
+                            className="px-3 text-right tabular-nums"
+                            title={exactValue(priceOf(model(i)))}
+                          >
+                            <strong className="text-base text-accent">
+                              {valueText(i)}
+                            </strong>
+                            <div>
+                              <ValueChange row={model(i)} />
+                            </div>
+                          </td>
+                          <td
+                            className="px-3 text-right font-semibold tabular-nums"
+                            title={exactValue(get(i, "rap"))}
+                          >
+                            {v?.zeroRap
+                              ? "Unpriced"
+                              : compactValue(get(i, "rap"))}
+                            {saved && (
+                              <SinceSaved
+                                base={watch.bases[v.variant.id]}
+                                price={get(i, "rap")}
+                              />
+                            )}
+                          </td>
+                          {counts && (
+                            <td
+                              className="px-3 text-right tabular-nums"
+                              title={exactValue(get(i, "exists"))}
+                            >
+                              {compactValue(get(i, "exists"))}
+                            </td>
+                          )}
+                          <td className="p-3 text-muted">{star(i)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           ) : (
-            "Loading items…"
+            <div className="grid grid-cols-1 min-[340px]:grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+              {items.map((i) => {
+                const v = i.variants[0];
+                return (
+                  <article key={v.variant.id} className="relative min-w-0">
+                    <div className="absolute right-2 top-2 z-10">{star(i)}</div>
+                    <Link
+                      href={href(i)}
+                      className="flex h-full flex-col group market-item rounded-2xl border border-border bg-surface p-2 transition hover:-translate-y-1 hover:border-accent/60 sm:p-3"
+                    >
+                      <div className="flex items-center justify-center rounded-xl bg-[radial-gradient(ellipse_at_center,rgb(var(--ps-accent)/0.14),rgb(var(--ps-surface-2)/0.45))] p-2 [&>*]:max-w-[132px]">
+                        <ItemArt
+                          large
+                          image={v?.image}
+                          itemName={i.item.display_name}
+                          category={i.item.game_category}
+                          variant={v?.variant.variant_key}
+                        />
+                      </div>
+                      <div className="flex-1 px-1 py-3">
+                        <h3 className="text-sm sm:text-base font-bold leading-snug group-hover:text-accent [overflow-wrap:anywhere]">
+                          {i.item.display_name}
+                        </h3>
+                        <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-muted">
+                          {variantLabel(v.variant)}
+                        </p>
+                      </div>
+                      <dl className="px-1 text-xs tabular-nums">
+                        <div className="border-t border-border pt-2">
+                          <dt className="font-semibold text-muted">Value</dt>
+                          <dd className="flex flex-wrap items-center justify-between gap-1">
+                            <strong
+                              className="text-xl sm:text-2xl tracking-tight"
+                              title={exactValue(priceOf(model(i)))}
+                            >
+                              {valueText(i)}
+                            </strong>
+                            <ValueChange row={model(i)} />
+                          </dd>
+                        </div>
+                        <div className="flex items-center justify-between py-2">
+                          <dt className="text-muted">Demand</dt>
+                          <dd className="font-bold text-warning">
+                            {demandOf(model(i))}
+                          </dd>
+                        </div>
+                        <div className="flex flex-wrap justify-between gap-x-1 border-t border-border pt-2 pb-1 font-semibold">
+                          <dt className="text-muted">RAP</dt>
+                          <dd title={exactValue(get(i, "rap"))}>
+                            {v.zeroRap
+                              ? "Unpriced"
+                              : compactValue(get(i, "rap"))}
+                            {saved && (
+                              <SinceSaved
+                                base={watch.bases[v.variant.id]}
+                                price={get(i, "rap")}
+                              />
+                            )}
+                          </dd>
+                        </div>
+                        {counts && (
+                          <div className="flex flex-wrap justify-between gap-x-1 pb-1">
+                            <dt className="text-muted">Exists</dt>
+                            <dd title={exactValue(get(i, "exists"))}>
+                              {compactValue(get(i, "exists"))}
+                            </dd>
+                          </div>
+                        )}
+                      </dl>
+                    </Link>
+                  </article>
+                );
+              })}
+            </div>
           )}
-        </p>
-        <div className="flex gap-1 rounded-xl border border-border bg-surface p-1">
-          <button
-            onClick={() => setView("table")}
-            aria-label="List view"
-            aria-pressed={view === "table"}
-            className={
-              "rounded-lg p-2 " +
-              (view === "table" ? "bg-accent/15 text-accent" : "text-muted")
-            }
-          >
-            <List size={18} />
-          </button>
-          <button
-            onClick={() => setView("grid")}
-            aria-label="Grid view"
-            aria-pressed={view === "grid"}
-            className={
-              "rounded-lg p-2 " +
-              (view === "grid" ? "bg-accent/15 text-accent" : "text-muted")
-            }
-          >
-            <LayoutGrid size={18} />
-          </button>
+          {!privateList && (
+            <div className="flex items-center justify-between gap-2">
+              <Button
+                variant="secondary"
+                disabled={pageNo === 1 || !page}
+                onClick={() => {
+                  apply({ page: pageNo - 1 });
+                  window.scrollTo({ top: 0, behavior: "instant" });
+                }}
+              >
+                <ChevronLeft size={16} />
+                Previous
+              </Button>
+              <span className="text-xs text-muted">
+                Page {pageNo}
+                {!budget && " of " + lastPage}
+              </span>
+              <Button
+                variant="secondary"
+                disabled={!page || !hasNext}
+                onClick={() => {
+                  apply({ page: pageNo + 1 });
+                  window.scrollTo({ top: 0, behavior: "instant" });
+                }}
+              >
+                Next
+                <ChevronRight size={16} />
+              </Button>
+            </div>
+          )}
         </div>
       </div>
-      {saved && watch.ids.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          <Link href="/tools/alerts/" className="market-tab">
-            Set price alerts
-          </Link>
-          <Link
-            href={"/tools/compare/?variant=" + watch.ids.slice(0, 4).join(",")}
-            className="market-tab"
-          >
-            Compare {Math.min(4, watch.ids.length)} most recent
-          </Link>
-          <Link href="/tools/inventory/" className="market-tab">
-            My portfolio
-          </Link>
-        </div>
-      )}
-      {items.length>0 && (
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-xl border border-border bg-surface px-3 py-2">
-          <span className="text-xs text-muted">Latest on this page</span>
-          <Freshness label="Value" stamp={newestValue} pending={!estimates} failed={estimates?.failed} />
-          <Freshness label="RAP" stamp={newestFetch}/>
-        </div>
-      )}
-      {estimates?.failed && <p role="status" className="text-sm text-warning">Values are temporarily unavailable. RAP is shown separately.</p>}
-      {error ? (
-        <DataNotice
-          title="Values unavailable"
-          text={error}
-          error
-          retry={() => setRetry((x) => x + 1)}
-        />
-      ) : !page ? (
-        <LoadingCatalogue />
-      ) : !items.length && recent ? (
-        <DataNotice
-          title="No recent items"
-          text="Open an item from the catalogue to see it here."
-        />
-      ) : !items.length && saved ? (
-        <DataNotice
-          title="No visible favourites"
-          text="Select the star on any item to save its variant here."
-        />
-      ) : !items.length ? (
-        <DataNotice
-          title="No matching items"
-          text="Try a different search or variant."
-          retry={() =>
-            apply({
-              budget: "",
-              search: "",
-              category: "",
-              kind: "",
-              variant: "",
-              sort: "rap-desc",
-            })
-          }
-        />
-      ) : view === "table" ? (
-        <div className="overflow-hidden rounded-2xl border border-border bg-surface">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[420px] text-left text-sm">
-              <thead className="bg-surface-2/70 text-xs text-muted">
-                <tr>
-                  <th className="p-4 font-semibold">Item</th>
-                  <th className="px-3 py-3 text-right font-bold text-accent">Value</th>
-                  <th className="px-3 py-3 text-right font-semibold">
-                    <button
-                      disabled={privateList || !!budget}
-                      className="hover:text-accent"
-                      onClick={() =>
-                        apply({
-                          sort: sort === "rap-desc" ? "rap-asc" : "rap-desc",
-                        })
-                      }
-                    >
-                      RAP{" "}
-                      {sort === "rap-desc"
-                        ? "↓"
-                        : sort === "rap-asc"
-                          ? "↑"
-                          : ""}
-                    </button>
-                  </th>
-                  {counts && (
-                    <th className="px-3 py-3 text-right font-semibold">
-                      <button
-                        disabled={privateList || !!budget}
-                        className="hover:text-accent"
-                        onClick={() =>
-                          apply({
-                            sort:
-                              sort === "exists-desc"
-                                ? "exists-asc"
-                                : "exists-desc",
-                          })
-                        }
-                      >
-                        Exists{" "}
-                        {sort === "exists-desc"
-                          ? "↓"
-                          : sort === "exists-asc"
-                            ? "↑"
-                            : ""}
-                      </button>
-                    </th>
-                  )}
-                  <th className="p-3">
-                    <span className="sr-only">Watchlist</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {items.map((i) => {
-                  const v = i.variants[0];
-                  return (
-                    <tr
-                      key={v.variant.id}
-                      className="group transition-colors hover:bg-surface-2/60"
-                    >
-                      <th className="p-3 font-normal">
-                        <Link
-                          href={href(i)}
-                          className="flex items-center gap-3"
-                        >
-                          <ItemArt
-                            image={v?.image}
-                            itemName={i.item.display_name}
-                            category={i.item.game_category}
-                            variant={v?.variant.variant_key}
-                            compact
-                          />
-                          <span className="min-w-0">
-                            <span className="block font-semibold group-hover:text-accent">
-                              {i.item.display_name}
-                            </span>
-                            <span className="text-xs text-muted">
-                              {i.item.kind || i.item.game_category} ·{" "}
-                              {v ? variantLabel(v.variant) : "—"}
-                            </span>
-                          </span>
-                        </Link>
-                      </th>
-                      <td className="px-3 text-right tabular-nums" title={exactValue(priceOf(model(i)))}>
-                        <strong className="text-base text-accent">{valueText(i)}</strong>
-                        {priceOf(model(i)) != null && (
-                          <span className="block text-xs text-muted">{labelOf(model(i))}</span>
-                        )}
-                      </td>
-                      <td
-                        className="px-3 text-right font-semibold tabular-nums"
-                        title={exactValue(get(i, "rap"))}
-                      >
-                        {v?.zeroRap ? "Unpriced" : compactValue(get(i, "rap"))}
-                        {saved && (
-                          <SinceSaved
-                            base={watch.bases[v.variant.id]}
-                            price={get(i, "rap")}
-                          />
-                        )}
-                      </td>
-                      {counts && (
-                        <td
-                          className="px-3 text-right tabular-nums"
-                          title={exactValue(get(i, "exists"))}
-                        >
-                          {compactValue(get(i, "exists"))}
-                        </td>
-                      )}
-                      <td className="p-3 text-muted">{star(i)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 min-[350px]:grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-          {items.map((i) => {
-            const v = i.variants[0];
-            return (
-              <article key={v.variant.id} className="relative min-w-0">
-                <div className="absolute right-2 top-2 z-10">{star(i)}</div>
-                <Link
-                  href={href(i)}
-                  className="flex h-full flex-col group market-item rounded-2xl border border-border bg-surface p-2 transition hover:-translate-y-1 hover:border-accent/60 sm:p-3"
-                >
-                  <div className="flex items-center justify-center rounded-xl bg-[radial-gradient(ellipse_at_center,rgb(var(--ps-accent)/0.14),rgb(var(--ps-surface-2)/0.45))] p-2 [&>*]:max-w-[132px]">
-                    <ItemArt
-                      large
-                      image={v?.image}
-                      itemName={i.item.display_name}
-                      category={i.item.game_category}
-                      variant={v?.variant.variant_key}
-                    />
-                  </div>
-                  <div className="flex-1 px-1 py-3">
-                    <p className="text-xs font-medium text-muted">{variantLabel(v.variant)}</p>
-                    <h3 className="mt-1 text-sm font-bold leading-snug group-hover:text-accent [overflow-wrap:anywhere]">
-                      {i.item.display_name}
-                    </h3>
-                  </div>
-                  <dl className="text-xs font-medium tabular-nums">
-                    <div className="flex flex-wrap items-center justify-between gap-x-1 rounded-lg bg-accent/10 px-2 py-1.5 text-accent">
-                      <dt className="font-bold">Value</dt>
-                      <dd className="text-base font-bold tracking-tight" title={exactValue(priceOf(model(i)))}>
-                        {valueText(i)}
-                      </dd>
-                      <dd className="w-full text-[11px] leading-4 text-muted">
-                        {!estimates ? "Loading…" : priceOf(model(i)) != null ? labelOf(model(i)) : estimates.failed ? "Unavailable" : "Not listed"}
-                      </dd>
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-x-1 px-2 py-2">
-                      <dt className="text-muted" title="Recent average price">RAP</dt>
-                      <dd className="text-sm font-semibold" title={exactValue(get(i, "rap"))}>
-                        {v.zeroRap ? "Unpriced" : compactValue(get(i, "rap"))}
-                        {saved && <SinceSaved base={watch.bases[v.variant.id]} price={get(i, "rap")} />}
-                      </dd>
-                    </div>
-                    {counts && (
-                      <div className="flex justify-between border-t border-border px-2 pb-1 pt-2 text-muted">
-                        <dt>Exists</dt>
-                        <dd title={exactValue(get(i, "exists"))}>{compactValue(get(i, "exists"))}</dd>
-                      </div>
-                    )}
-                  </dl>
-                </Link>
-              </article>
-            );
-          })}
-        </div>
-      )}
-      <p className="text-xs text-muted">
-        RAP is the recent average price. Unpriced means zero RAP. A dash means no data.
-      </p>
-      {!privateList && (
-        <div className="flex items-center justify-between gap-2">
-          <Button
-            variant="secondary"
-            disabled={pageNo === 1 || !page}
-            onClick={() => {
-              apply({ page: pageNo - 1 });
-              window.scrollTo({ top: 0, behavior: "instant" });
-            }}
-          >
-            <ChevronLeft size={16} />
-            Previous
-          </Button>
-          <span className="text-xs text-muted">
-            Page {pageNo}
-            {!budget && " of " + lastPage}
-          </span>
-          <Button
-            variant="secondary"
-            disabled={!page || !hasNext}
-            onClick={() => {
-              apply({ page: pageNo + 1 });
-              window.scrollTo({ top: 0, behavior: "instant" });
-            }}
-          >
-            Next
-            <ChevronRight size={16} />
-          </Button>
-        </div>
-      )}
     </div>
   );
 }

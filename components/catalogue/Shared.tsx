@@ -2,7 +2,7 @@
 import type { CSSProperties } from 'react';
 import finish from './PetFinish.module.css';
 import Link from 'next/link';
-import {useEffect,useState} from 'react';
+import {useState} from 'react';
 import Image from 'next/image';
 import { ArrowUpRight, Gem, Database, RefreshCw, AlertTriangle, PawPrint, Egg, BookOpen, FlaskConical, Package, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -139,16 +139,6 @@ export function ItemArt({itemName,large=false,compact=false,image,category,varia
   const tone=variant?.includes('rainbow')?'art-rainbow':variant?.includes('golden')?'art-gold':variant?.includes('shiny')?'art-shiny':'art-normal';
   return <div role="img" aria-label="Item artwork unavailable" className={'item-placeholder '+tone+' '+shape+' relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl'}><Icon className={large?'h-14 w-14':compact?'h-6 w-6':'h-9 w-9'} strokeWidth={1.6} aria-hidden/>{variant?.includes('shiny')&&<Sparkles size={13} className="absolute right-1 top-1"/>}</div>;
 }
-export function PriceAge({time}:{time:string}) {
-  const [now,tick]=useState(()=>Date.now());
-  useEffect(()=>{ const id=setInterval(()=>tick(Date.now()),60000);return ()=>clearInterval(id); },[]);
-  const hours=Math.floor((now-Date.parse(time))/3600000);
-  if(!Number.isFinite(hours)||hours<0)return null;
-  return <span className={hours>=12?'font-semibold text-warning':'text-muted'}> · {hours<1?'Under an hour ago':hours+'h ago'}{hours>=12?' · Check recent sales before trading':''}</span>;
-}
-export function FetchTime({time, label = 'Fetched'}: {time?: string | null; label?: string}) {
-  return time ? <time dateTime={time} title={time} className="text-xs text-muted">{label} {new Date(time).toLocaleString(undefined, {dateStyle: 'medium', timeStyle: 'short'})}</time> : <span className="text-xs text-muted">Time unavailable</span>;
-}
 export function VariantPicker({item, selected, onChange}: {item: ItemView; selected?: VariantView; onChange: (id: number) => void}) {
   if (!item.variants.length) return <span className="text-xs text-muted">No published variants</span>;
   return <label className="block text-xs text-muted"><span className="sr-only">Variant for {item.item.display_name}</span>
@@ -164,9 +154,9 @@ export function MarketCells({view, sourceKey}: {view?: VariantView; sourceKey: s
     )}
   </div>;
 }
-export function CatalogueCard({item, view, sourceKey, source, onVariant}: {item: ItemView; view?: VariantView; sourceKey: string; source?: PublicSourceAttribution; onVariant: (id: number) => void}) {
-  const latest = view?.market.find(p => p.source_key === sourceKey);
-  const community = view?.community.find(p => p.source_key === sourceKey);
+export function CatalogueCard({item, view, sourceKey, onVariant}: {item: ItemView; view?: VariantView; sourceKey: string; source?: PublicSourceAttribution; onVariant: (id: number) => void}) {
+
+
   return <article className="rounded-2xl border border-border bg-surface p-4 shadow-card transition hover:border-accent/40">
     <div className="flex items-center gap-3">
       <ItemArt image={view?.image} itemName={item.item.display_name} category={item.item.game_category} variant={view?.variant.variant_key}/>
@@ -179,10 +169,5 @@ export function CatalogueCard({item, view, sourceKey, source, onVariant}: {item:
       </div>
     </div>
     <div className="mt-4"><MarketCells view={view} sourceKey={sourceKey}/></div>
-    {source && <div className="mt-3 space-y-1">
-      {latest?.rap && <p><FetchTime label="RAP fetched" time={latest.rap.fetched_at}/></p>}
-      {latest?.exists && <p><FetchTime label="Exists fetched" time={latest.exists.fetched_at}/></p>}
-      {community && <p><FetchTime label="Value effective" time={community.effective_at}/></p>}
-    </div>}
   </article>;
 }

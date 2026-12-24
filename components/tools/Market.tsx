@@ -337,8 +337,8 @@ export function Market({ alerts }: { alerts: boolean }) {
                 </strong>
               )}
               <p className="mt-2 text-xs text-muted">
-                {t.previous && new Date(t.previous).toLocaleString() + " → "}
-                {t.date && new Date(t.date).toLocaleString()}
+                {t.previous && new Date(t.previous).toLocaleDateString(undefined,{timeZone:"UTC"}) + " → "}
+                {t.date && new Date(t.date).toLocaleDateString(undefined,{timeZone:"UTC"})}
               </p>
             </article>
           );

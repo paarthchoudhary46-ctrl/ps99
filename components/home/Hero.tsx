@@ -47,7 +47,7 @@ export function Hero({ lastUpdated, isSampleData, suggestions }: HeroProps) {
         </h1>
 
         <p className="max-w-xl text-base leading-relaxed text-muted sm:text-lg">
-          Look up what a pet is worth, compare two trade offers, and grab working codes. A free fan-made guide with no sign-up.
+          Look up what a pet is worth, compare two trade offers, and grab working codes.
         </p>
 
         <HeroSearch suggestions={suggestions} />

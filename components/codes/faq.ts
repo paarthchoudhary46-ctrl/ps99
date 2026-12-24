@@ -20,8 +20,8 @@ export const CODES_FAQ: FaqItem[] = [
       'Most game codes can be redeemed once per account. If a code says it was already used, it will not work again on the same account.',
   },
   {
-    question: 'Are these codes official?',
+    question: 'Where should I redeem codes?',
     answer:
-      'PS99 Values is an unofficial fan site and is not affiliated with Roblox or BIG Games. Only redeem codes inside the real game, and never share your Roblox login with anyone.',
+      'Redeem codes inside Pet Simulator 99, and never share your Roblox login with anyone.',
   },
 ];

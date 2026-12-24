@@ -5,7 +5,7 @@ export const VARIANTS = ['','normal','golden','rainbow','shiny','golden-shiny','
 export type RankSort = typeof SORTS[number];
 export type RankFilters = { search?:string; category?:string; kind?:string; variant?:string; sort?:RankSort; offset?:number; limit?:number };
 export type RankedPage = CataloguePage & { total:number };
-export const RANKED_PAGE_SIZE=36;
+export const RANKED_PAGE_SIZE=48;
 export async function loadRankedCatalogue(filters:RankFilters={}):Promise<RankedPage>{
   const client=getSupabaseClient();
   if(!client) throw new CatalogueError('client_unavailable');

@@ -1,17 +1,19 @@
 "use client";
-import {Freshness, pollMarket} from "./Freshness";
-import {PriceInfo} from "./PriceInfo";
-
-import { rapInsights, recentRapRange, spikeDirection } from "@/lib/rap-insights";
-import { movement } from "@/components/tools/Market";
+import { pollMarket } from "./Freshness";
+import {
+  usePrices,
+  priceOf,
+  demandOf,
+  ValueChange,
+  type Estimate,
+} from "./PriceInfo";
 import { BoothCheck } from "./BoothCheck";
 import { Related } from "./Related";
 import { rememberVariant, WatchButton, useWatchlist } from "./Watchlist";
-import { Diamond } from "@/components/ui/GameArt";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Clock, ChartNoAxesCombined } from "lucide-react";
+import { ArrowLeft, ChartNoAxesCombined } from "lucide-react";
 import {
   LineChart,
   Line,
@@ -41,7 +43,6 @@ import {
 } from "@/lib/supabase/public-data";
 import { unwrap } from "@/lib/supabase/catalogue-view";
 import {
-  FetchTime,
   DataNotice,
   LoadingCatalogue,
   ItemArt,
@@ -50,13 +51,22 @@ import {
   compactValue,
 } from "./Shared";
 
-type Metric = "rap" | "exists" | "community";
+const dayLabel = (date: string | number) =>
+  new Date(date).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+type Metric = "rap" | "exists" | "community" | "value";
 type Point = { date: string; value: string; basis: string };
 function History({
+  estimate,
   view,
   source,
   communitySource,
 }: {
+  estimate?: Estimate;
   view: VariantView;
   source?: PublicSourceAttribution;
   communitySource?: PublicSourceAttribution;
@@ -72,6 +82,31 @@ function History({
     setPoints(null);
     setError(null);
     async function run() {
+      if (metric === "value") {
+        const history: Point[] = estimate?.locked
+          ? []
+          : (estimate?.history ?? []).map((h) => ({
+              date: h.sampled,
+              value: h.amount,
+              basis: "Value",
+            }));
+        const amount = priceOf(estimate);
+        if (
+          amount &&
+          estimate?.updated &&
+          !history.some(
+            (p) => Date.parse(p.date) === Date.parse(estimate.updated!),
+          )
+        ) {
+          history.unshift({
+            date: estimate.updated,
+            value: amount,
+            basis: "Value",
+          });
+        }
+        if (live) setPoints(history);
+        return;
+      }
       if (!activeSource) {
         if (live) setPoints([]);
         return;
@@ -102,14 +137,21 @@ function History({
                 metric,
                 limit: 100,
               }),
-            ).rows.filter(r => metric !== "rap" || activeSource.source_key !== "ps99rap" || r.value_text !== "0").map((r: PublicMarketHistoryPoint) => ({
-              date: r.observed_at,
-              value: r.value_text,
-              basis:
-                r.observed_at_basis === "provider_reported"
-                  ? "Provider reported"
-                  : "Collected snapshot",
-            }));
+            )
+              .rows.filter(
+                (r) =>
+                  metric !== "rap" ||
+                  activeSource.source_key !== "ps99rap" ||
+                  r.value_text !== "0",
+              )
+              .map((r: PublicMarketHistoryPoint) => ({
+                date: r.observed_at,
+                value: r.value_text,
+                basis:
+                  r.observed_at_basis === "provider_reported"
+                    ? "Provider reported"
+                    : "Collected snapshot",
+              }));
       if (live) {
         const latest =
           metric === "community"
@@ -146,6 +188,7 @@ function History({
     };
   }, [
     view.variant.id,
+    estimate,
     view.market,
     view.community,
     activeSource,
@@ -155,10 +198,6 @@ function History({
   const filtered =
     points?.filter((p) => Date.parse(p.date) >= Date.now() - days * 86400000) ??
     [];
-  const insight = rapInsights(points ?? [], Date.now());
-  const range = recentRapRange(points ?? [], Date.now());
-  const current = view.market.find(r => r.source_key === activeSource?.source_key)?.rap;
-  const spike = spikeDirection(current?.value_text ?? undefined, insight.median);
   const big = filtered.map((p) => BigInt(p.value));
   const min = big.reduce((m, v) => (v < m ? v : m), big[0] ?? 0n),
     max = big.reduce((m, v) => (v > m ? v : m), big[0] ?? 0n);
@@ -180,23 +219,29 @@ function History({
         "." +
         ((move < 0n ? -move : move) % 100n).toString().padStart(2, "0") +
         "%";
-  const chart = ordered
-    .map((p) => ({
-      ...p,
-      timestamp: Date.parse(p.date),
-      position:
-        max === min
-          ? 50
-          : Number(((BigInt(p.value) - min) * 10000n) / (max - min)) / 100,
-      label: new Date(p.date).toLocaleDateString(undefined, {
-        month: "short",
-        day: "numeric",
-      }),
-    }));
-  const plotted=chart.flatMap((point,index)=>{
-    const previous=chart[index-1];
-    return metric!=="community"&&previous&&point.timestamp-previous.timestamp>36*3600000
-      ? [{...point,timestamp:(point.timestamp+previous.timestamp)/2,position:null},point]
+  const chart = ordered.map((p) => ({
+    ...p,
+    timestamp: Date.parse(p.date),
+    position:
+      max === min
+        ? 50
+        : Number(((BigInt(p.value) - min) * 10000n) / (max - min)) / 100,
+  }));
+  const plotted = chart.flatMap((point, index) => {
+    const previous = chart[index - 1];
+    return metric !== "community" &&
+      previous &&
+      Math.floor(point.timestamp / 86400000) -
+        Math.floor(previous.timestamp / 86400000) >
+        1
+      ? [
+          {
+            ...point,
+            timestamp: (point.timestamp + previous.timestamp) / 2,
+            position: null,
+          },
+          point,
+        ]
       : [point];
   });
   return (
@@ -213,15 +258,18 @@ function History({
             className={inputClass + " mt-1"}
             onChange={(e) => setMetric(e.target.value as Metric)}
           >
+            <option value="value" disabled={!priceOf(estimate)}>
+              Value
+            </option>
             <option value="rap" disabled={!source}>
               RAP
             </option>
             <option value="exists" disabled={!source}>
               Existence
             </option>
-            <option value="community" disabled={!communitySource}>
-              Staff value history
-            </option>
+            {communitySource && (
+              <option value="community">Staff history</option>
+            )}
           </select>
         </label>
       </div>
@@ -237,62 +285,6 @@ function History({
           </button>
         ))}
       </div>
-      {points?.length && !error ? (
-        <div className="mt-3 flex flex-wrap gap-3 text-sm">
-          {[1, 7, 30].map((period) => {
-            const latest = points[0],
-              target = Date.parse(latest.date) - period * 86400000;
-            const baseline = points
-              .slice(1)
-              .filter((x) => Math.abs(Date.parse(x.date) - target) <= 43200000)
-              .sort(
-                (a, b) =>
-                  Math.abs(Date.parse(a.date) - target) -
-                  Math.abs(Date.parse(b.date) - target),
-              )[0];
-            const pct = baseline
-              ? movement(latest.value, baseline.value)
-              : null;
-            return (
-              <span
-                className="rounded-xl bg-surface-2 p-3"
-                key={period}
-                title={
-                  baseline
-                    ? new Date(baseline.date).toLocaleString()
-                    : undefined
-                }
-              >
-                {period === 1 ? "24h" : period + "d"} ·{" "}
-                {pct === null
-                  ? "Insufficient history"
-                  : (pct > 0 ? "+" : "") + pct + "%"}
-              </span>
-            );
-          })}
-          <span className="self-center text-xs text-muted">
-            Nearest daily snapshot within 12 hours of each target.
-          </span>
-        </div>
-      ) : null}
-      {metric === "rap" && points && !error && (
-        <div className="mt-4 rounded-xl border border-border p-4 text-sm">
-          <h3 className="font-bold">Typical RAP · previous 30 days</h3>
-          <p className="mt-1 text-muted">{insight.days} of 30 completed days with positive prices. One reading per day.</p>
-          {insight.median === null ? <p className="mt-1">Needs {7-insight.days} more priced {insight.days===6?"day":"days"} to show a median.</p> :
-            <p className="mt-1">Median · <strong>{exactValue(insight.median.toString())} gems</strong></p>}
-          {range && <p className="mt-2">Typical range · <strong>{exactValue(range.low.toString())}–{exactValue(range.high.toString())} gems</strong><span className="block text-xs text-muted">Central RAP readings from {range.days} of the last 14 completed days. Individual trades can differ.</span></p>}
-          {spike && <p className="mt-2 font-semibold text-warning">Latest RAP is at least 50% {spike} its median. Check recent sales before trading.</p>}
-        </div>
-      )}
-      {metric === "rap" && !spike &&
-        move !== null &&
-        (move >= 5000n || move <= -5000n) && (
-          <p className="mt-3 text-sm text-warning">
-            Large change over this chart period. Check recent sales before
-            relying on RAP.
-          </p>
-        )}
       {error ? (
         <DataNotice
           title="History unavailable"
@@ -307,16 +299,10 @@ function History({
         />
       ) : !filtered.length ? (
         <p className="mt-6 rounded-xl border border-dashed border-border p-7 text-center text-sm text-muted">
-          Historical data is not available for this variant yet.
+          No history yet.
         </p>
       ) : (
         <>
-          {filtered.length === 1 && (
-            <p className="mt-4 text-sm text-muted">
-              One recorded observation. A trend will appear once more
-              observations are available.
-            </p>
-          )}
           <div className="mt-5 flex flex-wrap justify-between gap-2 text-xs text-muted">
             {change !== null && (
               <span
@@ -328,11 +314,11 @@ function History({
                       : "font-semibold"
                 }
               >
-                Recorded change: {change}
+                Change {change}
               </span>
             )}
-            <span>Low: {exactValue(min.toString())}</span>
-            <span>High: {exactValue(max.toString())}</span>
+            <span>Low {exactValue(min.toString())}</span>
+            <span>High {exactValue(max.toString())}</span>
           </div>
           <div
             className="mt-3 h-56 w-full"
@@ -353,9 +339,16 @@ function History({
                   dataKey="timestamp"
                   type="number"
                   scale="time"
+                  ticks={chart
+                    .filter(
+                      (p, i) =>
+                        !i || dayLabel(p.date) !== dayLabel(chart[i - 1].date),
+                    )
+                    .map((p) => p.timestamp)}
                   domain={["dataMin", "dataMax"]}
                   tickFormatter={(t) =>
                     new Date(t).toLocaleDateString(undefined, {
+                      timeZone: "UTC",
                       month: "short",
                       day: "numeric",
                     })
@@ -386,12 +379,11 @@ function History({
                     active && payload?.length ? (
                       <div className="rounded-xl border border-border bg-surface p-3 text-xs shadow-card">
                         <p className="text-muted">
-                          {new Date(payload[0].payload.date).toLocaleString()}
+                          {dayLabel(payload[0].payload.date)}
                         </p>
                         <p className="mt-1 font-semibold">
                           {exactValue(payload[0].payload.value)}
                         </p>
-                        <p className="text-muted">{payload[0].payload.basis}</p>
                       </div>
                     ) : null
                   }
@@ -401,13 +393,12 @@ function History({
                   stroke="#22b8d0"
                   strokeWidth={2.5}
                   type="linear"
-                  dot={chart.length <= 10 || plotted.length!==chart.length}
+                  dot={chart.length <= 10 || plotted.length !== chart.length}
                   isAnimationActive={false}
                 />
               </LineChart>
             </ResponsiveContainer>
           </div>
-          {plotted.length!==chart.length&&<p className="text-xs text-muted">Gaps indicate more than 36 hours between recorded readings.</p>}
           <details className="mt-3 rounded-xl border border-border p-3">
             <summary className="cursor-pointer text-sm font-medium">
               Exact historical observations ({filtered.length})
@@ -418,9 +409,7 @@ function History({
                   key={i}
                   className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs"
                 >
-                  <span>
-                    {new Date(p.date).toLocaleString()} · {p.basis}
-                  </span>
+                  <span>{dayLabel(p.date)}</span>
                   <strong className="tabular-nums">
                     {exactValue(p.value)}
                   </strong>
@@ -454,19 +443,23 @@ export function LiveDetail() {
       setError("This item link is incomplete or invalid.");
       return;
     }
-    let seq=0;
-    function fetchItem(background=false){
-      const id=++seq;
+    let seq = 0;
+    function fetchItem(background = false) {
+      const id = ++seq;
       loadCatalogue({ slug, limit: 1 })
-      .then((r) => {
-        if (current && id===seq) {setPage(r);setError(null);}
-      })
-      .catch((err) => {
-        if (current && !background && id===seq) setError(dataErrorMessage(err));
-      });
+        .then((r) => {
+          if (current && id === seq) {
+            setPage(r);
+            setError(null);
+          }
+        })
+        .catch((err) => {
+          if (current && !background && id === seq)
+            setError(dataErrorMessage(err));
+        });
     }
     fetchItem();
-    const stop=pollMarket(()=>fetchItem(true));
+    const stop = pollMarket(() => fetchItem(true));
     return () => {
       stop();
       current = false;
@@ -476,6 +469,9 @@ export function LiveDetail() {
   const variant =
     item?.variants.find((v) => v.variant.id === chosen) ?? item?.variants[0];
   const variantId = variant?.variant.id;
+  const prices = usePrices(variantId ? [variantId] : [], true);
+  const estimate = variantId ? prices?.rows[variantId] : undefined;
+  const amount = priceOf(estimate);
   useEffect(() => {
     setShare("");
     setManual("");
@@ -556,14 +552,21 @@ export function LiveDetail() {
       ) : (
         <>
           <section className="grid items-center gap-6 rounded-2xl border border-border bg-surface p-5 sm:grid-cols-[200px_1fr] sm:p-7">
-            <div><ItemArt
-              large
-              image={variant?.image}
-              itemName={item.item.display_name}
-              category={item.item.game_category}
-              variant={variant?.variant.variant_key}
-            />
-            {variant?.image?.preview && <p className="mt-2 text-xs text-muted">Variant preview · {variant.variant.variant_key.replaceAll("-", " ")}</p>}</div>
+            <div>
+              <ItemArt
+                large
+                image={variant?.image}
+                itemName={item.item.display_name}
+                category={item.item.game_category}
+                variant={variant?.variant.variant_key}
+              />
+              {variant?.image?.preview && (
+                <p className="mt-2 text-xs text-muted">
+                  Variant preview ·{" "}
+                  {variant.variant.variant_key.replaceAll("-", " ")}
+                </p>
+              )}
+            </div>
             <div>
               <p className="text-sm text-accent">
                 {item.item.game_category}
@@ -572,6 +575,38 @@ export function LiveDetail() {
               <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
                 {item.item.display_name}
               </h1>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <strong
+                  className="text-3xl font-bold text-accent tabular-nums"
+                  title={exactValue(amount)}
+                >
+                  <span className="mr-2 text-base">Value</span>
+                  {!prices ? "…" : compactValue(amount)}
+                </strong>
+                <ValueChange row={estimate} />
+              </div>
+              <dl className="mt-4 grid gap-2 sm:grid-cols-3">
+                {[
+                  ["Demand", demandOf(estimate)],
+                  [
+                    "RAP",
+                    variant?.zeroRap
+                      ? "Unpriced"
+                      : exactValue(latest?.rap?.value_text),
+                  ],
+                  ["Exists", exactValue(latest?.exists?.value_text)],
+                ].map(([name, value]) => (
+                  <div
+                    key={name}
+                    className="flex flex-wrap justify-between gap-2 rounded-xl bg-surface-2 p-2 sm:block sm:p-3"
+                  >
+                    <dt className="text-xs text-muted">{name}</dt>
+                    <dd className="sm:mt-1 font-semibold tabular-nums [overflow-wrap:anywhere]">
+                      {value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
               {item.item.description && (
                 <p className="mt-3 text-sm leading-relaxed text-muted">
                   {item.item.description}
@@ -583,36 +618,8 @@ export function LiveDetail() {
                   : item.item.tradeable === false
                     ? "Not tradeable"
                     : ""}
-                {item.item.rarity ? item.item.rarity : ""}
+                {item.item.rarity ? " · " + item.item.rarity : ""}
               </p>
-              {item.variants.length > 1 && item.variants.length <= 12 && (
-                <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-3">
-                  {item.variants.map((v) => (
-                    <button
-                      key={v.variant.id}
-                      className={
-                        "market-tab flex min-w-0 flex-wrap items-center gap-1 text-left !p-1.5 " +
-                        (variantId === v.variant.id ? "market-tab-active" : "")
-                      }
-                      aria-pressed={variantId === v.variant.id}
-                      onClick={() => setChosen(v.variant.id)}
-                    >
-                      {item.item.game_category === "Pets" && (
-                        <ItemArt compact category="Pets" variant={v.variant.variant_key} image={v.image} itemName={item.item.display_name} />
-                      )}
-                      <span className="min-w-0 flex-1">
-                        <span className="block capitalize leading-tight">{v.variant.variant_key.replaceAll("-", " ")}</span>
-                        <span className="block text-xs font-normal tabular-nums">
-                      RAP · {v.zeroRap ? "Unpriced" : compactValue(
-                        v.market.find((m) => m.source_key === sourceKey)?.rap
-                          ?.value_text,
-                      )}
-                        </span>
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
               <div className="mt-5 grid items-end gap-3 sm:grid-cols-2">
                 {variant && (
                   <WatchButton
@@ -634,66 +641,9 @@ export function LiveDetail() {
               </p>
             </div>
           </section>
-          <section aria-label="Market overview" className="grid gap-3 lg:grid-cols-3">
-            {variant && <PriceInfo id={variant.variant.id} key={variant.variant.id} />}
-            {[
-              {
-                label: "RAP · Recent average price",
-                value: latest?.rap?.value_text,
-                time: latest?.rap?.fetched_at,
-                basis: latest?.rap?.provider_observed_at,
-              },
-              {
-                label: "Exists",
-                value: latest?.exists?.value_text,
-                time: latest?.exists?.fetched_at,
-                basis: latest?.exists?.provider_observed_at,
-              },
-            ]
-              .map(({ label, value, time, basis }) => (
-                <div
-                  key={label}
-                  className="rounded-2xl border border-border bg-surface p-5"
-                >
-                  <p className="text-sm text-muted">{label}</p>
-                  <p className="mt-3 [overflow-wrap:anywhere] font-display text-xl font-bold tabular-nums">
-                    {value != null && label !== "Exists" && (
-                      <Diamond />
-                    )}
-                    {variant?.zeroRap && label.startsWith("RAP") ? "Unpriced" : exactValue(value)}
-                  </p>
-                  {variant?.zeroRap && label.startsWith("RAP") && (
-                    <p className="mt-2 text-sm text-muted">
-                      The latest reading was zero. This variant is excluded from price calculations until a positive RAP is reported.
-                    </p>
-                  )}
-                  {time && !label.startsWith("RAP") && (
-                    <p className="mt-3 flex flex-wrap items-center gap-1 text-xs">
-                      <Clock size={13} className="text-muted" />
-                      <FetchTime
-                        time={time}
-                        label="Fetched"
-                      />
-                    </p>
-                  )}
-                  {label.startsWith("RAP") && <div className="mt-3"><Freshness label="RAP fetched" stamp={time}/></div>}
-                  {basis && (
-                    <p>
-                      <FetchTime time={basis} label="Provider observation" />
-                    </p>
-                  )}
-                </div>
-              ))}
-          </section>
-          {variantId && latest?.rap?.value_text != null && (
-            <BoothCheck
-              key={"price" + variantId}
-              price={latest.rap.value_text}
-            />
-          )}
-          {variantId && <Related key={variantId} item={item} id={variantId} />}
           {(source || communitySource) && variant ? (
             <History
+              estimate={estimate}
               key={
                 variant.variant.id +
                 ":" +
@@ -709,6 +659,13 @@ export function LiveDetail() {
               text="This variant has no recorded price or existence count yet."
             />
           )}
+          {variantId && latest?.rap?.value_text != null && (
+            <BoothCheck
+              key={"price" + variantId}
+              price={latest.rap.value_text}
+            />
+          )}
+          {variantId && <Related key={variantId} item={item} id={variantId} />}
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-surface p-5">
             <p className="text-sm text-muted">Check this item in a trade.</p>
             <Link
