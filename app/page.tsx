@@ -1,3 +1,5 @@
+import Image from "next/image";
+import styles from "./home.module.css";
 import { VideosPreview } from "@/components/home/VideosPreview";
 import { getVideos } from "@/lib/data";
 import { FeaturedTools } from "@/components/tools/FeaturedTools";
@@ -19,71 +21,50 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 const categories = [
-  { name: "Huge pets", href: "/values/category/huge/", art: "huge" },
-  { name: "Titanics", href: "/values/category/titanic/", art: "titanic" },
   { name: "Gargantuans", href: "/values/category/gargantuan/", art: "giant" },
+  { name: "Titanics", href: "/values/category/titanic/", art: "titanic" },
+  { name: "Huges", href: "/values/category/huge/", art: "huge" },
+  { name: "Pets", href: "/values/?category=Pets", art: "cat" },
   { name: "Eggs", href: "/values/category/eggs/", art: "egg" },
-  { name: "Enchants", href: "/values/category/enchants/", art: "enchant" },
-  { name: "Booths", href: "/values/category/booths/", art: "booth" },
-  { name: "Hoverboards", href: "/values/category/hoverboards/", art: "board" },
-  { name: "All items", href: "/values/", art: "gem" },
+  { name: "Misc", href: "/values/?category=Misc", art: "chest" },
 ] as const;
 export default function HomePage() {
   return (
     <Container className="pb-12 pt-5">
-      <section className="meadow">
-        <div className="relative z-10 lg:w-3/5">
-          <h1 className="text-3xl font-black tracking-tight sm:text-5xl">
-            Pet Simulator 99 <span className="text-accent">values</span>
+      <section className={styles.hero}>
+        <div className={styles.art}>
+          <Image src="/brand/winter-pets.webp" alt="" priority unoptimized width={1024} height={1024}/>
+        </div>
+        <div className={styles.copy}>
+          <h1 className="font-display font-bold tracking-tight">
+            Pet Simulator 99 <span>Values</span>
           </h1>
-          <p className="mt-3 text-base text-muted sm:text-lg">
-            Check prices, see how many exist and compare trades.
+          <p className="mb-5 mt-3 text-sm text-muted sm:text-base">
+            Find a pet’s value, check RAP and compare trades.
           </p>
-          <div className="mt-6 max-w-xl">
-            <HeroSearch suggestions={[]} />
-          </div>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Link
-              className="inline-flex items-center gap-2 rounded-xl bg-accent px-5 py-3 font-semibold text-background transition hover:brightness-110"
-              href="/values/"
-            >
-              Browse values <ArrowRight size={18} />
+          <HeroSearch suggestions={[]} />
+          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-bold">
+            <Link className="inline-flex items-center gap-1.5 text-accent hover:underline" href="/values/">
+              All values <ArrowRight size={17} />
             </Link>
-            <Link
-              className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-5 py-3 font-semibold hover:border-accent"
-              href="/calculator/"
-            >
-              <Calculator size={18} />
-              Trade calculator
+            <Link className="inline-flex items-center gap-2 hover:text-accent" href="/calculator/">
+              <Calculator size={17} /> Trade calculator
             </Link>
           </div>
         </div>
-        <div className="pet-scene" aria-hidden="true">
-          <GameArt name="cat" priority />
-          <GameArt name="huge" priority />
-          <GameArt name="egg" priority />
-          <span>✦</span>
-          <span>✦</span>
-        </div>
       </section>
-      <FeaturedTools home />
-      <section className="mt-7">
-        <h2 className="mb-3 text-xl font-bold">Browse by category</h2>
-        <div className="grid grid-cols-2 gap-2 min-[480px]:grid-cols-4 sm:gap-3 lg:grid-cols-8">
-          {categories.map(({ name, href, art }) => (
-            <Link key={name} href={href} className="category-tile">
-              <GameArt name={art} />
-              {name}
-            </Link>
-          ))}
-        </div>
-      </section>
-      <BrowseLinks />
-      <UpdateSpotlight />{" "}
-      <div className="mt-9">
+      <nav className={styles.groups} aria-label="Browse by category">
+        {categories.map(({name,href,art})=>(
+          <Link key={name} href={href}><GameArt name={art}/>{name}</Link>
+        ))}
+      </nav>
+      <div className="mt-8">
         <HomeMarket />
         <Pulse compact />
       </div>
+      <FeaturedTools home />
+      <UpdateSpotlight />
+      <BrowseLinks />
       <div className="mt-9">
         <VideosPreview videos={getVideos().filter(v => ["EiAPLCchL-A", "DbTyTob8qDg", "RztyAGnq3uE"].includes(v.id))} />
       </div>

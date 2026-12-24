@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { ImageResponse } from 'next/og';
 import { SITE_NAME } from '@/lib/site';
 
@@ -26,25 +27,8 @@ export default function OpengraphImage() {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center' }}>
-          <svg width="76" height="76" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <linearGradient id="gem" x1="10" y1="12" x2="54" y2="54" gradientUnits="userSpaceOnUse">
-                <stop offset="0" stopColor="#7C5CFF" />
-                <stop offset="1" stopColor="#22D3EE" />
-              </linearGradient>
-            </defs>
-            <rect width="64" height="64" rx="15" fill="#12151F" />
-            <path d="M20 14h24l10 12-22 27L10 26z" fill="url(#gem)" />
-            <path d="M20 14h13l-5 12H10z" fill="#FFFFFF" fillOpacity="0.28" />
-            <path
-              d="M10 26h44M28 26l4 27 4-27M44 14l-8 12M20 14l8 12"
-              stroke="#0B0D14"
-              strokeOpacity="0.4"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img alt="" width="66" height="84" src={"data:image/png;base64," + readFileSync("public/brand/santa-pet.png").toString("base64")} />
           <div style={{ display: 'flex', marginLeft: 22, fontSize: 40, fontWeight: 700, letterSpacing: -0.5 }}>
             {SITE_NAME}
           </div>

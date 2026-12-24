@@ -784,16 +784,19 @@ export function LiveExplorer({
                         <h3 className="text-sm sm:text-base font-bold leading-snug group-hover:text-accent [overflow-wrap:anywhere]">
                           {i.item.display_name}
                         </h3>
-                        <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-muted">
+                        <p className={"mt-1 text-[11px] font-bold uppercase tracking-wider " +
+                          (v.variant.variant_key.includes("rainbow") ? "text-success" :
+                           v.variant.variant_key.includes("golden") ? "text-warning" :
+                           v.variant.variant_key.includes("shiny") ? "text-accent" : "text-muted")}>
                           {variantLabel(v.variant)}
                         </p>
                       </div>
                       <dl className="px-1 text-xs tabular-nums">
-                        <div className="border-t border-border pt-2">
+                        <div className="border-t border-dashed border-border pt-2">
                           <dt className="font-semibold text-muted">Value</dt>
                           <dd className="flex flex-wrap items-center justify-between gap-1">
                             <strong
-                              className="text-xl sm:text-2xl tracking-tight"
+                              className="text-2xl sm:text-[1.7rem] tracking-tight"
                               title={exactValue(priceOf(model(i)))}
                             >
                               {valueText(i)}
@@ -801,13 +804,13 @@ export function LiveExplorer({
                             <ValueChange row={model(i)} />
                           </dd>
                         </div>
-                        <div className="flex items-center justify-between py-2">
-                          <dt className="text-muted">Demand</dt>
-                          <dd className="font-bold text-warning">
-                            {demandOf(model(i))}
-                          </dd>
-                        </div>
-                        <div className="flex flex-wrap justify-between gap-x-1 border-t border-border pt-2 pb-1 font-semibold">
+                        {demandOf(model(i)) !== "—" && (
+                          <div className="mt-1 font-bold text-warning">
+                            <dt className="sr-only">Demand</dt>
+                            <dd>{demandOf(model(i))}</dd>
+                          </div>
+                        )}
+                        <div className="mt-2 flex flex-wrap items-center gap-x-1 border-t border-border pt-2 pb-1 font-semibold">
                           <dt className="text-muted">RAP</dt>
                           <dd title={exactValue(get(i, "rap"))}>
                             {v.zeroRap
@@ -822,7 +825,7 @@ export function LiveExplorer({
                           </dd>
                         </div>
                         {counts && (
-                          <div className="flex flex-wrap justify-between gap-x-1 pb-1">
+                          <div className="flex flex-wrap items-center gap-x-1 pb-1">
                             <dt className="text-muted">Exists</dt>
                             <dd title={exactValue(get(i, "exists"))}>
                               {compactValue(get(i, "exists"))}

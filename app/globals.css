@@ -240,7 +240,6 @@
 
 /* Winter theme and interaction effects */
 .ps-brand {position:relative;white-space:nowrap}
-.festive .ps-brand:before{content:"";position:absolute;top:-10px;left:-5px;width:39px;height:27px;background:url(/winter/hat.svg) center/contain no-repeat;transform:rotate(-16deg);pointer-events:none}
 .festive .ps-nav:after{content:"";position:absolute;inset:auto 0 -18px;height:19px;background:url(/winter/lights.svg) center top/150px 20px repeat-x;pointer-events:none;filter:drop-shadow(0 2px 3px #43cafa38)}
 .festive #main{padding-top:10px}
 .festive .meadow{background:radial-gradient(ellipse at 82% 85%,#49d5ec66,transparent 52%),linear-gradient(120deg,rgb(var(--ps-surface)),rgb(var(--ps-surface-2)))}
