@@ -243,8 +243,9 @@ export function LiveExplorer({
     ? matches.length > RANKED_PAGE_SIZE
     : pageNo < lastPage;
   const estimates = usePrices(items.map(i=>i.variants[0].variant.id));
-  const valued = !!estimates && !estimates.failed;
   const model = (i:ItemView)=>estimates?.rows[i.variants[0].variant.id];
+  const valueText = (i: ItemView) =>
+    estimates ? compactValue(priceOf(model(i))) : "…";
   const counts = items.some((i) => get(i, "exists") !== null);
   const star = (i: ItemView) => (
     <WatchButton
@@ -377,6 +378,10 @@ export function LiveExplorer({
               Enter a whole gem amount up to 20 digits, such as 25,000 or 2.5M.
             </p>
           )}
+          <details open={!!budget} className="mt-3">
+            <summary className="cursor-pointer text-sm font-semibold text-muted hover:text-accent">
+              RAP budgets & shortcuts
+            </summary>
           <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
             <span className="text-muted">Gem budget</span>
             {["1000000", "10000000", "100000000", "1000000000"].map(
@@ -418,6 +423,7 @@ export function LiveExplorer({
             <Link href="/tools/market/">Market movers →</Link>
             <Link href="/tools/alerts/">Price alerts →</Link>
           </div>
+          </details>
           {budget && (
             <p className="mt-2 text-sm text-muted">
               Up to {exactValue(budget)} gems by RAP · Cheapest first · Actual
@@ -574,6 +580,7 @@ export function LiveExplorer({
           <PriceAge time={newestFetch} />
         </p>
       )}
+      {estimates?.failed && <p role="status" className="text-sm text-warning">Values are temporarily unavailable. RAP is shown separately.</p>}
       {error ? (
         <DataNotice
           title="Values unavailable"
@@ -615,6 +622,7 @@ export function LiveExplorer({
               <thead className="bg-surface-2/70 text-xs text-muted">
                 <tr>
                   <th className="p-4 font-semibold">Item</th>
+                  <th className="px-3 py-3 text-right font-bold text-accent">Value</th>
                   <th className="px-3 py-3 text-right font-semibold">
                     <button
                       disabled={privateList || !!budget}
@@ -633,14 +641,6 @@ export function LiveExplorer({
                           : ""}
                     </button>
                   </th>
-                  {valued && (
-                    <th
-                      className="px-3 py-3 text-right font-semibold"
-                      title="PS99 Values estimates and staff overrides"
-                    >
-                      Estimate
-                    </th>
-                  )}
                   {counts && (
                     <th className="px-3 py-3 text-right font-semibold">
                       <button
@@ -700,11 +700,16 @@ export function LiveExplorer({
                           </span>
                         </Link>
                       </th>
+                      <td className="px-3 text-right tabular-nums" title={exactValue(priceOf(model(i)))}>
+                        <strong className="text-base text-accent">{valueText(i)}</strong>
+                        {priceOf(model(i)) != null && (
+                          <span className="block text-xs text-muted">{labelOf(model(i))}</span>
+                        )}
+                      </td>
                       <td
-                        className="px-3 text-right font-semibold tabular-nums text-accent"
+                        className="px-3 text-right font-semibold tabular-nums"
                         title={exactValue(get(i, "rap"))}
                       >
-                        {get(i, "rap") != null && <Diamond />}
                         {v?.zeroRap ? "Unpriced" : compactValue(get(i, "rap"))}
                         {saved && (
                           <SinceSaved
@@ -713,14 +718,6 @@ export function LiveExplorer({
                           />
                         )}
                       </td>
-                      {valued && (
-                        <td
-                          className="px-3 text-right font-semibold tabular-nums"
-                          title={exactValue(priceOf(model(i)))}
-                        >
-                          {compactValue(priceOf(model(i)))}<span className="block text-xs font-normal text-muted">{labelOf(model(i))}</span>
-                        </td>
-                      )}
                       {counts && (
                         <td
                           className="px-3 text-right tabular-nums"
@@ -738,7 +735,7 @@ export function LiveExplorer({
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <div className="grid grid-cols-1 min-[350px]:grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {items.map((i) => {
             const v = i.variants[0];
             return (
@@ -746,9 +743,9 @@ export function LiveExplorer({
                 <div className="absolute right-2 top-2 z-10">{star(i)}</div>
                 <Link
                   href={href(i)}
-                  className="block h-full group market-item rounded-2xl border border-border bg-surface p-3 transition hover:-translate-y-1 hover:border-accent/60 sm:p-4"
+                  className="flex h-full flex-col group market-item rounded-2xl border border-border bg-surface p-2 transition hover:-translate-y-1 hover:border-accent/60 sm:p-3"
                 >
-                  <div className="flex items-center justify-center rounded-xl bg-surface-2/60 p-3">
+                  <div className="flex items-center justify-center rounded-xl bg-[radial-gradient(ellipse_at_center,rgb(var(--ps-accent)/0.14),rgb(var(--ps-surface-2)/0.45))] p-2 [&>*]:max-w-[132px]">
                     <ItemArt
                       large
                       image={v?.image}
@@ -757,53 +754,36 @@ export function LiveExplorer({
                       variant={v?.variant.variant_key}
                     />
                   </div>
-                  <p className="mt-3 truncate text-xs text-muted">
-                    {i.item.kind || i.item.game_category} ·{" "}
-                    {v ? variantLabel(v.variant) : "—"}
-                  </p>
-                  <h3 className="mt-1 min-h-10 text-sm font-bold group-hover:text-accent">
-                    {i.item.display_name}
-                  </h3>
-                  {saved && (
-                    <SinceSaved
-                      base={watch.bases[v.variant.id]}
-                      price={get(i, "rap")}
-                    />
-                  )}
-                  <div className="mt-2 flex justify-between gap-2 border-t border-border pt-3">
-                    <div>
-                      <p className="text-xs text-muted">RAP</p>
-                      <p
-                        className="font-bold text-accent"
-                        title={exactValue(get(i, "rap"))}
-                      >
-                        {get(i, "rap") != null && <Diamond />}
-                        {v?.zeroRap ? "Unpriced" : compactValue(get(i, "rap"))}
-                      </p>
-                    </div>
-                    {valued && (
-                      <div className="text-right">
-                        <p className="text-xs text-muted">{labelOf(model(i))}</p>
-                        <p
-                          className="font-semibold"
-                          title={exactValue(priceOf(model(i)))}
-                        >
-                          {compactValue(priceOf(model(i)))}
-                        </p>
-                      </div>
-                    )}
-                    {counts && (
-                      <div className="text-right">
-                        <p className="text-xs text-muted">Exists</p>
-                        <p
-                          className="font-semibold"
-                          title={exactValue(get(i, "exists"))}
-                        >
-                          {compactValue(get(i, "exists"))}
-                        </p>
-                      </div>
-                    )}
+                  <div className="flex-1 px-1 py-3">
+                    <p className="text-xs font-medium text-muted">{variantLabel(v.variant)}</p>
+                    <h3 className="mt-1 text-sm font-bold leading-snug group-hover:text-accent [overflow-wrap:anywhere]">
+                      {i.item.display_name}
+                    </h3>
                   </div>
+                  <dl className="text-xs font-medium tabular-nums">
+                    <div className="flex flex-wrap items-center justify-between gap-x-1 rounded-lg bg-accent/10 px-2 py-1.5 text-accent">
+                      <dt className="font-bold">Value</dt>
+                      <dd className="text-base font-bold tracking-tight" title={exactValue(priceOf(model(i)))}>
+                        {valueText(i)}
+                      </dd>
+                      <dd className="w-full text-[11px] leading-4 text-muted">
+                        {!estimates ? "Loading…" : priceOf(model(i)) != null ? labelOf(model(i)) : estimates.failed ? "Unavailable" : "Not listed"}
+                      </dd>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-x-1 px-2 py-2">
+                      <dt className="text-muted" title="Recent average price">RAP</dt>
+                      <dd className="text-sm font-semibold" title={exactValue(get(i, "rap"))}>
+                        {v.zeroRap ? "Unpriced" : compactValue(get(i, "rap"))}
+                        {saved && <SinceSaved base={watch.bases[v.variant.id]} price={get(i, "rap")} />}
+                      </dd>
+                    </div>
+                    {counts && (
+                      <div className="flex justify-between border-t border-border px-2 pb-1 pt-2 text-muted">
+                        <dt>Exists</dt>
+                        <dd title={exactValue(get(i, "exists"))}>{compactValue(get(i, "exists"))}</dd>
+                      </div>
+                    )}
+                  </dl>
                 </Link>
               </article>
             );
@@ -811,7 +791,7 @@ export function LiveExplorer({
         </div>
       )}
       <p className="text-xs text-muted">
-        Unpriced means the feed reported zero RAP. A dash means no observation was available. Neither counts as a price.
+        RAP is the recent average price. Unpriced means zero RAP. A dash means no data.
       </p>
       {!privateList && (
         <div className="flex items-center justify-between gap-2">

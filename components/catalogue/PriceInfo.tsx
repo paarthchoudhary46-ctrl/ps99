@@ -58,22 +58,20 @@ export function PriceInfo({ id }: { id: number }) {
   const result = usePrices([id], true),
     r = result?.rows[id],
     price = priceOf(r);
-  if (!result) return <p role="status">Checking estimate…</p>;
-  if (!r) return <p className="text-sm text-muted">Estimate unavailable.</p>;
   return (
-    <section className="space-y-3 rounded-2xl border border-border bg-surface p-5">
+    <section className="min-w-0 space-y-3 rounded-2xl border border-accent/40 bg-accent/10 p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-bold">PS99 Values estimate</h2>
+        <h2 className="text-sm font-bold text-accent">Value</h2>
         {price !== null && (
           <span className="rounded-full bg-surface-2 px-3 py-1 text-xs font-bold">
             {labelOf(r)}
           </span>
         )}
       </div>
-      <p className="text-2xl font-bold text-accent">
-        {price !== null ? amount(price) + " gems" : "No estimate yet"}
+      <p className="text-xl font-display font-bold tabular-nums text-accent [overflow-wrap:anywhere]">
+        {!result ? "Loading…" : price !== null ? amount(price) + " gems" : result.failed ? "Unavailable" : "Not listed"}
       </p>
-      {price !== null && (
+      {r && price !== null && (
         <p className="text-sm text-muted">
           {[
             r.updated && "Updated " + date(r.updated),
@@ -87,7 +85,7 @@ export function PriceInfo({ id }: { id: number }) {
             .join(" · ")}
         </p>
       )}
-      {!r.locked && r.history?.length ? (
+      {r && !r.locked && r.history?.length ? (
         <details className="text-sm">
           <summary className="cursor-pointer font-bold">
             Value history ({r.history.length})

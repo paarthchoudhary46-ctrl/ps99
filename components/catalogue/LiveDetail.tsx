@@ -219,7 +219,7 @@ function History({
               Existence
             </option>
             <option value="community" disabled={!communitySource}>
-              Staff value record
+              Staff value history
             </option>
           </select>
         </label>
@@ -501,9 +501,6 @@ export function LiveDetail() {
   const communitySource = sources.find(
     (s) => s.source_key === COMMUNITY_SOURCE,
   );
-  const community = variant?.community.find(
-    (v) => v.source_key === communitySource?.source_key,
-  );
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap gap-2 items-center justify-between">
@@ -598,7 +595,7 @@ export function LiveDetail() {
                       <span className="min-w-0 flex-1">
                         <span className="block capitalize leading-tight">{v.variant.variant_key.replaceAll("-", " ")}</span>
                         <span className="block text-xs font-normal tabular-nums">
-                      {v.zeroRap ? "Unpriced" : compactValue(
+                      RAP · {v.zeroRap ? "Unpriced" : compactValue(
                         v.market.find((m) => m.source_key === sourceKey)?.rap
                           ?.value_text,
                       )}
@@ -629,47 +626,35 @@ export function LiveDetail() {
               </p>
             </div>
           </section>
-          <section
-            className={
-              community
-                ? "grid gap-4 sm:grid-cols-3"
-                : "grid gap-4 sm:grid-cols-2"
-            }
-          >
+          <section aria-label="Market overview" className="grid gap-3 lg:grid-cols-3">
+            {variant && <PriceInfo id={variant.variant.id} key={variant.variant.id} />}
             {[
               {
-                label: "Recent average price (RAP)",
+                label: "RAP · Recent average price",
                 value: latest?.rap?.value_text,
                 time: latest?.rap?.fetched_at,
                 basis: latest?.rap?.provider_observed_at,
               },
               {
-                label: "Staff value record",
-                value: community?.value_text,
-                time: community?.effective_at,
-                basis: null,
-              },
-              {
-                label: "Existence count",
+                label: "Exists",
                 value: latest?.exists?.value_text,
                 time: latest?.exists?.fetched_at,
                 basis: latest?.exists?.provider_observed_at,
               },
             ]
-              .filter((r) => r.label !== "Staff value record" || community)
               .map(({ label, value, time, basis }) => (
                 <div
                   key={label}
                   className="rounded-2xl border border-border bg-surface p-5"
                 >
                   <p className="text-sm text-muted">{label}</p>
-                  <p className="mt-3 break-all font-display text-2xl font-bold tabular-nums">
-                    {value != null && label !== "Existence count" && (
+                  <p className="mt-3 [overflow-wrap:anywhere] font-display text-xl font-bold tabular-nums">
+                    {value != null && label !== "Exists" && (
                       <Diamond />
                     )}
-                    {variant?.zeroRap && label.startsWith("Recent") ? "Unpriced" : exactValue(value)}
+                    {variant?.zeroRap && label.startsWith("RAP") ? "Unpriced" : exactValue(value)}
                   </p>
-                  {variant?.zeroRap && label.startsWith("Recent") && (
+                  {variant?.zeroRap && label.startsWith("RAP") && (
                     <p className="mt-2 text-sm text-muted">
                       The latest reading was zero. This variant is excluded from price calculations until a positive RAP is reported.
                     </p>
@@ -679,13 +664,11 @@ export function LiveDetail() {
                       <Clock size={13} className="text-muted" />
                       <FetchTime
                         time={time}
-                        label={
-                          label === "Staff value record" ? "Effective" : "Fetched"
-                        }
+                        label="Fetched"
                       />
                     </p>
                   )}
-                  {time && label.startsWith("Recent") && <PriceAge time={time} />}
+                  {time && label.startsWith("RAP") && <PriceAge time={time} />}
                   {basis && (
                     <p>
                       <FetchTime time={basis} label="Provider observation" />
@@ -694,7 +677,6 @@ export function LiveDetail() {
                 </div>
               ))}
           </section>
-          {variant && <PriceInfo id={variant.variant.id} key={"model"+variant.variant.id}/>}
           {variantId && latest?.rap?.value_text != null && (
             <BoothCheck
               key={"price" + variantId}

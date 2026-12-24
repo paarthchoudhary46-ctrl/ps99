@@ -1,4 +1,3 @@
-import {Estimates} from "@/components/SiteStaff";
 import { BrowseLinks } from "@/components/catalogue/BrowseLinks";
 import type { Metadata } from "next";
 import { Suspense } from "react";
@@ -51,7 +50,6 @@ export default function ValuesPage() {
         </ButtonLink>
       </div>
       <div className="mt-4">
-        <Estimates />
         <Suspense fallback={<ValuesFallback />}>
           <LiveExplorer />
         </Suspense>
