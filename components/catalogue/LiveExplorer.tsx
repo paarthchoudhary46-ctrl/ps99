@@ -8,7 +8,7 @@ import {
   loadWatchlist,
   SinceSaved,
 } from "./Watchlist";
-import { Diamond } from "@/components/ui/GameArt";
+import { Diamond, GameArt } from "@/components/ui/GameArt";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -48,13 +48,13 @@ import {
 } from "./Shared";
 
 const categories = [
-  ["All", "", ""],
-  ["Gargantuans", "Pets", "Gargantuan"],
-  ["Titanics", "Pets", "Titanic"],
-  ["Huges", "Pets", "Huge"],
-  ["Pets", "Pets", ""],
-  ["Eggs", "Eggs", ""],
-  ["Misc", "Misc", ""],
+  ["All", "", "", "gem"],
+  ["Gargantuans", "Pets", "Gargantuan", "giant"],
+  ["Titanics", "Pets", "Titanic", "titanic"],
+  ["Huges", "Pets", "Huge", "huge"],
+  ["Pets", "Pets", "", "cat"],
+  ["Eggs", "Eggs", "", "egg"],
+  ["Misc", "Misc", "", "chest"],
 ] as const;
 
 const miscTypes = [
@@ -327,19 +327,20 @@ export function LiveExplorer({
         {!privateList && (
           <aside aria-label="Categories" className="hidden lg:block">
             <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto space-y-2.5 p-1">
-              {categories.map(([label], idx) => (
+              {categories.map(([label, , , icon], idx) => (
                 <button
                   key={label}
                   type="button"
                   aria-pressed={idx === selected}
                   className={
-                    "block w-full rounded-xl border px-5 py-3 text-left text-lg font-bold tracking-tight transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent " +
+                    "flex w-full items-center gap-3 rounded-xl border px-3 xl:px-4 py-3 text-left text-lg font-bold tracking-tight transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent " +
                     (idx === selected
                       ? "border-primary bg-gradient-to-br from-primary to-primary-hover text-white shadow-md"
                       : "border-border bg-surface text-foreground hover:border-accent/60 hover:bg-surface-2")
                   }
                   onClick={() => choose(idx)}
                 >
+                  <GameArt name={icon} className="h-7 w-7 shrink-0 object-contain" />
                   {label}
                 </button>
               ))}
