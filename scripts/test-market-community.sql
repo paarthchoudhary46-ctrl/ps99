@@ -1,0 +1,31 @@
+begin;
+do $$
+declare a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); ownerid uuid; k bigint; tok uuid; report jsonb;
+begin
+select member into strict ownerid from ps99_internal.trade_reviewers where level='owner';
+insert into auth.users(id) values(a),(b);
+insert into auth.identities(user_id,provider_id,provider,identity_data) select u,pid,'discord',jsonb_build_object('sub',pid) from (values(a,'123456789012346613'),(b,'123456789012346614')) x(u,pid);
+perform set_config('request.jwt.claim.sub',ownerid::text,true);
+perform public.staff_console('event',jsonb_build_object('name','Test only','text','Test only','ends',now()+interval '1 hour','automatic','true'));
+select max(id) into k from ps99_internal.events;
+if public.enter_draw(k,true) then raise exception 'staff entry';end if;
+perform set_config('request.jwt.claim.sub',a::text,true);
+if public.my_trader_page() is not null then raise exception 'default';end if;
+tok:=public.my_trader_page(true);
+if public.trader_page(tok) is null or public.trader_page(tok)::text like '%'||a::text||'%' then raise exception 'privacy';end if;
+perform public.my_trader_page(false);
+if public.trader_page(tok) is not null then raise exception 'disable';end if;
+perform public.enter_draw(k,true);perform public.enter_draw(k,true);
+if (select count(*) from ps99_internal.draw_entries where event=k)<>1 then raise exception 'duplicate';end if;
+perform set_config('request.jwt.claim.sub',b::text,true);
+perform public.enter_draw(k,true);perform public.enter_draw(k,false);
+update ps99_internal.events set ends=now()-interval '1 second' where id=k;
+if public.enter_draw(k,true) then raise exception 'late';end if;
+perform ps99_internal.finish_draws();perform ps99_internal.finish_draws();
+if not exists(select from ps99_internal.events where id=k and winner=a and not active) or (public.giveaway_list()->0->>'won')::boolean then raise exception 'draw';end if;
+perform set_config('request.jwt.claim.sub',ownerid::text,true);
+if public.staff_console('events')->0->>'winner_discord' is distinct from '123456789012346613' then raise exception 'winner';end if;
+if has_function_privilege('anon','public.enter_draw(bigint,boolean)','execute') or has_function_privilege('authenticated','ps99_internal.finish_draws()','execute') then raise exception 'grants';end if;
+end$$;
+select 'passed' result;
+rollback;

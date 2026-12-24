@@ -1,0 +1,7 @@
+## Market and community
+The pulse cache rebuilds at minute 20 every fourth UTC hour after the minute 12 import. Compare only positive published prices from successful runs against the last available prior UTC day. Missing observations stay missing. Art links match exact official config names. Chroma previews label base thumbnails with a color marker from official color options.
+
+Profiles default off. Account owners can publish a pseudonymous URL and invalidate it by unpublishing. Only ad summaries and aggregate ratings appear there. Signed-in blocks apply. Account collections stay private.
+
+Giveaway announcements remain available. Select automatic drawing only for giveaways that require no separate external checks. One entry per eligible Discord-linked account. Staff and restricted accounts cannot win. Cancellation before the deadline produces no draw. Cron closes due events once per minute, selects one eligible winner and records the outcome. The winner sees their own result for 30 days. Admins can see the winner's Discord ID and must coordinate delivery manually. No automatic messages or game transfers.
+Run scripts/test-market-community.sql in a rolled-back disposable test environment with no active giveaways.

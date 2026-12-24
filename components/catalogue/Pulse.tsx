@@ -1,10 +1,65 @@
+"use client";
 import Link from "next/link";
-import snapshot from "@/data/market-pulse.json";
+import { useEffect, useState } from "react";
+import { getSupabaseClient } from "@/lib/supabase/client";
+type PulseData = {
+  total: number;
+  up: number;
+  down: number;
+  latest: string;
+  prior: string;
+  rows: {
+    id: number;
+    slug: string;
+    name: string;
+    variant: string;
+    base: string;
+    price: string;
+  }[];
+};
 import { TrendingUp, TrendingDown } from "lucide-react";
 
 export function Pulse({ compact = false }: { compact?: boolean }) {
+  const [snapshot, set] = useState<PulseData>();
+  const [failed, fail] = useState(false);
+  useEffect(() => {
+    let live = true;
+    async function read() {
+      if (document.hidden) return;
+      try {
+        const r = await getSupabaseClient()?.rpc("live_market_pulse");
+        if (!live) return;
+        if (r?.error || !r?.data?.total || !Array.isArray(r.data.rows)) {
+          set(undefined);
+          fail(true);
+          return;
+        }
+        set(r.data);
+        fail(false);
+      } catch {
+        if (live) fail(true);
+      }
+    }
+    void read();
+    const timer = setInterval(read, 300000);
+    document.addEventListener("visibilitychange", read);
+    return () => {
+      live = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", read);
+    };
+  }, []);
+  if (!snapshot)
+    return (
+      <p className="my-6 text-sm text-muted">
+        {failed
+          ? "No comparable market readings available."
+          : "Loading market readings…"}
+      </p>
+    );
   const { total, up, down, rows, latest, prior } = snapshot;
-  const period = (stamp: string) => stamp.slice(0, 16).replace(" ", " · ");
+  const period = (stamp: string) =>
+    new Date(stamp).toISOString().slice(0, 16).replace("T", " · ");
   return (
     <section className="my-6 rounded-2xl border border-border bg-surface p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -19,8 +74,10 @@ export function Pulse({ compact = false }: { compact?: boolean }) {
         )}
       </div>
       <p className="mt-1 text-xs text-muted">
-        {period(prior)} – {period(latest)} UTC ·{" "}
-        {total.toLocaleString("en-US")} comparable variants
+        {period(prior)} – {period(latest)} UTC · {total.toLocaleString("en-US")}{" "}
+        comparable variants
+        {(failed || Date.now() - Date.parse(latest) > 5 * 3600000) &&
+          " · Refresh delayed"}
       </p>
       <div className="mt-4 flex overflow-hidden rounded-full h-2" aria-hidden>
         {[up, total - up - down, down].map((n, i) => (
@@ -43,14 +100,22 @@ export function Pulse({ compact = false }: { compact?: boolean }) {
               {rising ? <TrendingUp size={18} /> : <TrendingDown size={18} />}
               {rising ? "Biggest gains" : "Biggest drops"}
             </h3>
-            {(rising ? rows.slice(0, 12) : rows.slice(12).reverse())
+            {rows
+              .filter((r) =>
+                rising
+                  ? BigInt(r.price) > BigInt(r.base)
+                  : BigInt(r.price) < BigInt(r.base),
+              )
+              .sort((a, b) =>
+                rising
+                  ? rows.indexOf(a) - rows.indexOf(b)
+                  : rows.indexOf(b) - rows.indexOf(a),
+              )
               .slice(0, compact ? 3 : 12)
               .map((r) => {
                 const delta =
-                  Number(
-                    ((BigInt(r.price) - BigInt(r.base)) * 10000n) /
-                      BigInt(r.base),
-                  ) / 100;
+                  ((BigInt(r.price) - BigInt(r.base)) * 10000n) /
+                  BigInt(r.base);
                 return (
                   <Link
                     key={r.id}
@@ -77,8 +142,11 @@ export function Pulse({ compact = false }: { compact?: boolean }) {
                           : "text-rose-700 dark:text-rose-300"
                       }
                     >
-                      {rising ? "+" : ""}
-                      {delta}%
+                      {rising ? "+" : "−"}
+                      {delta === 0n
+                        ? "<0.01"
+                        : `${(delta < 0n ? -delta : delta) / 100n}.${String((delta < 0n ? -delta : delta) % 100n).padStart(2, "0")}`}
+                      %
                     </strong>
                   </Link>
                 );

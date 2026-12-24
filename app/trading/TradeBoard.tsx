@@ -668,6 +668,7 @@ export function TradeBoard() {
                       )}
                       {l.mine && !inbox ? " · You" : ""}
                     </h2>
+                    {l.trader?.profile && <Link className="text-xs font-bold text-accent" href={"/trader/?id="+l.trader.profile}>Trader profile →</Link>}
                     {l.trader && (
                       <p className="text-xs text-muted">
                         {l.trader.positive + l.trader.negative

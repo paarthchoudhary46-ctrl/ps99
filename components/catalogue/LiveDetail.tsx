@@ -178,9 +178,7 @@ function History({
         "." +
         ((move < 0n ? -move : move) % 100n).toString().padStart(2, "0") +
         "%";
-  const chart = filtered
-    .slice()
-    .reverse()
+  const chart = ordered
     .map((p) => ({
       ...p,
       timestamp: Date.parse(p.date),
@@ -193,6 +191,12 @@ function History({
         day: "numeric",
       }),
     }));
+  const plotted=chart.flatMap((point,index)=>{
+    const previous=chart[index-1];
+    return metric!=="community"&&previous&&point.timestamp-previous.timestamp>36*3600000
+      ? [{...point,timestamp:(point.timestamp+previous.timestamp)/2,position:null},point]
+      : [point];
+  });
   return (
     <section className="rounded-2xl border border-border bg-surface p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -335,7 +339,7 @@ function History({
           >
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
-                data={chart}
+                data={plotted}
                 margin={{ top: 10, right: 12, left: 12, bottom: 6 }}
               >
                 <CartesianGrid
@@ -395,12 +399,13 @@ function History({
                   stroke="#22b8d0"
                   strokeWidth={2.5}
                   type="linear"
-                  dot={chart.length <= 10}
+                  dot={chart.length <= 10 || plotted.length!==chart.length}
                   isAnimationActive={false}
                 />
               </LineChart>
             </ResponsiveContainer>
           </div>
+          {plotted.length!==chart.length&&<p className="text-xs text-muted">Gaps indicate more than 36 hours between recorded readings.</p>}
           <details className="mt-3 rounded-xl border border-border p-3">
             <summary className="cursor-pointer text-sm font-medium">
               Exact historical observations ({filtered.length})

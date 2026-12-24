@@ -62,6 +62,7 @@ type Row = {
   title: string;
   body: string;
   active: boolean;
+  automatic:boolean;drawn:string|null;winner_discord:string|null;entries:number;
   notice: string;
   alerts: boolean;
   paused: boolean;
@@ -539,6 +540,7 @@ function Desk({ role, personal }: { role: string; personal: boolean }) {
                     required
                     maxLength={600}
                   />
+                  <label><input type="checkbox" name="automatic" value="true" /> Accept site entries and draw one random winner at closing time</label>
                   <label>
                     Closing time
                     <input type="datetime-local" name="ends" required />
@@ -944,7 +946,8 @@ function Desk({ role, personal }: { role: string; personal: boolean }) {
                     <h2>{r.title}</h2>
                     <p>{r.body}</p>
                     <p>{r.active ? "Ends " + date(r.ends) : "Closed"}</p>
-                    {r.active && form("end", { id: r.id }, "End giveaway")}
+                    {r.automatic&&<p>{r.entries} entries · {r.drawn?r.winner_discord?"Winner Discord ID "+r.winner_discord:"No eligible winner":r.active?"Automatic draw":"Cancelled"}</p>}
+{r.active && form("end", { id: r.id }, r.automatic?"Cancel draw without a winner":"End giveaway")}
                   </>
                 )}
                 {tab === "logs" && (

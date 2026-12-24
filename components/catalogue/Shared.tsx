@@ -42,22 +42,87 @@ const extraIcons: Record<string,string> = {
   'Red Flying Carpet Hoverboard':'14910756675', 'Axolotl Hoverboard':'15280246245',
 };
 
+// BIG Games Pets configName + staticColorVariants Name, 2026-12-24.
+// Base thumbnails with a color key are previews, never separate market mappings.
+const chroma:Record<string,string>={
+  "Red Huge Chroma Swan": "109938539345401",
+  "Green Huge Chroma Doodle Axolotl": "104790531635237",
+  "Blue Huge Chroma Doodle Axolotl": "104790531635237",
+  "Orange Huge Chroma Unicorn": "137010472014317",
+  "Purple Chroma Tiger": "134096226963252",
+  "Orange Huge Chroma Ink Blob": "109166274058146",
+  "Blue Huge Chroma Phoenix": "79819458470257",
+  "Yellow Huge Chroma Phoenix": "79819458470257",
+  "Blue Huge Chroma Ink Blob": "109166274058146",
+  "Purple Huge Chroma Phoenix": "79819458470257",
+  "Orange Chroma Tiger": "134096226963252",
+  "Blue Huge Chroma Unicorn": "137010472014317",
+  "Blue Huge Chroma Butterfly": "85411857304687",
+  "Blue Huge Chroma Tiger": "95114398104330",
+  "Green Chroma Phoenix": "124413442059322",
+  "Yellow Huge Chroma Swan": "109938539345401",
+  "Yellow Huge Chroma Ink Blob": "109166274058146",
+  "Yellow Chroma Phoenix": "124413442059322",
+  "Blue Huge Chroma Swan": "109938539345401",
+  "Red Huge Chroma Ink Blob": "109166274058146",
+  "Green Huge Chroma Phoenix": "79819458470257",
+  "Yellow Huge Chroma Snail": "99780016268743",
+  "Green Huge Chroma Tiger": "95114398104330",
+  "Green Huge Chroma Ink Blob": "109166274058146",
+  "Red Huge Chroma Doodle Axolotl": "104790531635237",
+  "Orange Huge Chroma Tiger": "95114398104330",
+  "Purple Huge Chroma Snail": "99780016268743",
+  "Green Huge Chroma Unicorn": "137010472014317",
+  "Purple Huge Chroma Unicorn": "137010472014317",
+  "Purple Huge Chroma Ink Blob": "109166274058146",
+  "Purple Huge Chroma Butterfly": "85411857304687",
+  "Purple Huge Chroma Swan": "109938539345401",
+  "Red Huge Chroma Butterfly": "85411857304687",
+  "Green Huge Chroma Swan": "109938539345401",
+  "Orange Chroma Phoenix": "124413442059322",
+  "Yellow Huge Chroma Tiger": "95114398104330",
+  "Yellow Huge Chroma Doodle Axolotl": "104790531635237",
+  "Orange Huge Chroma Swan": "109938539345401",
+  "Red Huge Chroma Unicorn": "137010472014317",
+  "Green Huge Chroma Butterfly": "85411857304687",
+  "Purple Huge Chroma Tiger": "95114398104330",
+  "Yellow Huge Chroma Butterfly": "85411857304687",
+  "Green Chroma Tiger": "134096226963252",
+  "Red Huge Chroma Tiger": "95114398104330",
+  "Blue Chroma Tiger": "134096226963252",
+  "Yellow Huge Chroma Unicorn": "137010472014317",
+  "Blue Huge Chroma Snail": "99780016268743",
+  "Blue Chroma Phoenix": "124413442059322",
+  "Orange Huge Chroma Butterfly": "85411857304687",
+  "Red Huge Chroma Snail": "99780016268743",
+  "Yellow Chroma Tiger": "134096226963252",
+  "Red Chroma Phoenix": "124413442059322",
+  "Orange Huge Chroma Snail": "99780016268743",
+  "Purple Chroma Phoenix": "124413442059322",
+  "Red Huge Chroma Phoenix": "79819458470257",
+  "Red Chroma Tiger": "134096226963252",
+  "Green Huge Chroma Snail": "99780016268743",
+  "Orange Huge Chroma Phoenix": "79819458470257"
+};
+const swatch:Record<string,string>={Red:'#ef4444',Green:'#22c55e',Blue:'#3b82f6',Orange:'#f97316',Purple:'#a855f7',Yellow:'#facc15'};
 export function ItemArt({itemName,large=false,compact=false,image,category,variant}: {itemName?:string;large?:boolean;compact?:boolean;image?:VariantView['image'];category?:string;variant?:string}) {
   const [broken,setBroken]=useState('');
   const [loaded,setLoaded]=useState('');
   const shape=large?'aspect-square w-full max-w-[180px]':compact?'h-12 w-12':'h-20 w-20';
   const icon = itemName && (category==='Booths'||category==='Hoverboards') && (!variant||variant==='base'||variant==='normal') ? extraIcons[itemName] : undefined;
-  const url = image?.image.image_url || (icon ? 'https://ps99.biggamesapi.io/image/'+icon : undefined);
+  const preview = !image && category==="Pets" && itemName ? chroma[itemName] : undefined;
+  const url = image?.image.image_url || (preview ? "https://ps99.biggamesapi.io/image/"+preview : undefined) || (icon ? 'https://ps99.biggamesapi.io/image/'+icon : undefined);
   if(url&&broken!==url) {
-    const effect = image?.preview && category === 'Pets' ? variant ?? '' : '';
+    const effect = (image?.preview || preview) && category === 'Pets' ? variant ?? '' : '';
     const rainbow = effect.includes('rainbow');
     const gold = effect.includes('golden') && image?.artworkKey !== 'golden';
     const shiny = effect.includes('shiny');
     const classes = [finish.sprite,rainbow && finish.rainbow,gold && finish.gold,shiny && finish.shiny].filter(Boolean).join(' ');
-    const label = [itemName || 'Item artwork',variant?.replaceAll('-', ' '),effect && 'variant preview'].filter(Boolean).join(' · ');
+    const label = [itemName || 'Item artwork',variant?.replaceAll('-', ' '),preview ? 'base preview with color marker' : effect && 'variant preview'].filter(Boolean).join(' · ');
     return <div title={label} className={'relative shrink-0 overflow-hidden rounded-xl '+shape}>
       <span className={classes} style={effect ? {'--pet-mask': 'url('+JSON.stringify(url)+')'} as CSSProperties : undefined}>
         <Image key={url} crossOrigin={image?.image.source_key==='biggames_artwork' && category==='Pets'?'anonymous':undefined} src={url} alt={label} fill unoptimized sizes={large?'180px':compact?'48px':'80px'} loading="lazy" referrerPolicy="no-referrer" className="object-contain" onLoad={()=>setLoaded(url)} onError={()=>setBroken(url)}/>
+        {preview && itemName && <span aria-hidden className="absolute bottom-0 right-0 z-10 h-3 w-3 rounded-full border border-white" style={{backgroundColor:swatch[itemName.split(" ")[0]]}}/>}
         {loaded===url && <>
           {(rainbow || gold) && <span aria-hidden className={finish.finish+' '+finish.tint}/>}
           {shiny && <>

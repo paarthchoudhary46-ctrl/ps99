@@ -6,6 +6,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
+import {ProfileSwitch} from "@/components/Community";
 import Link from "next/link";
 import { GameArt } from "@/components/ui/GameArt";
 import { Button } from "@/components/ui/Button";
@@ -117,6 +118,7 @@ export function AccountPanel() {
               Sign out
             </Button>
           </div>
+          <ProfileSwitch key={"profile"+id}/>
           <PrivateDashboard key={id} userId={id} />
         </>
       ) : (

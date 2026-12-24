@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 
 type Profile = {name?: string | null; avatar?: string | null};
 export type TraderCard = Profile & {
+  profile?:string|null;
   positive: number; negative: number; rating: boolean | null; reported: boolean;
 };
 type Settings = Profile & {
