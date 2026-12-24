@@ -19,3 +19,6 @@ Use /trading/?create=1 for the dedicated builder. The ad codec reserves a zero r
 Counteroffers reverse the original ad into the sender's perspective. Both sides must be filled. One reply per sender per ad, 20 per sender per rolling day, 40 per ad. The sender and owner see replies in Counteroffers while the ad is active. Interested and declined are owner actions. A sender may withdraw pending or interested replies. Interest is not a sale. Closing or expiring the ad removes its replies from view. Parent cleanup cascades. No Discord messages or channel posts are sent.
 
 Run scripts/test-replies.sql and scripts/test-trade-ads.sql in a rollback transaction. Verify with two consenting Discord accounts before production.
+
+## Unread counteroffers
+Signed-in traders see a count across active pages. The board checks once a minute while visible and on tab return. Refresh the inbox to load new offers. Use Mark as read for an individual update. Owners receive pending and withdrawn events, senders receive interested and declined events. Each transition has one recipient and cannot repeat. A stale acknowledgement cannot clear a new state. Existing active events begin unread. No Discord messages are sent. Run scripts/test-replies.sql in a disposable transaction.

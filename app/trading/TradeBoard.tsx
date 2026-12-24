@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import {
   Plus,
@@ -54,6 +54,10 @@ export function TradeBoard() {
     single = create || inbox ? null : params.get("ad");
   const browse = !create && !inbox && !single;
   const [reply, setReply] = useState<number | null>(null);
+  const account = useRef("");
+  const [viewer, setViewer] = useState("");
+  const [unread, setUnread] = useState<Map<number, string>>(new Map());
+  const [revision, sync] = useState(0);
   const [alias, setAlias] = useState("");
   const [term, search] = useState(""),
     [side, select] = useState("all"),
@@ -75,6 +79,16 @@ export function TradeBoard() {
       const discord = !!session?.user.identities?.some(
         (i) => i.provider === "discord",
       );
+      const id = discord ? session!.user.id : "";
+      if (account.current !== id) {
+        account.current = id;
+        setViewer(id);
+        setUnread(new Map());
+        setRows([]);
+        setReply(null);
+        page([]);
+        notify("");
+      }
       sign(discord);
       setAlias(discord ? "Trader_" + session!.user.id.slice(0, 8) : "");
       if (!discord && _ === "SIGNED_OUT") {
@@ -202,6 +216,7 @@ export function TradeBoard() {
     before,
     mine,
     signed,
+    viewer,
     version,
     code,
     create,
@@ -328,6 +343,59 @@ export function TradeBoard() {
       lock(false);
     }
   }
+  useEffect(() => {
+    const client = getSupabaseClient();
+    if (!viewer || !client) return;
+    let live = true, pending = false;
+    async function check() {
+      if (!client || pending || document.hidden) return;
+      pending = true;
+      try {
+        const { data, error } = await client.rpc("unread_trade_replies");
+        if (!live || account.current !== viewer || error || !Array.isArray(data)) return;
+        const next = new Map<number, string>();
+        for (const row of data) next.set(row.reply_id, row.reply_state);
+        setUnread(next);
+      } catch {
+        // Keep the last successful count until the next check.
+      } finally {
+        pending = false;
+      }
+    }
+    void check();
+    const interval = setInterval(check, 60000);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      live = false;
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [viewer, revision, inbox, version]);
+
+  async function markRead(row: Listing) {
+    const client = getSupabaseClient();
+    if (!client || !viewer || busy || account.current !== viewer) return;
+    lock(true);
+    try {
+      const { data, error } = await client.rpc("read_trade_reply", {
+        p_reply: row.listing_id,
+        p_state: row.reply_status,
+      });
+      if (account.current !== viewer) return;
+      if (error) throw error;
+      if (!data) refresh((v) => v + 1);
+      else setUnread((prev) => {
+        const next = new Map(prev);
+        if (next.get(row.listing_id) === row.reply_status) next.delete(row.listing_id);
+        return next;
+      });
+      sync((v) => v + 1);
+    } catch {
+      if (account.current === viewer) notify("Could not mark as read. Please retry.");
+    } finally {
+      lock(false);
+    }
+  }
   const visible = rows
     .slice(0, 8)
     .filter((r) => !r.expires_at || Date.parse(r.expires_at) > now);
@@ -382,7 +450,9 @@ export function TradeBoard() {
               href="/trading/?inbox=1"
               className={buttonVariants({ variant: "secondary" })}
             >
-              Counteroffers
+              Counteroffers{unread.size > 0 && (
+                <span className="rounded-full bg-violet-600 px-2 text-xs font-bold text-white">{unread.size} unread</span>
+              )}
             </Link>
           )}
           {!create && (
@@ -474,9 +544,12 @@ export function TradeBoard() {
         </section>
       )}
       {inbox && signed && (
-        <Button variant="secondary" onClick={() => refresh((v) => v + 1)}>
-          Refresh counteroffers
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="secondary" onClick={reset}>Refresh counteroffers</Button>
+          <span role="status" className="text-sm font-bold text-accent">
+            {unread.size > 0 ? unread.size + " unread across all pages" : ""}
+          </span>
+        </div>
       )}
       {(create || inbox) && !signed ? (
         <section className={card + " space-y-4 text-center"}>
@@ -569,6 +642,9 @@ export function TradeBoard() {
                   <div className="min-w-0 break-all">
                     <h2 className="font-bold">
                       {ad.alias || "Your offer"}
+                      {inbox && l.reply_status && unread.get(l.listing_id) === l.reply_status && (
+                        <span className="ml-2 rounded-full bg-violet-600 px-2 py-1 text-xs text-white">Unread</span>
+                      )}
                       {l.mine && !inbox ? " · You" : ""}
                     </h2>
                     <span className="flex items-center gap-1 text-xs text-muted">
@@ -647,6 +723,11 @@ export function TradeBoard() {
                     >
                       View original ad
                     </Link>
+                    {l.reply_status && unread.get(l.listing_id) === l.reply_status && (
+                      <Button variant="secondary" disabled={busy} onClick={() => markRead(l)}>
+                        Mark as read
+                      </Button>
+                    )}
                     {l.mine &&
                       ["pending", "interested"].includes(l.reply_status!) && (
                         <Button
