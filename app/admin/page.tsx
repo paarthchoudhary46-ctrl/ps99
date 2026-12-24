@@ -1,4 +1,5 @@
 "use client";
+import {MarketMonitor} from "./MarketMonitor";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState, useEffect, type ReactNode } from "react";
 import Link from "next/link";
@@ -597,6 +598,7 @@ function Desk({ role, personal }: { role: string; personal: boolean }) {
                 Active now counts signed-in accounts seen in a visible tab
                 within five minutes. New accounts use India time.
               </p>
+              {admin && <MarketMonitor/>}
               <button onClick={() => move("tickets")}>Review reports →</button>
             </>
           ) : tab === "settings" && !Array.isArray(data) ? (

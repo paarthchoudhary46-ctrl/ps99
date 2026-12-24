@@ -1,4 +1,5 @@
 "use client";
+import {Freshness, pollMarket} from "./Freshness";
 import {PriceInfo} from "./PriceInfo";
 
 import { rapInsights, recentRapRange, spikeDirection } from "@/lib/rap-insights";
@@ -40,7 +41,7 @@ import {
 } from "@/lib/supabase/public-data";
 import { unwrap } from "@/lib/supabase/catalogue-view";
 import {
-  PriceAge, FetchTime,
+  FetchTime,
   DataNotice,
   LoadingCatalogue,
   ItemArt,
@@ -453,14 +454,21 @@ export function LiveDetail() {
       setError("This item link is incomplete or invalid.");
       return;
     }
-    loadCatalogue({ slug, limit: 1 })
+    let seq=0;
+    function fetchItem(background=false){
+      const id=++seq;
+      loadCatalogue({ slug, limit: 1 })
       .then((r) => {
-        if (current) setPage(r);
+        if (current && id===seq) {setPage(r);setError(null);}
       })
       .catch((err) => {
-        if (current) setError(dataErrorMessage(err));
+        if (current && !background && id===seq) setError(dataErrorMessage(err));
       });
+    }
+    fetchItem();
+    const stop=pollMarket(()=>fetchItem(true));
     return () => {
+      stop();
       current = false;
     };
   }, [slug, retry, initialVariant]);
@@ -659,7 +667,7 @@ export function LiveDetail() {
                       The latest reading was zero. This variant is excluded from price calculations until a positive RAP is reported.
                     </p>
                   )}
-                  {time && (
+                  {time && !label.startsWith("RAP") && (
                     <p className="mt-3 flex flex-wrap items-center gap-1 text-xs">
                       <Clock size={13} className="text-muted" />
                       <FetchTime
@@ -668,7 +676,7 @@ export function LiveDetail() {
                       />
                     </p>
                   )}
-                  {time && label.startsWith("RAP") && <PriceAge time={time} />}
+                  {label.startsWith("RAP") && <div className="mt-3"><Freshness label="RAP fetched" stamp={time}/></div>}
                   {basis && (
                     <p>
                       <FetchTime time={basis} label="Provider observation" />

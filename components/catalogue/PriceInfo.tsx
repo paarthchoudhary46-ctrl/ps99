@@ -1,4 +1,5 @@
 "use client";
+import {Freshness} from "./Freshness";
 import { useEffect, useState } from "react";
 import { getSupabaseClient } from "@/lib/supabase/client";
 type Estimate = {
@@ -71,10 +72,10 @@ export function PriceInfo({ id }: { id: number }) {
       <p className="text-xl font-display font-bold tabular-nums text-accent [overflow-wrap:anywhere]">
         {!result ? "Loading…" : price !== null ? amount(price) + " gems" : result.failed ? "Unavailable" : "Not listed"}
       </p>
+      {r && price !== null && <Freshness label="Value updated" stamp={r.updated}/>}
       {r && price !== null && (
         <p className="text-sm text-muted">
           {[
-            r.updated && "Updated " + date(r.updated),
             r.trend && r.trend !== "Unknown" && "Trend · " + r.trend,
             r.demand && r.demand !== "Unknown" && "Demand · " + r.demand,
             r.interest &&

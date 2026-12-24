@@ -1,4 +1,5 @@
 "use client";
+import {Freshness, pollMarket} from "./Freshness";
 import {usePrices,priceOf,labelOf} from "./PriceInfo";
 import { useRecent } from "./Watchlist";
 import {
@@ -39,7 +40,7 @@ import {
   type RankedPage,
 } from "@/lib/supabase/ranked-catalogue";
 import {
-  PriceAge, ItemArt,
+  ItemArt,
   LoadingCatalogue,
   DataNotice,
   inputClass,
@@ -157,6 +158,9 @@ export function LiveExplorer({
     let active = true;
     setPage(null);
     setError(null);
+    let seq=0;
+    function fetchPage(background=false){
+    const id=++seq;
     const request = privateList
       ? loadWatchlist(savedKey ? savedKey.split(",").map(Number) : [])
       : loadRankedCatalogue({
@@ -170,12 +174,16 @@ export function LiveExplorer({
         });
     request
       .then((p) => {
-        if (active) setPage(p);
+        if (active && id===seq) {setPage(p);setError(null);}
       })
       .catch((e) => {
-        if (active) setError(dataErrorMessage(e));
+        if (active && !background && id===seq) setError(dataErrorMessage(e));
       });
+    }
+    fetchPage();
+    const stop=pollMarket(()=>fetchPage(true));
     return () => {
+      stop();
       active = false;
     };
   }, [
@@ -255,13 +263,10 @@ export function LiveExplorer({
       name={i.item.display_name}
     />
   );
-  const newestFetch = items
-    .flatMap((i) =>
-      i.variants.flatMap((v) =>
-        v.market.flatMap((m) => (m.rap ? [m.rap.fetched_at] : [])),
-      ),
-    )
-    .sort((a, b) => Date.parse(b) - Date.parse(a))[0];
+  const latestTime = (times:(string | undefined | null)[]) =>
+    times.filter((t):t is string=>!!t).sort((a,b)=>Date.parse(b)-Date.parse(a))[0];
+  const newestFetch=latestTime(items.map(i=>i.variants[0].market.find(m=>m.source_key===MARKET_SOURCE)?.rap?.fetched_at));
+  const newestValue=latestTime(items.map(i=>priceOf(model(i))!=null ? model(i)?.updated : undefined));
   const href = (i: ItemView) =>
     detailHref(i.item.slug) +
     (i.variants[0] ? "&variant=" + i.variants[0].variant.id : "");
@@ -574,11 +579,12 @@ export function LiveExplorer({
           </Link>
         </div>
       )}
-      {newestFetch && (
-        <p className="text-xs text-muted">
-          Newest RAP on this page · {new Date(newestFetch).toLocaleString()}{" "}
-          <PriceAge time={newestFetch} />
-        </p>
+      {items.length>0 && (
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 rounded-xl border border-border bg-surface px-3 py-2">
+          <span className="text-xs text-muted">Latest on this page</span>
+          <Freshness label="Value" stamp={newestValue} pending={!estimates} failed={estimates?.failed} />
+          <Freshness label="RAP" stamp={newestFetch}/>
+        </div>
       )}
       {estimates?.failed && <p role="status" className="text-sm text-warning">Values are temporarily unavailable. RAP is shown separately.</p>}
       {error ? (
