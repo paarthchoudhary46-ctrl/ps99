@@ -2,149 +2,153 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
+import {
+  Plus,
+  Search,
+  RefreshCw,
+  ArrowLeft,
+  MessageCircle,
+  Copy,
+  ArrowLeftRight,
+  Clock,
+  SlidersHorizontal,
+} from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/Button";
-import { GameArt, Diamond } from "@/components/ui/GameArt";
-import { ItemArt, inputClass } from "@/components/catalogue/Shared";
+import { GameArt } from "@/components/ui/GameArt";
+import { inputClass } from "@/components/catalogue/Shared";
 import { DISCORD_INVITE } from "@/lib/site";
-import { parseOffer, type OfferSide } from "@/lib/trade-link";
+import { parseAd, parseOffer } from "@/lib/trade-link";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import {
   loadCatalogueByVariantIds,
-  variantLabel,
   type ItemView,
 } from "@/lib/supabase/catalogue-view";
+import { Composer, type Draft } from "./Composer";
+import { Offer, lookup, describe } from "./Offer";
 
-type Listing = {
+type Listing = Draft & {
   listing_id: number;
-  offer: string;
   expires_at: string;
   mine: boolean;
   discord_id: string | null;
 };
-const card = "rounded-2xl border border-border bg-surface p-4 sm:p-6";
-function lookup(items: ItemView[], id: number) {
-  const item = items.find((i) => i.variants.some((v) => v.variant.id === id));
-  const v = item?.variants.find((v) => v.variant.id === id);
-  if (!item || !v) return null;
-  const name = item.item.display_name;
-  const prefix = ["normal", "base"].includes(v.variant.variant_key)
-    ? ""
-    : variantLabel(v.variant) + " ";
-  return { v, name, label: prefix + name, category: item.item.game_category };
-}
-function describe(s: OfferSide, items: ItemView[]) {
-  return [
-    ...s.items.map(({ id, qty }) => qty + "× " + lookup(items, id)?.label),
-    ...(s.gems === "0"
-      ? []
-      : [BigInt(s.gems).toLocaleString("en-US") + " gems"]),
-  ].join(", ");
-}
-function Side({
-  side,
-  items,
-  want,
-}: {
-  side: OfferSide;
-  items: ItemView[];
-  want: boolean;
-}) {
-  return (
-    <div
-      className={
-        "min-w-0 rounded-xl p-4 " +
-        (want ? "bg-violet-400/10" : "bg-sky-400/10")
-      }
-    >
-      <h3 className="mb-3 text-xs font-bold uppercase tracking-widest text-muted">
-        {want ? "Looking for" : "Offering"}
-      </h3>
-      {side.items.map(({ id, qty }) => {
-        const x = lookup(items, id);
-        return x ? (
-          <div
-            key={id}
-            className="flex items-center gap-2 break-words font-semibold"
-          >
-            <ItemArt
-              compact
-              itemName={x.name}
-              variant={x.v.variant.variant_key}
-              category={x.category}
-              image={x.v.image}
-            />
-            <span className="min-w-0">
-              {qty > 1 ? qty + "× " : ""}
-              {x.label}
-            </span>
-          </div>
-        ) : null;
-      })}
-      {side.gems !== "0" && (
-        <p className="break-all font-bold">
-          <Diamond /> {BigInt(side.gems).toLocaleString("en-US")} gems
-        </p>
-      )}
-    </div>
-  );
+const card = "rounded-2xl border border-border bg-surface p-4 sm:p-5";
+const purple = "bg-violet-600 hover:bg-violet-700";
+const blank: Draft = { offer: "", alias: "", description: "" };
+const key = "ps99-draft-v1";
+function elapsed(expiry: string, now: number) {
+  const minutes = Math.floor((now - Date.parse(expiry) + 86400000) / 60000);
+  return minutes < 1
+    ? "Just now"
+    : minutes < 60
+      ? minutes + "m ago"
+      : Math.floor(minutes / 60) + "h ago";
 }
 export function TradeBoard() {
-  const code = useSearchParams().get("offer");
-  const router = useRouter();
-  const [term, search] = useState("");
-  const [mine, filter] = useState(false);
-  const [cursor, page] = useState<number[]>([]);
-  const [signed, sign] = useState(false);
-
+  const params = useSearchParams(),
+    router = useRouter();
+  const code = params.get("offer"),
+    create = params.has("create"),
+    single = params.get("ad");
+  const browse = !create && code === null && single === null;
+  const [term, search] = useState(""),
+    [side, select] = useState("all"),
+    [mine, filter] = useState(false);
+  const [cursor, page] = useState<number[]>([]),
+    before = cursor.at(-1) ?? null;
+  const [signed, sign] = useState(false),
+    [busy, lock] = useState(false);
   const [version, refresh] = useState(0);
-  const [rows, setRows] = useState<Listing[]>([]);
-  const [items, setItems] = useState<ItemView[]>([]);
-  const [status, setStatus] = useState("Loading trades…");
-  const [note, notify] = useState("");
-  const [busy, lock] = useState(false);
-  const [manual, showText] = useState("");
-  const before = cursor.at(-1) ?? null;
+  const [rows, setRows] = useState<Listing[]>([]),
+    [items, setItems] = useState<ItemView[]>([]);
+  const [status, setStatus] = useState("Loading ads…"),
+    [note, notify] = useState(""),
+    [manual, showText] = useState("");
+  const [draft, setDraft] = useState<Draft>(blank);
+  const [now, tick] = useState(() => Date.now());
   useEffect(() => {
     const c = getSupabaseClient();
     if (!c) return;
-    const { data } = c.auth.onAuthStateChange((_, session) =>
-      sign(!!session?.user.identities?.some((i) => i.provider === "discord")),
-    );
-    return () => data.subscription.unsubscribe();
+    const { data } = c.auth.onAuthStateChange((_, session) => {
+      const discord = !!session?.user.identities?.some(
+        (i) => i.provider === "discord",
+      );
+      sign(discord);
+      if (!discord) filter(false);
+    });
+    const timer = setInterval(() => tick(Date.now()), 30000);
+    return () => {
+      clearInterval(timer);
+      data.subscription.unsubscribe();
+    };
   }, []);
   useEffect(() => {
+    if (/(?:^|[?#&])error(?:_code)?=/.test(location.search + location.hash)) {
+      history.replaceState(history.state, "", location.pathname);
+      notify("Discord sign-in was cancelled or could not finish.");
+    }
+    try {
+      const raw = sessionStorage.getItem(key);
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (
+          saved &&
+          parseAd(saved.offer) &&
+          typeof saved.alias === "string" &&
+          typeof saved.description === "string"
+        ) {
+          setDraft(saved);
+          if (
+            saved.resume &&
+            Date.now() - saved.time < 900000 &&
+            location.search === ""
+          ) {
+            sessionStorage.setItem(
+              key,
+              JSON.stringify({ ...saved, resume: false }),
+            );
+            router.replace("/trading/?create=1&offer=" + saved.offer);
+          }
+        }
+      }
+    } catch {}
+  }, [router]);
+  useEffect(() => {
     let live = true;
-    setStatus("Loading trades…");
     showText("");
-    notify("");
+    setStatus("Loading ads…");
     async function load() {
-      let list: Listing[];
+      let list: Listing[] = [];
       if (code !== null) {
-        if (!parseOffer(code)) throw Error();
+        if (!parseAd(code)) throw Error();
         list = [
           {
-            listing_id: 0,
+            ...blank,
             offer: code,
+            listing_id: 0,
             expires_at: "",
             mine: false,
             discord_id: null,
           },
         ];
-      } else {
+      } else if (!create) {
         const c = getSupabaseClient();
-        if (!c) throw Error();
-        const { data, error } = await c.rpc("browse_trades", {
-          p_term: term.trim(),
-          p_mine: mine,
-          p_before: before,
+        if (!c || (single !== null && !/^[1-9]\d{0,14}$/.test(single)))
+          throw Error();
+        const { data, error } = await c.rpc("browse_trade_ads", {
+          p_term: single ? "" : term.trim(),
+          p_side: single ? "all" : side,
+          p_mine: !single && mine,
+          p_before: single ? null : before,
+          p_id: single ? Number(single) : null,
         });
         if (error || !Array.isArray(data)) throw Error();
         list = data;
       }
       const ids = list.slice(0, 8).flatMap((l) => {
-        const sides = parseOffer(l.offer);
-        if (!sides) throw Error();
-        return sides.flatMap((s) => s.items.map((x) => x.id));
+        const parsed = parseAd(l.offer);
+        if (!parsed) throw Error();
+        return parsed.flatMap((s) => s.items.map((i) => i.id));
       });
       const catalogue = ids.length
         ? (await loadCatalogueByVariantIds([...new Set(ids)], true)).items
@@ -153,6 +157,7 @@ export function TradeBoard() {
       if (live) {
         setRows(list);
         setItems(catalogue);
+        tick(Date.now());
         setStatus("");
       }
     }
@@ -163,208 +168,393 @@ export function TradeBoard() {
             setStatus(
               code !== null
                 ? "Could not load the full offer. Check the link or try again."
-                : "Could not load trades. Please retry.",
+                : "Could not load ads. Please retry.",
             );
         }),
-      term ? 350 : 0,
+      term && browse ? 300 : 0,
     );
     return () => {
       live = false;
       clearTimeout(timer);
     };
-  }, [term, mine, before, version, code, signed]);
-  useEffect(() => {
-    if (/(?:^|[?#&])error(?:_code)?=/.test(location.search + location.hash)) {
-      history.replaceState(history.state, "", location.pathname);
-      notify("Discord sign-in was cancelled or could not finish. Try again.");
-    }
-  }, []);
-  async function login() {
-    const c = getSupabaseClient();
-    if (!c) return;
+  }, [term, side, before, mine, signed, version, code, create, single, browse]);
+  function save(d: Draft, resume = false) {
+    setDraft(d);
     try {
-      if (code && parseOffer(code)) sessionStorage.setItem("ps99-offer", code);
-      else sessionStorage.removeItem("ps99-offer");
+      sessionStorage.setItem(
+        key,
+        JSON.stringify({ ...d, resume, time: Date.now() }),
+      );
+      return true;
     } catch {
-      notify("Enable browser storage to sign in.");
+      return false;
+    }
+  }
+  async function login(d?: Draft) {
+    const c = getSupabaseClient();
+    if (!c) return notify("Account connection unavailable.");
+    if (d && !save(d, true))
+      return notify(
+        "Enable browser storage to keep this offer during sign-in.",
+      );
+    try {
+      if (!d) sessionStorage.removeItem(key);
+      const { error } = await c.auth.signInWithOAuth({
+        provider: "discord",
+        options: { redirectTo: location.origin + "/trading/" },
+      });
+      if (error) throw error;
+    } catch {
+      notify("Discord sign-in unavailable.");
+    }
+  }
+  async function submit(d: Draft, publish: boolean) {
+    notify("");
+    if (!publish) {
+      save(d);
+      router.push("/trading/?offer=" + d.offer);
       return;
     }
-    const { error } = await c.auth.signInWithOAuth({
-      provider: "discord",
-      options: { redirectTo: location.origin + "/trading/" },
-    });
-    if (error) notify("Discord sign-in unavailable.");
-  }
-  useEffect(() => {
-    if (!signed || code !== null) return;
-    try {
-      const saved = sessionStorage.getItem("ps99-offer");
-      sessionStorage.removeItem("ps99-offer");
-      if (saved && parseOffer(saved))
-        router.replace("/trading/?offer=" + saved);
-    } catch {
-      notify("Could not restore the offer on this device.");
-    }
-  }, [signed, code, router]);
-  async function edit(id?: number, completed = false) {
+    if (!signed) return login(d);
     const c = getSupabaseClient();
-    if (busy || !c) return;
+    if (!c || busy) return;
     lock(true);
     try {
-      const result = id
-        ? await c.rpc("close_trade", { p_id: id, p_completed: completed })
-        : await c.rpc("post_trade", { p_offer: code });
-      if (result.error || !result.data) throw Error();
+      const { data, error } = await c.rpc("post_trade_ad", {
+        p_offer: d.offer,
+        p_alias: d.alias,
+        p_description: d.description,
+      });
+      if (error || !data) {
+        notify(
+          error?.message.includes("limit")
+            ? "Check for a duplicate ad or a posting limit. Wait a minute between posts."
+            : "Could not post. Check your Discord login, nickname and items.",
+        );
+        return;
+      }
+      try {
+        sessionStorage.removeItem(key);
+      } catch {}
+      setDraft(blank);
       page([]);
       search("");
+      select("all");
       filter(true);
-      refresh((x) => x + 1);
-      if (!id) router.push("/trading/");
+      router.push("/trading/?ad=" + data);
+      notify("Trade ad published for 24 hours.");
     } catch {
       notify(
-        id
-          ? "Could not close listing. Refresh and try again."
-          : "Could not publish. Check your Discord login, duplicates and posting limits.",
+        "Could not confirm publication. Check My ads before trying again.",
       );
     } finally {
       lock(false);
     }
   }
+  async function closeAd(id: number, completed: boolean) {
+    const c = getSupabaseClient();
+    if (!c || busy) return;
+    if (
+      !window.confirm(
+        completed
+          ? "Mark this ad completed and remove it from search?"
+          : "Cancel this trade ad?",
+      )
+    )
+      return;
+    lock(true);
+    try {
+      const { data, error } = await c.rpc("close_trade", {
+        p_id: id,
+        p_completed: completed,
+      });
+      if (error || !data) throw Error();
+      page([]);
+      refresh((x) => x + 1);
+      notify(completed ? "Ad marked completed." : "Ad cancelled.");
+      if (single) router.replace("/trading/");
+    } catch {
+      notify("Unable to close this ad. Please refresh.");
+    } finally {
+      lock(false);
+    }
+  }
+  const initial =
+    code && draft.offer === code ? draft : { ...blank, offer: code ?? "" };
+  const visible = rows
+    .slice(0, 8)
+    .filter((r) => !r.expires_at || Date.parse(r.expires_at) > now);
+  function reset() {
+    page([]);
+    search("");
+    filter(false);
+    select("all");
+    notify("");
+    refresh((x) => x + 1);
+  }
   return (
-    <div className="space-y-5">
-      <header
-        className={
-          card +
-          " flex flex-wrap items-center gap-4 bg-gradient-to-r from-sky-400/10 to-violet-400/10"
-        }
-      >
-        <GameArt name="booth" className="w-16 sm:w-24" />
-        <div className="min-w-0 flex-1">
-          <h1 className="text-3xl font-black tracking-tight">
-            {code !== null ? "Trade preview" : "Trade board"}
+    <div className="mx-auto max-w-5xl space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-black tracking-tight sm:text-4xl">
+            {create
+              ? "Create trade ad"
+              : code !== null
+                ? "Trade preview"
+                : single
+                  ? "Trade ad"
+                  : "Trade ads"}
           </h1>
           <p className="mt-1 text-sm text-muted">
-            Compare offers here. Negotiate in Discord and trade in game.
+            {create
+              ? "Choose what you have and what you want."
+              : "Find your next trade and connect on Discord."}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            className={buttonVariants()}
-            href={code !== null ? "/trading/" : "/calculator/"}
-          >
-            {code !== null ? "Browse trades" : "+ Create offer"}
-          </Link>
-          {signed ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {!browse && (
             <Link
-              href="/account/"
               className={buttonVariants({ variant: "secondary" })}
+              onClick={reset}
+              href="/trading/"
             >
-              My account
+              <ArrowLeft size={16} />
+              Browse trades
             </Link>
-          ) : (
-            <Button className="bg-[#5865f2] hover:bg-[#4955d7]" onClick={login}>
+          )}
+          {browse && !signed && (
+            <Button variant="secondary" onClick={() => login()}>
               Sign in with Discord
             </Button>
           )}
-          <a
-            href={DISCORD_INVITE}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonVariants({ variant: "secondary" })}
-          >
-            Join Discord ↗
-          </a>
+          {!create && (
+            <Link
+              href="/trading/?create=1"
+              onClick={() => notify("")}
+              className={buttonVariants() + " " + purple}
+            >
+              <Plus size={18} />
+              Create trade ad
+            </Link>
+          )}
         </div>
       </header>
-      {code === null && (
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            value={term}
-            maxLength={80}
-            className={inputClass + " flex-1 basis-56"}
-            aria-label="Search offers"
-            placeholder="Search both sides by item name…"
-            onChange={(e) => {
-              page([]);
-              search(e.target.value);
-            }}
-          />
-          {signed && (
-            <Button
-              variant={mine ? "primary" : "secondary"}
+      {browse && (
+        <section className={card + " space-y-3"}>
+          <div className="flex items-center justify-between">
+            <label
+              htmlFor="trade-search"
+              className="flex items-center gap-2 font-semibold"
+            >
+              <Search size={17} />
+              Search items
+            </label>
+            <button
+              className="flex items-center gap-2 text-sm text-muted hover:text-accent"
               onClick={() => {
-                filter(!mine);
                 page([]);
+                refresh((x) => x + 1);
               }}
             >
-              {mine ? "Show all" : "My listings"}
-            </Button>
-          )}
-          <Button variant="secondary" onClick={() => refresh((x) => x + 1)}>
-            Refresh
-          </Button>
-        </div>
+              <RefreshCw size={14} />
+              Refresh
+            </button>
+          </div>
+          <input
+            type="search"
+            id="trade-search"
+            className={inputClass}
+            placeholder="Search by pet, item, or gems…"
+            value={term}
+            maxLength={80}
+            onChange={(e) => {
+              search(e.target.value);
+              page([]);
+            }}
+          />
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="hidden items-center gap-2 text-muted sm:flex">
+              <SlidersHorizontal size={15} />
+              Search in
+            </span>
+            <div className="flex rounded-xl bg-background p-1">
+              {["all", "offering", "requesting"].map((s) => (
+                <button
+                  key={s}
+                  aria-pressed={s === side}
+                  onClick={() => {
+                    select(s);
+                    page([]);
+                  }}
+                  className={
+                    "rounded-lg px-3 py-2 text-xs font-bold capitalize sm:text-sm " +
+                    (side === s
+                      ? "bg-violet-600 text-white"
+                      : "text-muted hover:text-foreground")
+                  }
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+            {signed && (
+              <button
+                aria-pressed={mine}
+                className={
+                  "ml-auto rounded-xl border border-border px-4 py-2 font-bold " +
+                  (mine ? "bg-violet-600 text-white" : "bg-surface-2")
+                }
+                onClick={() => {
+                  filter(!mine);
+                  page([]);
+                }}
+              >
+                My ads
+              </button>
+            )}
+          </div>
+        </section>
       )}
       {status ? (
         <div role="status" className={card}>
           {status}{" "}
           {status.startsWith("Could") && (
-            <Button onClick={() => refresh((x) => x + 1)}>Retry</Button>
+            <Button onClick={() => refresh((v) => v + 1)}>Retry</Button>
           )}
         </div>
-      ) : !rows.length ? (
-        <section className={card + " text-center"}>
-          <GameArt name="cat" className="mx-auto mb-3 w-20" />
+      ) : create ? (
+        <Composer
+          key={code || "new"}
+          initial={initial}
+          catalogue={items}
+          signed={signed}
+          onSubmit={submit}
+          busy={busy}
+        />
+      ) : !visible.length ? (
+        <section className={card + " py-10 text-center"}>
+          <GameArt name="booth" className="mx-auto mb-3 w-24" />
           <h2 className="text-xl font-bold">
-            {term
-              ? "No matching offers"
-              : mine
-                ? "No open listings of yours"
-                : "No open listings yet"}
+            {single
+              ? "Ad expired or closed"
+              : term
+                ? "No matching ads"
+                : mine
+                  ? "No active ads of yours"
+                  : "No active trade ads yet"}
           </h2>
-          <p className="my-3 text-muted">
-            Build a trade in the calculator and copy it to the Discord trading
-            channel.
+          <p className="my-3 text-sm text-muted">
+            {term
+              ? "Try a shorter name or search both sides."
+              : "Offer a pet, item or gems. You can leave requests open."}
           </p>
-          <Link className="font-bold text-accent" href="/calculator/">
-            Build an offer →
-          </Link>
+          {term || mine || cursor.length ? (
+            <button onClick={reset} className="font-bold text-accent">
+              Clear filters
+            </button>
+          ) : (
+            <Link className="font-bold text-accent" href="/trading/?create=1">
+              Create an ad →
+            </Link>
+          )}
         </section>
       ) : (
-        rows.slice(0, 8).map((l) => {
-          const [a, b] = parseOffer(l.offer)!;
-          const text =
-            "Offering: " +
-            describe(a, items) +
-            "\nLooking for: " +
-            describe(b, items);
+        visible.map((l) => {
+          const sides = parseAd(l.offer)!;
+          const ad = l.listing_id ? l : initial;
+          const url = l.listing_id
+            ? "/trading/?ad=" + l.listing_id
+            : "/trading/?offer=" + l.offer;
           return (
-            <article className={card + " space-y-4"} key={l.listing_id}>
-              {l.expires_at && (
-                <p className="text-xs text-muted">
-                  #{l.listing_id} · Expires{" "}
-                  {new Date(l.expires_at).toLocaleString()}
-                </p>
-              )}
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Side side={a} items={items} want={false} />
-                <Side side={b} items={items} want />
+            <article
+              key={l.listing_id}
+              className={card + " space-y-4 border-violet-400/30"}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-violet-500/20 text-lg font-black">
+                    {ad.alias[0]?.toUpperCase() || "?"}
+                  </span>
+                  <div className="min-w-0 break-all">
+                    <h2 className="font-bold">
+                      {ad.alias || "Your offer"}
+                      {l.mine ? " · You" : ""}
+                    </h2>
+                    <span className="flex items-center gap-1 text-xs text-muted">
+                      <Clock size={12} />
+                      {l.expires_at ? (
+                        <Link
+                          title={
+                            "Expires " + new Date(l.expires_at).toLocaleString()
+                          }
+                          href={url}
+                        >
+                          {elapsed(l.expires_at, now)} · #{l.listing_id}
+                        </Link>
+                      ) : (
+                        "Preview only"
+                      )}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {!!l.listing_id &&
+                    !l.mine &&
+                    (signed &&
+                    l.discord_id &&
+                    /^\d{15,21}$/.test(l.discord_id) ? (
+                      <a
+                        className={
+                          buttonVariants({ size: "sm" }) + " " + purple
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        href={"https://discord.com/users/" + l.discord_id}
+                      >
+                        <MessageCircle size={15} />
+                        Discord
+                      </a>
+                    ) : (
+                      <Button size="sm" onClick={() => login()}>
+                        Sign in to contact
+                      </Button>
+                    ))}
+                  {parseOffer(l.offer) && (
+                    <Link
+                      className={buttonVariants({
+                        size: "sm",
+                        variant: "secondary",
+                      })}
+                      href={"/calculator/?offer=" + l.offer}
+                    >
+                      <ArrowLeftRight size={15} />
+                      Compare RAP
+                    </Link>
+                  )}
+                </div>
               </div>
+              <Offer items={items} sides={sides} />
+              {ad.description && (
+                <div className="rounded-xl border border-border p-3">
+                  <h3 className="mb-1 text-xs font-bold text-muted">
+                    Description
+                  </h3>
+                  <p className="break-words text-sm">{ad.description}</p>
+                </div>
+              )}
               <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  className={buttonVariants({ variant: "secondary" })}
-                  href={"/calculator/?offer=" + l.offer}
-                >
-                  Compare RAP
-                </Link>
                 <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={async () => {
                     const msg =
-                      text +
+                      "Offering: " +
+                      describe(sides[0], items) +
+                      "\nLooking for: " +
+                      describe(sides[1], items) +
                       "\n" +
                       location.origin +
-                      "/trading/?offer=" +
-                      l.offer;
+                      url;
                     try {
                       await navigator.clipboard.writeText(msg);
                       notify("Copied. Paste your offer in #trading.");
@@ -373,48 +563,42 @@ export function TradeBoard() {
                     }
                   }}
                 >
+                  <Copy size={14} />
                   Copy for Discord
                 </Button>
-                {code !== null && signed && (
-                  <Button disabled={busy} onClick={() => edit()}>
-                    Publish for 24h
-                  </Button>
-                )}
                 {l.mine ? (
                   <>
                     <Button
+                      size="sm"
                       disabled={busy}
-                      onClick={() => edit(l.listing_id, true)}
+                      onClick={() => closeAd(l.listing_id, true)}
                     >
                       Mark completed
                     </Button>
                     <Button
+                      size="sm"
                       disabled={busy}
                       variant="secondary"
-                      onClick={() => edit(l.listing_id)}
+                      onClick={() => closeAd(l.listing_id, false)}
                     >
-                      Cancel listing
+                      Cancel ad
                     </Button>
                   </>
                 ) : (
-                  l.discord_id &&
-                  signed &&
-                  /^\d{15,21}$/.test(l.discord_id) && (
-                    <a
-                      className="font-bold text-accent"
-                      href={"https://discord.com/users/" + l.discord_id}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                  !l.listing_id && (
+                    <Link
+                      className={buttonVariants({ size: "sm" }) + " " + purple}
+                      href={"/trading/?create=1&offer=" + l.offer}
                     >
-                      Contact trader ↗
-                    </a>
+                      Edit &amp; publish
+                    </Link>
                   )
                 )}
               </div>
-              {code !== null && (
-                <p className="text-sm text-muted">
-                  Anyone with this link can view the offer. The link doesn’t
-                  verify ownership or publish a listing.
+              {!l.listing_id && (
+                <p className="text-xs text-muted">
+                  Preview links share items and gems only. Review your ad before
+                  publishing.
                 </p>
               )}
             </article>
@@ -423,17 +607,25 @@ export function TradeBoard() {
       )}
       {manual && (
         <textarea
-          readOnly
-          onFocus={(e) => e.target.select()}
           className={inputClass + " h-32"}
+          readOnly
           aria-label="Copy offer manually"
+          onFocus={(e) => e.target.select()}
           value={manual}
         />
       )}
-      <p role="status" className="text-sm font-semibold text-accent">
-        {note}
-      </p>
-      {!status && code === null && (
+      {note && (
+        <p
+          className="sticky bottom-4 z-10 rounded-xl border border-border bg-surface-2 p-3 text-sm font-semibold shadow-lg"
+          role="status"
+        >
+          {note}{" "}
+          <button className="float-right" onClick={() => notify("")}>
+            Dismiss
+          </button>
+        </p>
+      )}
+      {browse && !status && (
         <div className="flex gap-2">
           {!!cursor.length && (
             <Button onClick={() => page(cursor.slice(0, -1))}>Previous</Button>
@@ -445,15 +637,20 @@ export function TradeBoard() {
           )}
         </div>
       )}
-      <aside className="space-y-2 text-sm text-muted">
+      <aside className="space-y-1 text-xs leading-relaxed text-muted">
         <p>
-          Publishing shares your Discord profile with signed-in Discord traders.
-          Up to 3 open listings, 10 per day and 1 per minute.
+          Ad names and offers are unverified. Check quantities in game. Never
+          share login codes.{" "}
+          <a
+            href={DISCORD_INVITE}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-bold text-accent"
+          >
+            Join Discord ↗
+          </a>
         </p>
-        <p>
-          Offers are unverified. Check the variant, quantity and gems in the
-          game before accepting. Never share a login code.
-        </p>
+        <p>3 active ads · 10 posts per 24 hours · 1 minute between posts.</p>
       </aside>
     </div>
   );

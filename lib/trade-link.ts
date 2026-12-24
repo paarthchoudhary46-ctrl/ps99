@@ -27,3 +27,19 @@ export function encodeOffer(a: OfferSide, b: OfferSide) {
     )
     .join("~");
 }
+
+// Only the trading board accepts an open request. Calculators still need both sides.
+export function parseAd(code: string): [OfferSide, OfferSide] | null {
+  if (!code.endsWith("~0")) return parseOffer(code);
+  if (/^\d{1,20}~0$/.test(code)) {
+    const gems = code.slice(0, -2);
+    return gems !== "0" && isWholeGemAmount(gems)
+      ? [
+          { gems, items: [] },
+          { gems: "0", items: [] },
+        ]
+      : null;
+  }
+  const sides = parseOffer(code.slice(0, -1) + "1");
+  return sides ? [sides[0], { gems: "0", items: [] }] : null;
+}

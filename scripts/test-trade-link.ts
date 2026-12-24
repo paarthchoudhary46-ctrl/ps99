@@ -21,3 +21,9 @@ for (const code of [
   assert.equal(parseOffer(code), null);
 }
 console.log("Trade links passed");
+import { parseAd } from "../lib/trade-link";
+assert.deepEqual(parseAd("0,12889.1~0")?.[1], { gems: "0", items: [] });
+assert.equal(parseAd("123~0")?.[0].gems, "123");
+for (const s of ["0~0", "00~0", "0~10", "0,1.1~0,1.1", "3~10"])
+  assert.equal(parseAd(s), null);
+console.log("PASS open ads and invalid sides");

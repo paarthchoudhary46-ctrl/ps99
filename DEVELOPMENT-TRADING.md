@@ -11,3 +11,9 @@ The calculator encodes only public variant IDs, quantities and gem amounts in li
 Discord sign-in is enabled on the development project. The provider credentials stay in Supabase. Use https://nxwjzeriavnpcnhzotbz.supabase.co/auth/v1/callback in Discord and allow https://development.ps99-values-4xz.pages.dev/trading/ in Supabase redirect settings. Keep credentials out of Next.js and Git. Test as two consenting accounts before launch. Use the development hostname for login.
 
 Run node --import tsx scripts/test-trade-link.ts and npm run build. The SQL test in scripts/test-board.sql must run in a disposable database or a rolled-back transaction as administrator.
+
+## Trade ads
+
+Use /trading/?create=1 for the dedicated builder. The ad codec reserves a zero request for open offers, which do not have a calculator comparison. Draft URLs carry items and gem amounts only. The nickname and description are restored in the current tab and published only by explicit confirmation. Published links use the listing ID, expire with the listing and exclude Discord IDs. Nicknames are self-selected. No Discord username, private profile name, demand rating or community valuation is inferred.
+
+Run node --import tsx scripts/test-trade-link.ts. scripts/test-trade-ads.sql checks owner access, side filters and open offers using a temporary test identity in a rolled-back transaction.
