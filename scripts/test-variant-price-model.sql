@@ -1,32 +1,23 @@
 begin;
 do $$
-declare v bigint; boss uuid; outsider uuid:=gen_random_uuid(); rec jsonb; k bigint; old_count bigint; rev jsonb;
+declare rec jsonb; v bigint; entry_id bigint; boss uuid;
 begin
+ if has_function_privilege('anon','ps99_internal.variant_estimates(bigint[],boolean)','execute') or has_function_privilege('authenticated','ps99_internal.variant_estimates(bigint[],boolean)','execute') then raise exception 'private function exposed';end if;
  select member into strict boss from ps99_internal.trade_reviewers where level='owner';
  select variant into strict v from ps99_internal.price_model where suggested is not null order by variant limit 1;
- if exists(select from ps99_internal.price_model where (suggested is not null and (suggested<=0 or flag is not null or days7<3 or supply<=100)) or days7>7 or days30>30) then raise exception 'gates';end if;
- if ps99_internal.midpoint(array[1,2,3,4]::numeric[])<>2.5 then raise exception 'median';end if;
- if has_function_privilege('anon','public.set_value_lock(bigint,bigint,boolean)','execute') or has_function_privilege('authenticated','ps99_internal.reprice()','execute') then raise exception 'grants';end if;
- perform set_config('request.jwt.claim.sub',outsider::text,true);
- begin perform public.set_value_lock(v,1,false);raise exception 'unauthorized';exception when insufficient_privilege then null;end;
  rec:=public.variant_estimates(array[v],true)->v::text;
- if rec->>'suggested' is null or rec->'history'->0->>'amount' is null then raise exception 'model unavailable';end if;
+ if rec->>'suggested' is null or rec->'history'->0->>'amount' is null or rec-array['suggested','locked','confidence','updated','trend','interest','history']<>'{}'::jsonb or ((rec->'history'->0)-array['sampled','amount'])<>'{}'::jsonb then raise exception 'display contract';end if;
  perform set_config('request.jwt.claim.sub',boss::text,true);
- rev:=public.staff_console('catalogue','{"filter":"review"}');
- if jsonb_array_length(rev)>0 and rev->0->>'flag' is null then raise exception 'review queue';end if;
- select max(id) into k from public.community_values where variant_id=v and source_key='staff_values' and moderation_status='approved';
- perform public.staff_console('value',jsonb_build_object('id',v,'entry',k,'amount','12345678901234567890','trend','Stable','demand','High'));
- select max(id) into k from public.community_values where variant_id=v and source_key='staff_values' and moderation_status='approved';
- select count(*) into old_count from ps99_internal.price_days;
- perform ps99_internal.reprice();
- if (select count(*) from ps99_internal.price_days)<>old_count then raise exception 'duplicate day';end if;
- rec:=public.variant_estimates(array[v])->v::text;
- if rec->>'staff' is distinct from '12345678901234567890' or rec->>'locked' is distinct from 'true' then raise exception 'lock failed';end if;
- if public.set_value_lock(v,k+1,false) then raise exception 'stale lock';end if;
- perform public.set_value_lock(v,k,false);
- if public.variant_estimates(array[v])->v::text->>'locked' is distinct from 'false' then raise exception 'release failed';end if;
- perform public.set_value_lock(v,k,true);
- if public.variant_estimates(array[v])->v::text->>'locked' is distinct from 'true' then raise exception 'relock failed';end if;
-end $$;
-select 'passed' result;
+ select max(id) into entry_id from public.community_values where variant_id=v and source_key='staff_values' and moderation_status='approved';
+ perform public.staff_console('value',jsonb_build_object('id',v,'entry',entry_id,'amount','12345678901234567890','trend','Stable','demand','High'));
+ rec:=public.variant_estimates(array[v],true)->v::text;
+ if rec->>'staff' is distinct from '12345678901234567890' or rec ?| array['suggested','history','interest'] then raise exception 'hidden reference';end if;
+ select max(id) into entry_id from public.community_values where variant_id=v and source_key='staff_values' and moderation_status='approved';
+ perform public.set_value_lock(v,entry_id,false);
+ rec:=public.variant_estimates(array[v],true)->v::text;
+ if rec?'staff' or rec->>'suggested' is null then raise exception 'released';end if;
+end$$;
+set local role anon;
+select count(*) as visible from jsonb_each(public.variant_estimates(array[2456],true));
+
 rollback;

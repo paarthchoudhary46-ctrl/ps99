@@ -11,7 +11,6 @@ type Row = {
   suggestion: string | null;
   rap: string | null;
   flag: string | null;
-  days7: number;
   confidence: string;
   interest: string;
   modeltrend: string;
@@ -938,7 +937,7 @@ function Desk({ role, personal }: { role: string; personal: boolean }) {
                     </p>
                     {r.sampled && (
                       <p>
-                        {r.days7}/7 days · Trend {r.modeltrend} · Interest{" "}
+                        Trend {r.modeltrend} · Interest{" "}
                         {r.interest} · {date(r.sampled)}
                       </p>
                     )}
