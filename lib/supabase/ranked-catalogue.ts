@@ -1,7 +1,7 @@
 import { getSupabaseClient } from './client';
 import { CatalogueError, loadCatalogueByVariantIds, type ItemView, type CataloguePage } from './catalogue-view';
 export const SORTS = ['rap-desc','rap-asc','exists-desc','exists-asc','name'] as const;
-export const VARIANTS = ['','normal','golden','rainbow','shiny','golden-shiny','rainbow-shiny'] as const;
+export const VARIANTS = ['','all','normal','golden','rainbow','shiny','golden-shiny','rainbow-shiny'] as const;
 export type RankSort = typeof SORTS[number];
 export type RankFilters = { search?:string; category?:string; kind?:string; variant?:string; sort?:RankSort; offset?:number; limit?:number };
 export type RankedPage = CataloguePage & { total:number };

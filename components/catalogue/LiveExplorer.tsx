@@ -8,7 +8,7 @@ import {
   loadWatchlist,
   SinceSaved,
 } from "./Watchlist";
-import { Diamond, GameArt } from "@/components/ui/GameArt";
+import { Diamond } from "@/components/ui/GameArt";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -47,46 +47,34 @@ import {
   compactValue,
 } from "./Shared";
 
-const COLLECTIONS = [
-  "Pets",
-  "Eggs",
-  "Booths",
-  "Hoverboards",
-  "Enchants",
-  "Potions",
-  "XPPotions",
-  "Charms",
-  "MiscItems",
-  "Lootboxes",
-  "Ultimates",
-  "Fruits",
-  "Seeds",
-  "Boxes",
-] as const;
-const tabArt = {
-  "All items": "gem",
-  Huge: "huge",
-  Titanic: "titanic",
-  Gargantuan: "giant",
-  Pets: "cat",
-  Eggs: "egg",
-  Enchants: "enchant",
-  Booths: "booth",
-  Hoverboards: "board",
-} as const;
-const tabs = [
-  ["All items", "", ""],
-  ["Huge", "Pets", "Huge"],
-  ["Titanic", "Pets", "Titanic"],
-  ["Gargantuan", "Pets", "Gargantuan"],
+const categories = [
+  ["All", "", ""],
+  ["Gargantuans", "Pets", "Gargantuan"],
+  ["Titanics", "Pets", "Titanic"],
+  ["Huges", "Pets", "Huge"],
   ["Pets", "Pets", ""],
   ["Eggs", "Eggs", ""],
-  ["Enchants", "Enchants", ""],
-  ["Booths", "Booths", ""],
-  ["Hoverboards", "Hoverboards", ""],
+  ["Misc", "Misc", ""],
+] as const;
+
+const miscTypes = [
+  ["Misc", "All Misc"],
+  ["Booths", "Booths"],
+  ["Boxes", "Boxes"],
+  ["Charms", "Charms"],
+  ["Enchants", "Enchants"],
+  ["Fruits", "Fruits"],
+  ["Hoverboards", "Hoverboards"],
+  ["Lootboxes", "Lootboxes"],
+  ["MiscItems", "Other items"],
+  ["Potions", "Potions"],
+  ["Seeds", "Seeds"],
+  ["Ultimates", "Ultimates"],
+  ["XPPotions", "XP potions"],
 ] as const;
 const variantNames = [
   "Default variant",
+  "All variants",
   "Normal",
   "Golden",
   "Rainbow",
@@ -267,27 +255,13 @@ export function LiveExplorer({
       name={i.item.display_name}
     />
   );
-  const categories: readonly (readonly [string, string, string])[] = [
-    ...tabs,
-    ...COLLECTIONS.filter((c) => !tabs.some((t) => t[1] === c)).map(
-      (c) =>
-        [
-          c === "MiscItems"
-            ? "Misc. items"
-            : c === "XPPotions"
-              ? "XP potions"
-              : c,
-          c,
-          "",
-        ] as const,
-    ),
-  ];
+  const inMisc = miscTypes.some(([key]) => key === category);
   const selected = categories.findIndex(
-    ([, c, k]) => category === c && kind === k,
+    ([, c, k]) => c === (inMisc ? "Misc" : category) && kind === k,
   );
   function choose(index: number) {
     const [, category, kind] = categories[index];
-    apply({ category, kind, variant: "" });
+    apply({ category, kind, variant: variant === "all" ? "all" : "" });
   }
   const href = (i: ItemView) =>
     detailHref(i.item.slug) +
@@ -347,33 +321,25 @@ export function LiveExplorer({
         className={
           privateList
             ? ""
-            : "lg:grid lg:grid-cols-[168px_minmax(0,1fr)] xl:grid-cols-[190px_minmax(0,1fr)] lg:gap-5"
+            : "lg:grid lg:grid-cols-[204px_minmax(0,1fr)] xl:grid-cols-[236px_minmax(0,1fr)] lg:gap-6"
         }
       >
         {!privateList && (
           <aside aria-label="Categories" className="hidden lg:block">
-            <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto space-y-1 pr-1">
+            <div className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto space-y-2.5 p-1">
               {categories.map(([label], idx) => (
                 <button
                   key={label}
                   type="button"
                   aria-pressed={idx === selected}
                   className={
-                    "market-tab flex w-full items-center gap-2 text-left " +
-                    (idx === selected ? "market-tab-active" : "")
+                    "block w-full rounded-xl border px-5 py-3 text-left text-lg font-bold tracking-tight transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent " +
+                    (idx === selected
+                      ? "border-primary bg-gradient-to-br from-primary to-primary-hover text-white shadow-md"
+                      : "border-border bg-surface text-foreground hover:border-accent/60 hover:bg-surface-2")
                   }
                   onClick={() => choose(idx)}
                 >
-                  {label in tabArt ? (
-                    <GameArt
-                      name={tabArt[label as keyof typeof tabArt]}
-                      className="h-5 w-5"
-                    />
-                  ) : (
-                    <span aria-hidden className="w-5 text-center text-accent">
-                      ·
-                    </span>
-                  )}
                   {label}
                 </button>
               ))}
@@ -497,8 +463,8 @@ export function LiveExplorer({
                   Actual sale prices may differ.
                 </p>
               )}
-              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2 [&_select]:min-w-0 [&_select]:max-w-full">
-                <label className="col-span-2 min-w-0 text-xs font-medium text-muted sm:col-span-1 lg:hidden">
+              <div className={"mt-3 grid grid-cols-2 gap-2 [&_select]:min-w-0 [&_select]:max-w-full " + (inMisc ? "sm:grid-cols-4 lg:grid-cols-3" : "sm:grid-cols-3 lg:grid-cols-2")}>
+                <label className={"min-w-0 text-xs font-medium text-muted lg:hidden " + (inMisc ? "" : "col-span-2 sm:col-span-1")}>
                   Category
                   <select
                     className={inputClass + " mt-1"}
@@ -515,7 +481,16 @@ export function LiveExplorer({
                     ))}
                   </select>
                 </label>
-                <label className="text-xs font-medium text-muted">
+                {inMisc && (
+                  <label className="min-w-0 text-xs font-medium text-muted">
+                    Item type
+                    <select className={inputClass + " mt-1"} value={category}
+                      onChange={e => apply({category:e.target.value,kind:"",variant:variant==="all"?"all":""})}>
+                      {miscTypes.map(([key,label]) => <option key={key} value={key}>{label}</option>)}
+                    </select>
+                  </label>
+                )}
+                <label className="min-w-0 text-xs font-medium text-muted">
                   Variant
                   <select
                     value={variant}
