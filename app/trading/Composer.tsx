@@ -1,3 +1,64 @@
+import { GameArt } from "@/components/ui/GameArt";
+const intents = [
+  ["Upgrade", "titanic", "Fewer, bigger pets"],
+  ["Downgrade", "huge", "More, smaller pets"],
+  ["Adds", "diamonds", "Extras on top"],
+  ["Offers", "present", "All offers welcome"],
+] as const;
+export function preference(text: string) {
+  return intents.find(([label]) => text.startsWith("[" + label + "]"));
+}
+export function Preferences({
+  value,
+  onPick,
+}: {
+  value: string;
+  onPick?: (v: string) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {intents.map(([label, art, hint]) => {
+        const selected = value === label;
+        const block = (
+          <>
+            <GameArt name={art} className="h-10 w-10 object-contain" />
+            <span>
+              {label}
+              {onPick && (
+                <small className="block font-normal text-muted">{hint}</small>
+              )}
+            </span>
+          </>
+        );
+        if (!onPick)
+          return selected ? (
+            <span
+              key={label}
+              className="inline-flex items-center gap-2 rounded-xl bg-violet-500/10 px-3 text-sm font-bold"
+            >
+              {block}
+            </span>
+          ) : null;
+        return (
+          <button
+            key={label}
+            type="button"
+            aria-pressed={selected}
+            className={
+              "flex flex-1 basis-32 items-center gap-2 rounded-xl border p-2 text-left text-sm font-bold " +
+              (selected
+                ? "border-violet-500 bg-violet-500/15"
+                : "border-border hover:border-accent")
+            }
+            onClick={() => onPick(selected ? "" : label)}
+          >
+            {block}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 import { useEffect, useState, useRef } from "react";
 import { ArrowLeftRight, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -13,7 +74,12 @@ import {
   type ItemView,
   variantValue,
 } from "@/lib/supabase/catalogue-view";
-import { parseAd, encodeOffer, type OfferSide } from "@/lib/trade-link";
+import {
+  parseOffer,
+  parseAd,
+  encodeOffer,
+  type OfferSide,
+} from "@/lib/trade-link";
 import { parseBudget } from "@/lib/gem-budget";
 import { Offer } from "./Offer";
 
@@ -198,27 +264,32 @@ export type Draft = { offer: string; alias: string; description: string };
 export function Composer({
   initial,
   catalogue,
-  signed,
+  reply = false,
   onSubmit,
   busy,
 }: {
   initial: Draft;
   catalogue: ItemView[];
-  signed: boolean;
+  reply?: boolean;
   onSubmit: (draft: Draft, publish: boolean) => void;
   busy: boolean;
 }) {
   const [items, setItems] = useState(catalogue);
   const [sides, update] = useState<OfferSide[]>(() =>
     (
-      parseAd(initial.offer) ?? [
+      (reply ? parseAd(initial.offer)?.reverse() : parseAd(initial.offer)) ?? [
         { gems: "", items: [] },
         { gems: "", items: [] },
       ]
     ).map((s) => ({ ...s, gems: s.gems === "0" ? "" : s.gems })),
   );
-  const [alias, name] = useState(initial.alias),
-    [description, describe] = useState(initial.description);
+  const [intent, chooseIntent] = useState(
+    (preference(initial.description)?.[0] as string) || "",
+  );
+  const [description, describe] = useState(
+    initial.description.replace(/^\[(Upgrade|Downgrade|Adds|Offers)\] ?/, ""),
+  );
+  const alias = initial.alias;
   const [picker, pick] = useState<number | null>(null);
   const [err, warn] = useState("");
   function change(n: number, side: OfferSide) {
@@ -233,17 +304,15 @@ export function Composer({
     const offer = encodeOffer(a, b);
     if (!parseAd(offer)) {
       warn(
-        "Add an item or gems to Offering. Check quantities and gem amounts. Gems alone can only request items or open offers.",
+        reply
+          ? "Offer an item or gems and include at least one item across both sides."
+          : "Add an item or gems to Offering. Check quantities and gem amounts. Gems alone can only request items or open offers.",
       );
       return;
     }
-    if (
-      publish &&
-      (!/^[A-Za-z0-9_]{2,24}$/.test(alias) ||
-        /^(admin|staff|moderator|support|discord|ps99values)$/i.test(alias))
-    ) {
+    if (reply && !parseOffer(offer)) {
       warn(
-        "Choose a public nickname with 2–24 letters, digits or underscores.",
+        "Fill both sides of your counteroffer and include at least one item.",
       );
       return;
     }
@@ -252,13 +321,22 @@ export function Composer({
       return;
     }
     warn("");
-    onSubmit({ offer, alias, description }, publish);
+    onSubmit(
+      {
+        offer,
+        alias,
+        description: (intent ? "[" + intent + "] " : "") + description.trim(),
+      },
+      publish,
+    );
   }
   return (
     <div className="space-y-4 rounded-2xl border border-border bg-surface p-3 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted">
-          Up to 8 items per side. Leave Requesting empty for offers.
+          {reply
+            ? "Your offer is on the left. Check both sides before sending."
+            : "Add up to 8 items per side. Leave Requesting empty for offers."}
         </p>
         <Button
           variant="secondary"
@@ -270,31 +348,34 @@ export function Composer({
         </Button>
       </div>
       <Offer items={items} sides={sides} editor={{ update: change, pick }} />
-      <div className="grid gap-3 md:grid-cols-[1fr_2fr]">
-        <label className="text-sm font-bold">
-          Public nickname
-          <input
-            className={inputClass + " mt-2"}
-            placeholder="Your trader name"
-            maxLength={24}
-            value={alias}
-            onChange={(e) => name(e.target.value)}
-          />
-        </label>
-        <label className="text-sm font-bold">
-          Description <span className="font-normal text-muted">· optional</span>
-          <input
-            className={inputClass + " mt-2"}
-            placeholder="e.g. Looking for low-tier Titanics or gems"
-            maxLength={160}
-            value={description}
-            onChange={(e) => describe(e.target.value)}
-          />
-        </label>
-      </div>
+      {!reply && (
+        <>
+          <div className="space-y-2">
+            <p className="text-sm font-bold">
+              What are you looking for?{" "}
+              <span className="font-normal text-muted">· optional</span>
+            </p>
+            <Preferences value={intent} onPick={chooseIntent} />
+          </div>
+          <label className="block text-sm font-bold">
+            Description{" "}
+            <span className="font-normal text-muted">· optional</span>
+            <input
+              className={inputClass + " mt-2"}
+              placeholder="e.g. Looking for low-tier Titanics or gems"
+              maxLength={140}
+              value={description}
+              onChange={(e) => describe(e.target.value)}
+            />
+          </label>
+        </>
+      )}
       <p className="text-xs text-muted">
-        Ads last 24 hours. Your Discord profile is visible to signed-in Discord
-        traders. Keep personal details out of your ad.
+        {reply
+          ? "Only you and the ad owner can see this counteroffer. One reply per ad."
+          : "Posting as " +
+            alias +
+            " for 24 hours. Signed-in traders can open your Discord profile. Keep personal details out of your ad."}
       </p>
       {err && (
         <p role="alert" className="text-sm text-warning">
@@ -303,18 +384,11 @@ export function Composer({
       )}
       <div className="flex flex-wrap justify-end gap-2">
         <Button
-          variant="secondary"
-          disabled={busy}
-          onClick={() => submit(false)}
-        >
-          Preview
-        </Button>
-        <Button
           className="bg-violet-600 hover:bg-violet-700"
           disabled={busy}
           onClick={() => submit(true)}
         >
-          {signed ? "Post trade ad" : "Sign in to post"}
+          {reply ? "Send counteroffer" : "Post trade ad"}
         </Button>
       </div>
       {picker !== null && (

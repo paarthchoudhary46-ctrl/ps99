@@ -8,7 +8,6 @@ import {
   RefreshCw,
   ArrowLeft,
   MessageCircle,
-  Copy,
   ArrowLeftRight,
   Clock,
   SlidersHorizontal,
@@ -23,10 +22,12 @@ import {
   loadCatalogueByVariantIds,
   type ItemView,
 } from "@/lib/supabase/catalogue-view";
-import { Composer, type Draft } from "./Composer";
-import { Offer, lookup, describe } from "./Offer";
+import { Composer, preference, Preferences, type Draft } from "./Composer";
+import { Offer, lookup } from "./Offer";
 
 type Listing = Draft & {
+  ad_id?: number;
+  reply_status?: string;
   listing_id: number;
   expires_at: string;
   mine: boolean;
@@ -35,7 +36,7 @@ type Listing = Draft & {
 const card = "rounded-2xl border border-border bg-surface p-4 sm:p-5";
 const purple = "bg-violet-600 hover:bg-violet-700";
 const blank: Draft = { offer: "", alias: "", description: "" };
-const key = "ps99-draft-v1";
+const key = "ps99-trade-return";
 function elapsed(expiry: string, now: number) {
   const minutes = Math.floor((now - Date.parse(expiry) + 86400000) / 60000);
   return minutes < 1
@@ -48,9 +49,12 @@ export function TradeBoard() {
   const params = useSearchParams(),
     router = useRouter();
   const code = params.get("offer"),
-    create = params.has("create"),
-    single = params.get("ad");
-  const browse = !create && code === null && single === null;
+    create = params.has("create") || code !== null,
+    inbox = !create && params.has("inbox"),
+    single = create || inbox ? null : params.get("ad");
+  const browse = !create && !inbox && !single;
+  const [reply, setReply] = useState<number | null>(null);
+  const [alias, setAlias] = useState("");
   const [term, search] = useState(""),
     [side, select] = useState("all"),
     [mine, filter] = useState(false);
@@ -62,9 +66,7 @@ export function TradeBoard() {
   const [rows, setRows] = useState<Listing[]>([]),
     [items, setItems] = useState<ItemView[]>([]);
   const [status, setStatus] = useState("Loading ads…"),
-    [note, notify] = useState(""),
-    [manual, showText] = useState("");
-  const [draft, setDraft] = useState<Draft>(blank);
+    [note, notify] = useState("");
   const [now, tick] = useState(() => Date.now());
   useEffect(() => {
     const c = getSupabaseClient();
@@ -74,6 +76,12 @@ export function TradeBoard() {
         (i) => i.provider === "discord",
       );
       sign(discord);
+      setAlias(discord ? "Trader_" + session!.user.id.slice(0, 8) : "");
+      if (!discord && _ === "SIGNED_OUT") {
+        setReply(null);
+        setRows([]);
+      }
+
       if (!discord) filter(false);
     });
     const timer = setInterval(() => tick(Date.now()), 30000);
@@ -86,40 +94,51 @@ export function TradeBoard() {
     if (/(?:^|[?#&])error(?:_code)?=/.test(location.search + location.hash)) {
       history.replaceState(history.state, "", location.pathname);
       notify("Discord sign-in was cancelled or could not finish.");
+      try {
+        sessionStorage.removeItem(key);
+      } catch {}
+      return;
     }
     try {
-      const raw = sessionStorage.getItem(key);
-      if (raw) {
-        const saved = JSON.parse(raw);
-        if (
-          saved &&
-          parseAd(saved.offer) &&
-          typeof saved.alias === "string" &&
-          typeof saved.description === "string"
-        ) {
-          setDraft(saved);
-          if (
-            saved.resume &&
-            Date.now() - saved.time < 900000 &&
-            location.search === ""
-          ) {
-            sessionStorage.setItem(
-              key,
-              JSON.stringify({ ...saved, resume: false }),
-            );
-            router.replace("/trading/?create=1&offer=" + saved.offer);
-          }
-        }
-      }
+      const v = sessionStorage.getItem(key);
+      sessionStorage.removeItem(key);
+      if (!v || location.search || location.hash.includes("error")) return;
+      const { target, time } = JSON.parse(v);
+      if (
+        Date.now() - time < 900000 &&
+        /^\/trading\/\?(create=1(&offer=[0-9.,~]+)?|ad=[0-9]+|inbox=1)$/.test(
+          target,
+        )
+      )
+        router.replace(target);
     } catch {}
   }, [router]);
   useEffect(() => {
     let live = true;
-    showText("");
+    setReply(null);
     setStatus("Loading ads…");
     async function load() {
       let list: Listing[] = [];
-      if (code !== null) {
+      if ((create || inbox) && !signed) {
+        if (live) {
+          setRows([]);
+          setStatus("");
+        }
+        return;
+      }
+      if (inbox) {
+        const c = getSupabaseClient();
+        if (!c) throw Error();
+        const { data, error } = await c.rpc("trade_inbox", {
+          p_before: before,
+        });
+        if (error || !Array.isArray(data)) throw Error();
+        list = data.map((x: Listing) => ({
+          ...x,
+          alias: x.mine ? "Sent counteroffer" : "Received counteroffer",
+          description: "",
+        }));
+      } else if (code !== null) {
         if (!parseAd(code)) throw Error();
         list = [
           {
@@ -153,7 +172,7 @@ export function TradeBoard() {
       const catalogue = ids.length
         ? (await loadCatalogueByVariantIds([...new Set(ids)], true)).items
         : [];
-      if (ids.some((id) => !lookup(catalogue, id))) throw Error();
+      if (!inbox && ids.some((id) => !lookup(catalogue, id))) throw Error();
       if (live) {
         setRows(list);
         setItems(catalogue);
@@ -177,28 +196,29 @@ export function TradeBoard() {
       live = false;
       clearTimeout(timer);
     };
-  }, [term, side, before, mine, signed, version, code, create, single, browse]);
-  function save(d: Draft, resume = false) {
-    setDraft(d);
-    try {
-      sessionStorage.setItem(
-        key,
-        JSON.stringify({ ...d, resume, time: Date.now() }),
-      );
-      return true;
-    } catch {
-      return false;
-    }
-  }
-  async function login(d?: Draft) {
+  }, [
+    term,
+    side,
+    before,
+    mine,
+    signed,
+    version,
+    code,
+    create,
+    single,
+    browse,
+    inbox,
+  ]);
+  async function login(target = "") {
     const c = getSupabaseClient();
     if (!c) return notify("Account connection unavailable.");
-    if (d && !save(d, true))
-      return notify(
-        "Enable browser storage to keep this offer during sign-in.",
-      );
     try {
-      if (!d) sessionStorage.removeItem(key);
+      if (target)
+        sessionStorage.setItem(
+          key,
+          JSON.stringify({ target, time: Date.now() }),
+        );
+      else sessionStorage.removeItem(key);
       const { error } = await c.auth.signInWithOAuth({
         provider: "discord",
         options: { redirectTo: location.origin + "/trading/" },
@@ -208,14 +228,9 @@ export function TradeBoard() {
       notify("Discord sign-in unavailable.");
     }
   }
-  async function submit(d: Draft, publish: boolean) {
+  async function submit(d: Draft) {
     notify("");
-    if (!publish) {
-      save(d);
-      router.push("/trading/?offer=" + d.offer);
-      return;
-    }
-    if (!signed) return login(d);
+    if (!signed) return login("/trading/" + location.search);
     const c = getSupabaseClient();
     if (!c || busy) return;
     lock(true);
@@ -229,18 +244,14 @@ export function TradeBoard() {
         notify(
           error?.message.includes("limit")
             ? "Check for a duplicate ad or a posting limit. Wait a minute between posts."
-            : "Could not post. Check your Discord login, nickname and items.",
+            : "Could not post. Check your Discord login, note and items.",
         );
         return;
       }
-      try {
-        sessionStorage.removeItem(key);
-      } catch {}
-      setDraft(blank);
       page([]);
       search("");
       select("all");
-      filter(true);
+      filter(false);
       router.push("/trading/?ad=" + data);
       notify("Trade ad published for 24 hours.");
     } catch {
@@ -279,8 +290,44 @@ export function TradeBoard() {
       lock(false);
     }
   }
-  const initial =
-    code && draft.offer === code ? draft : { ...blank, offer: code ?? "" };
+  const initial = { ...blank, alias, offer: code ?? "" };
+  async function respond(id: number, action: string, d?: Draft) {
+    const c = getSupabaseClient();
+    if (!signed || busy || !c) return;
+    lock(true);
+    notify("");
+    try {
+      const { data, error } = d
+        ? await c.rpc("reply_to_trade", { p_ad: id, p_proposal: d.offer })
+        : await c.rpc("respond_trade_reply", { p_reply: id, p_action: action });
+      if (error || !data) {
+        notify(
+          error?.code === "23505"
+            ? "You already replied to this ad. Check Counteroffers."
+            : error?.message.includes("limit")
+              ? "Counteroffer limit reached."
+              : "Could not update this offer. Refresh to check if it is still open.",
+        );
+        return;
+      }
+      if (d) {
+        reset();
+        router.push("/trading/?inbox=1");
+        notify("Counteroffer sent privately. Check here for replies.");
+      } else {
+        refresh((x) => x + 1);
+        notify(
+          action === "interested"
+            ? "Interest recorded. Contact the trader on Discord to arrange the trade."
+            : "Counteroffer " + action + ".",
+        );
+      }
+    } catch {
+      notify("Refresh Counteroffers to check the status.");
+    } finally {
+      lock(false);
+    }
+  }
   const visible = rows
     .slice(0, 8)
     .filter((r) => !r.expires_at || Date.parse(r.expires_at) > now);
@@ -299,8 +346,8 @@ export function TradeBoard() {
           <h1 className="text-3xl font-black tracking-tight sm:text-4xl">
             {create
               ? "Create trade ad"
-              : code !== null
-                ? "Trade preview"
+              : inbox
+                ? "Counteroffers"
                 : single
                   ? "Trade ad"
                   : "Trade ads"}
@@ -308,7 +355,9 @@ export function TradeBoard() {
           <p className="mt-1 text-sm text-muted">
             {create
               ? "Choose what you have and what you want."
-              : "Find your next trade and connect on Discord."}
+              : inbox
+                ? "Private offers on active ads. Refresh to see responses. Trades happen in game."
+                : "Post an ad, make a counteroffer or connect on Discord."}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -326,6 +375,15 @@ export function TradeBoard() {
             <Button variant="secondary" onClick={() => login()}>
               Sign in with Discord
             </Button>
+          )}
+          {signed && !inbox && (
+            <Link
+              onClick={reset}
+              href="/trading/?inbox=1"
+              className={buttonVariants({ variant: "secondary" })}
+            >
+              Counteroffers
+            </Link>
           )}
           {!create && (
             <Link
@@ -415,7 +473,34 @@ export function TradeBoard() {
           </div>
         </section>
       )}
-      {status ? (
+      {inbox && signed && (
+        <Button variant="secondary" onClick={() => refresh((v) => v + 1)}>
+          Refresh counteroffers
+        </Button>
+      )}
+      {(create || inbox) && !signed ? (
+        <section className={card + " space-y-4 text-center"}>
+          <GameArt name="booth" className="mx-auto w-24" />
+          <h2 className="text-xl font-bold">Continue with Discord</h2>
+          <p className="mx-auto max-w-md text-sm text-muted">
+            Your first sign-in creates your trader account. Signed-in traders
+            can open your Discord profile from your ads. No posts are sent to
+            Discord.
+          </p>
+          <Button
+            onClick={() =>
+              login(
+                inbox
+                  ? "/trading/?inbox=1"
+                  : "/trading/?create=1" +
+                      (code && parseAd(code) ? "&offer=" + code : ""),
+              )
+            }
+          >
+            Sign in with Discord
+          </Button>
+        </section>
+      ) : status ? (
         <div role="status" className={card}>
           {status}{" "}
           {status.startsWith("Could") && (
@@ -427,7 +512,6 @@ export function TradeBoard() {
           key={code || "new"}
           initial={initial}
           catalogue={items}
-          signed={signed}
           onSubmit={submit}
           busy={busy}
         />
@@ -435,18 +519,22 @@ export function TradeBoard() {
         <section className={card + " py-10 text-center"}>
           <GameArt name="booth" className="mx-auto mb-3 w-24" />
           <h2 className="text-xl font-bold">
-            {single
-              ? "Ad expired or closed"
-              : term
-                ? "No matching ads"
-                : mine
-                  ? "No active ads of yours"
-                  : "No active trade ads yet"}
+            {inbox
+              ? "No counteroffers on active ads"
+              : single
+                ? "Ad expired or closed"
+                : term
+                  ? "No matching ads"
+                  : mine
+                    ? "No active ads of yours"
+                    : "No active trade ads yet"}
           </h2>
           <p className="my-3 text-sm text-muted">
-            {term
-              ? "Try a shorter name or search both sides."
-              : "Offer a pet, item or gems. You can leave requests open."}
+            {inbox
+              ? "Send an offer from a trade ad or post your own to receive one."
+              : term
+                ? "Try a shorter name or search both sides."
+                : "Offer a pet, item or gems. You can leave requests open."}
           </p>
           {term || mine || cursor.length ? (
             <button onClick={reset} className="font-bold text-accent">
@@ -461,10 +549,13 @@ export function TradeBoard() {
       ) : (
         visible.map((l) => {
           const sides = parseAd(l.offer)!;
-          const ad = l.listing_id ? l : initial;
-          const url = l.listing_id
-            ? "/trading/?ad=" + l.listing_id
-            : "/trading/?offer=" + l.offer;
+          const ad = l;
+          const url = "/trading/?ad=" + (l.ad_id ?? l.listing_id);
+          const intent = preference(l.description)?.[0] || "";
+          const detail = l.description.replace(
+            /^\[(Upgrade|Downgrade|Adds|Offers)\] ?/,
+            "",
+          );
           return (
             <article
               key={l.listing_id}
@@ -478,28 +569,21 @@ export function TradeBoard() {
                   <div className="min-w-0 break-all">
                     <h2 className="font-bold">
                       {ad.alias || "Your offer"}
-                      {l.mine ? " · You" : ""}
+                      {l.mine && !inbox ? " · You" : ""}
                     </h2>
                     <span className="flex items-center gap-1 text-xs text-muted">
                       <Clock size={12} />
-                      {l.expires_at ? (
-                        <Link
-                          title={
-                            "Expires " + new Date(l.expires_at).toLocaleString()
-                          }
-                          href={url}
-                        >
-                          {elapsed(l.expires_at, now)} · #{l.listing_id}
-                        </Link>
-                      ) : (
-                        "Preview only"
-                      )}
+                      <Link href={url}>
+                        {inbox
+                          ? "Original ad #" + l.ad_id + " · " + l.reply_status
+                          : elapsed(l.expires_at, now) + " · #" + l.listing_id}
+                      </Link>
                     </span>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {!!l.listing_id &&
-                    !l.mine &&
+                    (!l.mine || inbox) &&
                     (signed &&
                     l.discord_id &&
                     /^\d{15,21}$/.test(l.discord_id) ? (
@@ -512,10 +596,10 @@ export function TradeBoard() {
                         href={"https://discord.com/users/" + l.discord_id}
                       >
                         <MessageCircle size={15} />
-                        Discord
+                        Contact on Discord
                       </a>
                     ) : (
-                      <Button size="sm" onClick={() => login()}>
+                      <Button size="sm" onClick={() => login(url)}>
                         Sign in to contact
                       </Button>
                     ))}
@@ -533,40 +617,64 @@ export function TradeBoard() {
                   )}
                 </div>
               </div>
+              {intent && <Preferences value={intent} />}
+              {inbox && (
+                <p className="text-sm font-bold">
+                  {l.mine
+                    ? "You are offering the left side."
+                    : "The sender offers the left side and wants the right side from you."}
+                </p>
+              )}
               <Offer items={items} sides={sides} />
-              {ad.description && (
+              {detail && (
                 <div className="rounded-xl border border-border p-3">
                   <h3 className="mb-1 text-xs font-bold text-muted">
                     Description
                   </h3>
-                  <p className="break-words text-sm">{ad.description}</p>
+                  <p className="break-words text-sm">{detail}</p>
                 </div>
               )}
               <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={async () => {
-                    const msg =
-                      "Offering: " +
-                      describe(sides[0], items) +
-                      "\nLooking for: " +
-                      describe(sides[1], items) +
-                      "\n" +
-                      location.origin +
-                      url;
-                    try {
-                      await navigator.clipboard.writeText(msg);
-                      notify("Copied. Paste your offer in #trading.");
-                    } catch {
-                      showText(msg);
-                    }
-                  }}
-                >
-                  <Copy size={14} />
-                  Copy for Discord
-                </Button>
-                {l.mine ? (
+                {inbox ? (
+                  <>
+                    <Link
+                      className={buttonVariants({
+                        variant: "secondary",
+                        size: "sm",
+                      })}
+                      onClick={reset}
+                      href={url}
+                    >
+                      View original ad
+                    </Link>
+                    {l.mine &&
+                      ["pending", "interested"].includes(l.reply_status!) && (
+                        <Button
+                          disabled={busy}
+                          onClick={() => respond(l.listing_id, "withdrawn")}
+                        >
+                          Withdraw
+                        </Button>
+                      )}
+                    {!l.mine && l.reply_status === "pending" && (
+                      <>
+                        <Button
+                          disabled={busy}
+                          onClick={() => respond(l.listing_id, "interested")}
+                        >
+                          Interested
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          disabled={busy}
+                          onClick={() => respond(l.listing_id, "declined")}
+                        >
+                          Decline
+                        </Button>
+                      </>
+                    )}
+                  </>
+                ) : l.mine ? (
                   <>
                     <Button
                       size="sm"
@@ -585,34 +693,39 @@ export function TradeBoard() {
                     </Button>
                   </>
                 ) : (
-                  !l.listing_id && (
-                    <Link
-                      className={buttonVariants({ size: "sm" }) + " " + purple}
-                      href={"/trading/?create=1&offer=" + l.offer}
-                    >
-                      Edit &amp; publish
-                    </Link>
-                  )
+                  <Button
+                    disabled={busy}
+                    onClick={() =>
+                      signed
+                        ? setReply(reply === l.listing_id ? null : l.listing_id)
+                        : login(url)
+                    }
+                  >
+                    {reply === l.listing_id
+                      ? "Cancel reply"
+                      : signed
+                        ? "Make counteroffer"
+                        : "Sign in to make an offer"}
+                  </Button>
                 )}
               </div>
-              {!l.listing_id && (
-                <p className="text-xs text-muted">
-                  Preview links share items and gems only. Review your ad before
-                  publishing.
-                </p>
+              {signed && !inbox && !l.mine && reply === l.listing_id && (
+                <Composer
+                  key={l.listing_id}
+                  reply
+                  initial={{
+                    ...blank,
+                    alias,
+                    offer: l.offer,
+                  }}
+                  catalogue={items}
+                  busy={busy}
+                  onSubmit={(d) => respond(l.listing_id, "", d)}
+                />
               )}
             </article>
           );
         })
-      )}
-      {manual && (
-        <textarea
-          className={inputClass + " h-32"}
-          readOnly
-          aria-label="Copy offer manually"
-          onFocus={(e) => e.target.select()}
-          value={manual}
-        />
       )}
       {note && (
         <p
@@ -625,7 +738,7 @@ export function TradeBoard() {
           </button>
         </p>
       )}
-      {browse && !status && (
+      {(browse || (inbox && signed)) && !status && (
         <div className="flex gap-2">
           {!!cursor.length && (
             <Button onClick={() => page(cursor.slice(0, -1))}>Previous</Button>

@@ -192,8 +192,8 @@ export function LiveTradeCalculator() {
       <p className="mt-2 text-sm text-muted">{linked?'Loading linked item…':notice}</p>
     </section>
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-4">
-      <p className="text-sm text-muted">To share, fill both sides with up to 8 distinct items each. Include at least one item.</p>
-      {parseOffer(draft)&&!busy?<Link className={buttonVariants()} href={'/trading/?offer='+draft}>Preview &amp; share trade</Link>:<Link className="font-bold text-accent" href="/trading/">Browse trades →</Link>}
+      <p className="text-sm text-muted">To create an ad, fill both sides with up to 8 distinct items each. Include at least one item.</p>
+      {parseOffer(draft)&&!busy?<Link className={buttonVariants()} href={'/trading/?create=1&offer='+draft}>Create trade ad</Link>:<Link className="font-bold text-accent" href="/trading/">Browse trades →</Link>}
     </div>
     <dialog ref={dialog} onClose={()=>{setSearchRequest(0);setSearching(false);}} aria-labelledby="pick-title" className="trade-dialog">
       <div className="sticky top-0 z-10 bg-surface p-4">

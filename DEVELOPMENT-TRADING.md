@@ -14,6 +14,8 @@ Run node --import tsx scripts/test-trade-link.ts and npm run build. The SQL test
 
 ## Trade ads
 
-Use /trading/?create=1 for the dedicated builder. The ad codec reserves a zero request for open offers, which do not have a calculator comparison. Draft URLs carry items and gem amounts only. The nickname and description are restored in the current tab and published only by explicit confirmation. Published links use the listing ID, expire with the listing and exclude Discord IDs. Nicknames are self-selected. No Discord username, private profile name, demand rating or community valuation is inferred.
+Use /trading/?create=1 for the dedicated builder. The ad codec reserves a zero request for open offers, which do not have a calculator comparison. Discord sign-in returns to the intended ad, inbox or builder via a short-lived same-tab return path. Old calculator links open the builder. New listings default to a pseudonym derived from a short account ID prefix. Names are not proof of identity. Optional preferences are stored as a bracketed prefix on the note.
 
-Run node --import tsx scripts/test-trade-link.ts. scripts/test-trade-ads.sql checks owner access, side filters and open offers using a temporary test identity in a rolled-back transaction.
+Counteroffers reverse the original ad into the sender's perspective. Both sides must be filled. One reply per sender per ad, 20 per sender per rolling day, 40 per ad. The sender and owner see replies in Counteroffers while the ad is active. Interested and declined are owner actions. A sender may withdraw pending or interested replies. Interest is not a sale. Closing or expiring the ad removes its replies from view. Parent cleanup cascades. No Discord messages or channel posts are sent.
+
+Run scripts/test-replies.sql and scripts/test-trade-ads.sql in a rollback transaction. Verify with two consenting Discord accounts before production.
