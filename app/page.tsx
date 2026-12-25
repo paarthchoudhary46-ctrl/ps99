@@ -27,9 +27,10 @@ export default function HomePage() {
               <Image key={name} className={styles[name]} alt="" unoptimized width={90} height={90}
                 src={name.startsWith("gem") ? "/game/gem.webp" : "https://ps99.biggamesapi.io/image/17825174910"} />
             ))}
-            <Image src="https://ps99.biggamesapi.io/image/14968353990" alt="" priority unoptimized width={388} height={420} className={styles.tiger} />
-            <Image src="https://ps99.biggamesapi.io/image/14968223807" alt="" priority unoptimized width={420} height={370} className={styles.dragon} />
-            <Image src="https://ps99.biggamesapi.io/image/14968191202" alt="" priority unoptimized width={383} height={420} className={styles.cat} />
+            {/* Original BIG Games stills from PS99 updates 3, 2 and 5, respectively. */}
+            <Image src="/brand/kitsune.webp" alt="" priority unoptimized width={512} height={512} className={styles.kitsune} />
+            <Image src="/brand/penguin.webp" alt="" priority unoptimized width={512} height={512} className={styles.penguin} />
+            <Image src="/brand/unicorn-kitty.webp" alt="" priority unoptimized width={1024} height={1024} className={styles.unicorn} />
           </div>
         </div>
         <div className={styles.copy}>

@@ -34,13 +34,14 @@
   max-height:100%;
 }
 .stage img {position:absolute;height:auto}
-.tiger {left:4%;width:30%;top:6%;transform:rotate(-14deg)}
-.dragon {right:2%;width:33%;top:5%;transform:scaleX(-1) rotate(-14deg)}
-.cat {left:50%;width:42%;bottom:-10%;transform:translateX(-50%) rotate(-5deg)}
+.stage .kitsune,.stage .penguin,.stage .unicorn {filter:drop-shadow(0 4px 2px #10366b38)}
+.kitsune {left:0;width:35%;top:1%}
+.penguin {right:0;width:34%;top:0;transform:scaleX(-1) rotate(-8deg)}
+.unicorn {left:26%;width:46%;bottom:-3%}
 .coinA {left:11%;bottom:4%;width:11%;transform:rotate(-29deg) scaleX(.76)}
 .coinB {right:6%;bottom:15%;width:9%;transform:rotate(40deg) scaleX(.8)}
-.coinC {left:54%;top:1%;width:9%;transform:rotate(28deg) scaleX(.8)}
-.gemA {left:34%;top:4%;width:10%;transform:rotate(-31deg)}
+.coinC {left:56%;top:1%;width:9%;transform:rotate(28deg) scaleX(.8)}
+.gemA {left:33%;top:6%;width:10%;transform:rotate(-31deg)}
 .gemB {right:15%;bottom:2%;width:10%;transform:rotate(14deg)}
 .gemC {left:1%;bottom:16%;width:8%;transform:rotate(14deg)}
 .stage::before,.stage::after{
@@ -77,7 +78,7 @@
   .scene{position:relative;width:100%;aspect-ratio:2.16;overflow:hidden;background:radial-gradient(ellipse 75% 85% at 50% 77%,white,#5cfaff 32%,transparent 83%)}
   .scene::before{inset:0;mask-image:none;background:repeating-conic-gradient(at 50% 73%,#fff3 0deg 9deg,transparent 9.5deg 20deg)}
   .stage{bottom:0;width:89%;right:5.5%}
-  .cat{bottom:-6%}
+  .unicorn{bottom:-2%}
   .copy{width:100%;padding:16px 14px 18px;text-align:center;background:linear-gradient(#1048ad,#0a235a);border-top:2px solid #91eeff}
   .copy h1{font-size:clamp(21px,6.6vw,34px)}
   .copy p{font-size:12px;margin:6px 0 14px}
@@ -86,16 +87,4 @@
   .links{justify-content:space-around;margin-top:15px;gap:5px;font-size:clamp(10px,3vw,13px)}
   .links a{gap:4px}
   .links svg{width:14px}
-}
-
-/* Keep the source pixels close to the display size on high-density screens. */
-@media (min-resolution: 1.75dppx) {
-  .cat {max-width:191px;bottom:-4%}
-  .tiger {max-width:194px}
-  .dragon {max-width:210px}
-}
-@media (min-resolution: 2.75dppx) and (max-width: 500px) {
-  .cat {max-width:127px}
-  .tiger {max-width:129px}
-  .dragon {max-width:140px}
 }
