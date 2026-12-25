@@ -4,14 +4,14 @@ import { GameArt } from "@/components/ui/GameArt";
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Menu, Search, X, UserRound } from 'lucide-react';
+import { ChevronDown, Menu, Search, X, UserRound, House, PawPrint, ArrowLeftRight, Calculator, Wrench } from 'lucide-react';
 import { featured } from '@/components/tools/FeaturedTools';
 import { NAV_LINKS } from '@/lib/site';
 import { cn } from '@/lib/utils';
 import { Logo } from '@/components/layout/Logo';
 import { ThemeToggle } from './ThemeToggle';
-import { Festive } from './Festive';
 
+const navIcons = [House, PawPrint, ArrowLeftRight, Calculator, Wrench];
 const PRIMARY = NAV_LINKS.slice(0, 5);
 const EXTRA = NAV_LINKS.slice(5);
 
@@ -24,7 +24,7 @@ function isActive(pathname: string, href: string): boolean {
 function linkClass(active: boolean): string {
   return cn(
     'rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-200',
-    active ? 'bg-surface-2 text-foreground' : 'text-muted hover:bg-surface-2/70 hover:text-foreground',
+    active ? 'bg-accent/10 text-accent' : 'text-muted hover:bg-surface-2/70 hover:text-foreground',
   );
 }
 
@@ -79,19 +79,20 @@ export function Navbar() {
   const extraActive = EXTRA.some((l) => isActive(pathname, l.href));
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border/60 bg-background/70 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-border/60 bg-background/95 backdrop-blur-xl">
       <nav aria-label="Main" className="ps-nav mx-auto flex h-16 max-w-content items-center gap-3 px-4 sm:px-6 lg:px-8">
         <Link href="/" aria-label="Go to home page" className="mr-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
           <Logo />
         </Link>
 
         <ul className="hidden flex-1 items-center gap-1 lg:flex">
-          {PRIMARY.map((link) => {
+          {PRIMARY.map((link, index) => {
+            const Icon = navIcons[index];
             const active = isActive(pathname, link.href);
             if (link.href === '/tools') return (
               <li key={link.href} ref={toolsRef} className={cn('relative flex items-center rounded-lg', active && 'bg-surface-2')}
                 onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setToolsOpen(false); }}>
-                <Link href="/tools/" className={cn(linkClass(false), 'font-bold text-accent')} onClick={() => setToolsOpen(false)}>Tools</Link>
+                <Link href="/tools/" className={cn(linkClass(false), 'inline-flex items-center gap-1.5 font-bold text-accent')} onClick={() => setToolsOpen(false)}><Wrench size={16} aria-hidden />Tools</Link>
                 <button type="button" aria-label="Tool shortcuts" aria-expanded={toolsOpen}
                   onClick={() => setToolsOpen(v => !v)} className="rounded-lg py-2 pl-1 pr-2 text-accent hover:bg-accent/10">
                   <ChevronDown size={16} aria-hidden />
@@ -108,23 +109,14 @@ export function Navbar() {
             );
             return (
               <li key={link.href}>
-                <Link href={link.href} aria-current={active ? 'page' : undefined} className={linkClass(active)}>
+                <Link href={link.href} aria-current={active ? 'page' : undefined} className={cn(linkClass(active), "inline-flex items-center gap-1.5")}>
+                  <Icon size={16} aria-hidden />
                   {link.label}
                 </Link>
               </li>
             );
           })}
-          {EXTRA.map((link) => {
-            const active = isActive(pathname, link.href);
-            return (
-              <li key={link.href} className="hidden min-[1480px]:block">
-                <Link href={link.href} aria-current={active ? 'page' : undefined} className={linkClass(active)}>
-                  {link.label}
-                </Link>
-              </li>
-            );
-          })}
-          <li className="relative min-[1480px]:hidden" ref={moreRef}>
+          <li className="relative" ref={moreRef}>
             <button
               type="button"
               aria-haspopup="menu"
@@ -160,7 +152,7 @@ export function Navbar() {
         </ul>
 
         <div className="ps-actions ml-auto flex items-center gap-2 lg:ml-0">
-          <Festive/><ThemeToggle/>
+          <ThemeToggle/>
           <Link href="/account/" aria-label="My account" title="My account" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-2 text-accent hover:border-accent"><UserRound size={18} aria-hidden /></Link>
           <Link
             href="/values/?focus=search"
@@ -177,7 +169,7 @@ export function Navbar() {
             aria-expanded={drawerOpen}
             aria-controls="mobile-menu"
             onClick={() => setDrawerOpen((v) => !v)}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-surface-2 text-foreground transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 lg:hidden"
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-accent/10 text-accent transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 lg:hidden"
           >
             {drawerOpen ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
           </button>

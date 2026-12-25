@@ -11,10 +11,10 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    background_color: '#0B0D14',
-    theme_color: '#0B0D14',
+    background_color: '#0A0E1A',
+    theme_color: '#0A0E1A',
     lang: 'en',
     categories: ['games'],
-    icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' }],
+    icons: [{ src: '/brand/gray-cat.png', sizes: "256x256", type: 'image/png' }],
   };
 }

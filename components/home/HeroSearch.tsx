@@ -27,7 +27,7 @@ export function HeroSearch({ suggestions }: HeroSearchProps) {
           <SearchInput
             value={query}
             onChange={setQuery}
-            placeholder="Search a pet, egg or item"
+            placeholder="Search pets and items…"
             className="min-w-0 flex-1"
           />
           <Button type="submit" size="md" className="shrink-0">

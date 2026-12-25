@@ -3,11 +3,11 @@ import { ImageResponse } from 'next/og';
 import { SITE_NAME } from '@/lib/site';
 
 export const dynamic = 'force-static';
-export const alt = 'PS99 Values - Pet Simulator 99 values, trade calculator and codes';
+export const alt = 'PS99 Values - Pet Simulator 99 values, trade calculator and watchlist';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
-const CHIPS = ['Values', 'Trade calculator', 'Codes', 'Guides'];
+const CHIPS = ['Values', 'Trade calculator', 'Watchlist', 'Market movers'];
 
 export default function OpengraphImage() {
   return new ImageResponse(
@@ -20,15 +20,15 @@ export default function OpengraphImage() {
           flexDirection: 'column',
           justifyContent: 'space-between',
           padding: 72,
-          backgroundColor: '#0B0D14',
+          backgroundColor: '#0A0E1A',
           backgroundImage:
-            'radial-gradient(circle at 0% 0%, rgba(124,92,255,0.55) 0%, rgba(11,13,20,0) 55%), radial-gradient(circle at 100% 100%, rgba(34,211,238,0.42) 0%, rgba(11,13,20,0) 50%)',
+            'radial-gradient(circle at 0% 0%, rgba(26,112,255,0.55) 0%, rgba(11,13,20,0) 55%), radial-gradient(circle at 100% 100%, rgba(34,211,238,0.42) 0%, rgba(11,13,20,0) 50%)',
           color: '#E8EAF2',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center' }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img alt="" width="66" height="84" src={"data:image/png;base64," + readFileSync("public/brand/santa-pet.png").toString("base64")} />
+          <img alt="" width="84" height="84" src={"data:image/png;base64," + readFileSync("public/brand/gray-cat.png").toString("base64")} />
           <div style={{ display: 'flex', marginLeft: 22, fontSize: 40, fontWeight: 700, letterSpacing: -0.5 }}>
             {SITE_NAME}
           </div>

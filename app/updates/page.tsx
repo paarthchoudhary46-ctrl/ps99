@@ -1,4 +1,3 @@
-import { UpdateSpotlight } from "@/components/content/UpdateSpotlight";
 import type { Metadata } from "next";
 import { Container } from "@/components/ui/Container";
 import { ReleaseArchive } from "@/components/content/ReleaseArchive";
@@ -13,7 +12,6 @@ export const metadata: Metadata = {
 export default function UpdatesPage() {
   return (
     <Container className="py-6 sm:py-9">
-      <UpdateSpotlight expanded />
       <ReleaseArchive />
     </Container>
   );

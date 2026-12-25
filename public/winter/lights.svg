@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 32">
-<defs><g id="lamp"><rect x="-3" y="-2" width="6" height="6" rx="1" fill="#22596b"/><ellipse cy="8" rx="4.5" ry="6.5" fill="currentColor"/><ellipse cx="-1" cy="6" rx="1.4" ry="2.5" fill="#fff" opacity=".8"/></g></defs>
-<path d="M0 0 Q60 25 120 0Q180 25 240 0" fill="none" stroke="#267070" stroke-width="2"/>
-<use href="#lamp" transform="translate(15 5) rotate(16)" color="#ff465f"/><use href="#lamp" transform="translate(45 12) rotate(9)" color="#ffcb30"/><use href="#lamp" transform="translate(75 12) rotate(-7)" color="#27dabb"/><use href="#lamp" transform="translate(105 5) rotate(-18)" color="#72bbff"/>
-<use href="#lamp" transform="translate(135 5) rotate(16)" color="#ff6889"/><use href="#lamp" transform="translate(165 12) rotate(9)" color="#4ee891"/><use href="#lamp" transform="translate(195 12) rotate(-7)" color="#ffd151"/><use href="#lamp" transform="translate(225 5) rotate(-18)" color="#bb88ff"/>
-</svg>
