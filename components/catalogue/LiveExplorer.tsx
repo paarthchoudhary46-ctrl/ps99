@@ -766,12 +766,13 @@ export function LiveExplorer({
                 const v = i.variants[0];
                 return (
                   <article key={v.variant.id} className="relative min-w-0">
-                    <div className="absolute right-1.5 top-1.5 z-10 [&>button]:rounded-lg [&>button]:p-1.5">{star(i)}</div>
+                    <div className="catalogue-save absolute right-2 top-2 z-10">{star(i)}</div>
                     <Link
                       href={href(i)}
+                      data-variant={v.variant.variant_key}
                       className="catalogue-card group market-item flex h-full flex-col rounded-2xl border border-border bg-surface transition hover:-translate-y-0.5 hover:border-accent/60"
                     >
-                      <div className="catalogue-art" data-variant={v.variant.variant_key}>
+                      <div className="catalogue-art">
                         <ItemArt
                           large
                           image={v?.image}
@@ -784,10 +785,7 @@ export function LiveExplorer({
                         <h3 title={i.item.display_name} className="line-clamp-2 font-bold leading-tight group-hover:text-accent [overflow-wrap:anywhere]">
                           {i.item.display_name}
                         </h3>
-                        <p className={"mt-0.5 text-[11px] font-bold uppercase leading-tight tracking-wider " +
-                          (v.variant.variant_key.includes("rainbow") ? "text-success" :
-                           v.variant.variant_key.includes("golden") ? "text-warning" :
-                           v.variant.variant_key.includes("shiny") ? "text-accent" : "text-muted")}>
+                        <p className="catalogue-variant mt-0.5 text-[11px] font-bold uppercase leading-tight tracking-wider">
                           {variantLabel(v.variant)}
                         </p>
                       </div>
@@ -805,7 +803,8 @@ export function LiveExplorer({
                           </dd>
                         </div>
                         {demandOf(model(i)) !== "—" && (
-                          <div className="mt-1 font-bold text-warning">
+                          <div className="mt-1 font-bold text-warning"
+                            style={{ color: Number.parseFloat(demandOf(model(i))) >= 7 ? "rgb(var(--ps-success))" : undefined }}>
                             <dt className="sr-only">Demand</dt>
                             <dd>{demandOf(model(i))}</dd>
                           </div>
@@ -815,7 +814,7 @@ export function LiveExplorer({
                         {counts && (
                           <div>
                             <dt>Exists</dt>
-                            <dd title={exactValue(get(i, "exists"))}>{compactValue(get(i, "exists"))}</dd>
+                            <dd title={exactValue(get(i, "exists"))}>{exactValue(get(i, "exists"))}</dd>
                           </div>
                         )}
                         <div>

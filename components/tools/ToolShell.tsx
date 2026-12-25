@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
-import { PageHeader } from '@/components/ui/PageHeader';
 
 interface ToolShellProps {
   title: string;
@@ -17,8 +16,8 @@ const crumbLink =
 
 export function ToolShell({ title, description, hub = false, children }: ToolShellProps) {
   return (
-    <Container className="py-8 sm:py-12">
-      <nav aria-label="Breadcrumb" className="mb-4">
+    <Container className="pt-4 pb-8 sm:pt-5">
+      <nav aria-label="Breadcrumb" className="mb-2">
         <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted">
           <li>
             <Link href="/" className={crumbLink}>Home</Link>
@@ -37,8 +36,9 @@ export function ToolShell({ title, description, hub = false, children }: ToolShe
           )}
         </ol>
       </nav>
-      <PageHeader title={title} description={description} />
-      <div className="mt-8">{children}</div>
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{title}</h1>
+      <p className="mt-1 text-sm text-muted">{description}</p>
+      <div className="mt-4">{children}</div>
     </Container>
   );
 }

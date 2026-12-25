@@ -2,6 +2,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { loadCatalogueByVariantIds, type CreditedImage } from "@/lib/supabase/catalogue-view";
+import { ItemArt } from "./Shared";
+
 type PulseData = {
   total: number;
   up: number;
@@ -48,8 +51,7 @@ export function Pulse({ compact = false }: { compact?: boolean }) {
       document.removeEventListener("visibilitychange", read);
     };
   }, []);
-  if (!snapshot) return null;
-  const { total, up, down, rows, latest } = snapshot;
+  const rows = snapshot?.rows ?? [];
   const groups = [true, false].map((rising) => {
     const movers = rows.filter((r) =>
       rising ? BigInt(r.price) > BigInt(r.base) : BigInt(r.price) < BigInt(r.base),
@@ -58,7 +60,23 @@ export function Pulse({ compact = false }: { compact?: boolean }) {
     if (!rising) movers.reverse();
     return { rising, movers: movers.slice(0, compact ? 3 : 12) };
   }).filter(({ movers }) => movers.length);
-  if (!groups.length) return null;
+  const ids = groups.flatMap(group => group.movers.map(row => row.id)).join(",");
+  const [art, setArt] = useState<Record<number, { image?: CreditedImage; category: string }>>({});
+  useEffect(() => {
+    if (!ids) return;
+    let active = true;
+    loadCatalogueByVariantIds(ids.split(",").map(Number), true).then(({ items }) => {
+      if (!active) return;
+      const next: typeof art = {};
+      for (const { item, variants } of items) {
+        for (const v of variants) next[v.variant.id] = { image: v.image, category: item.game_category };
+      }
+      setArt(next);
+    }).catch(() => { /* Keep rankings usable if artwork is unavailable. */ });
+    return () => { active = false; };
+  }, [ids]);
+  if (!snapshot || !groups.length) return null;
+  const { total, up, down, latest } = snapshot;
   return (
     <section className="my-6 rounded-2xl border border-border bg-surface p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -109,9 +127,11 @@ export function Pulse({ compact = false }: { compact?: boolean }) {
                     "&variant=" +
                     r.id
                   }
-                  className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-surface-2 p-3 text-sm hover:ring-1 hover:ring-accent"
+                  className="mt-2 flex items-center gap-2 rounded-xl bg-surface-2 p-2 sm:gap-3 text-sm hover:ring-1 hover:ring-accent"
                 >
-                  <span className="min-w-0">
+                  <ItemArt compact itemName={r.name} image={art[r.id]?.image}
+                    category={art[r.id]?.category} variant={r.variant} />
+                  <span className="min-w-0 flex-1 break-words">
                     <strong>{r.name}</strong>
                     <span className="block break-words text-xs capitalize text-muted">
                       {r.variant.replaceAll("-", " ")} ·{" "}

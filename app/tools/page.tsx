@@ -26,7 +26,7 @@ export default function ToolsPage() {
     >
       <FeaturedTools />
       <h2 className="mb-3 text-xl font-bold">Pet variants</h2>
-      <div className="mb-7 flex flex-wrap gap-2">
+      <div className="mb-5 flex flex-wrap gap-2">
         {["Golden", "Rainbow", "Shiny", "Golden shiny", "Rainbow shiny"].map(
           (name) => (
             <Link
@@ -42,7 +42,7 @@ export default function ToolsPage() {
         )}
       </div>
       <h2 className="mb-3 text-xl font-bold">Calculators, alerts & planners</h2>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {TOOLS.filter(
           (tool) => !featured.some(([, href]) => href === tool.href),
         ).map((tool) => (

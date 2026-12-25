@@ -14,7 +14,7 @@ export const featured = [
 
 export function FeaturedTools({ home = false }: { home?: boolean }) {
   return (
-    <section aria-label="Featured tools" className="my-6">
+    <section aria-label="Featured tools" className={home ? "my-6" : "mb-5"}>
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-xl font-bold">
           {home ? "Tools & trackers" : "Prices & collections"}
@@ -34,11 +34,11 @@ export function FeaturedTools({ home = false }: { home?: boolean }) {
             key={href}
             href={href}
             prefetch={false}
-            className="group flex flex-col items-start gap-2 rounded-2xl border border-border bg-surface p-3 transition-colors hover:border-accent hover:bg-surface-2 sm:flex-row sm:items-center sm:gap-3 sm:p-4"
+            className="group flex flex-col items-start gap-2 rounded-2xl border border-border bg-surface p-3 transition-colors hover:border-accent hover:bg-surface-2 sm:flex-row sm:items-center sm:gap-3 sm:p-3"
           >
             <GameArt
               name={art}
-              className="h-9 w-9 shrink-0 object-contain motion-safe:transition-transform motion-safe:group-hover:scale-110 sm:h-12 sm:w-12"
+              className="h-9 w-9 shrink-0 object-contain motion-safe:transition-transform motion-safe:group-hover:scale-110 sm:h-10 sm:w-10"
             />
             <span>
               <span className="block text-sm font-bold group-hover:text-accent sm:text-base">

@@ -9,6 +9,7 @@ import { featured } from '@/components/tools/FeaturedTools';
 import { NAV_LINKS } from '@/lib/site';
 import { cn } from '@/lib/utils';
 import { Logo } from '@/components/layout/Logo';
+import { Effects } from './Effects';
 import { ThemeToggle } from './ThemeToggle';
 
 const navIcons = [House, PawPrint, ArrowLeftRight, Calculator, Wrench];
@@ -152,6 +153,7 @@ export function Navbar() {
         </ul>
 
         <div className="ps-actions ml-auto flex items-center gap-2 lg:ml-0">
+          <Effects />
           <ThemeToggle/>
           <Link href="/account/" aria-label="My account" title="My account" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-2 text-accent hover:border-accent"><UserRound size={18} aria-hidden /></Link>
           <Link
