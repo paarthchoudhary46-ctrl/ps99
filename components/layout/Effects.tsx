@@ -1,9 +1,12 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useContent } from "@/components/SiteContent";
+import { useContent, type Content } from "@/components/SiteContent";
 import { Sparkles, Volume2, X, Music2 } from "lucide-react";
 
+type SoundChoice = Content["tone"] | "default";
+const sounds = { gem: "Gem chime", pop: "Bubble pop", soft: "Soft tap" };
 const defaults = {
+  tone: "default" as SoundChoice,
   bubbles: true,
   sound: true,
   volume: 30,
@@ -24,7 +27,7 @@ function alreadyPlayed() {
 }
 const switches = [
   ["bubbles", "Click bubbles"],
-  ["sound", "Gem sounds"],
+  ["sound", "Click sounds"],
 ] as const;
 const scale = [784, 988, 1175, 1319, 1175, 988, 880, 659];
 const tune = [
@@ -91,9 +94,10 @@ export function Effects() {
     welcomed = useRef(false);
   useEffect(() => {
     if (!configured) return;
-    const options = {sound:content.sound, bubbles:content.bubbles, volume:content.volume};
+    const options = {...defaults, sound:content.sound, bubbles:content.bubbles, volume:content.volume};
     try {
       const stored = JSON.parse(localStorage.getItem(storage) ?? "{}");
+      if (Object.prototype.hasOwnProperty.call(sounds, stored.tone)) options.tone = stored.tone;
       for (const [k] of switches)
         if (typeof stored[k] === "boolean") options[k] = stored[k];
       if (
@@ -124,8 +128,9 @@ export function Effects() {
       localStorage.setItem(storage, JSON.stringify(next));
     } catch {}
   }
+  const selected = prefs.tone === "default" ? content.tone : prefs.tone;
   const play = useCallback(
-    (jingle = false, volume = prefs.volume) => {
+    (jingle = false, volume = prefs.volume, effect = selected) => {
       try {
         const ctx = (audio.current ??= new AudioContext());
         if (ctx.state === "suspended")
@@ -168,8 +173,8 @@ export function Effects() {
           });
         else {
           const f = scale[step.current++ % scale.length];
-          if (content.tone === "soft") tone(f * 0.55, 0, 0.22, 0.12);
-          else if (content.tone === "pop") tone(f * 0.25, 0, 0.065, 0.24, true);
+          if (effect === "soft") tone(f * 0.55, 0, 0.22, 0.12);
+          else if (effect === "pop") tone(f * 0.25, 0, 0.065, 0.24, true);
           else {
           tone(f * 0.44, 0, 0.088, 0.21, true);
           tone(f * 1.5, 0.015, 0.17, 0.076);
@@ -180,7 +185,7 @@ export function Effects() {
         warn(true);
       }
     },
-    [prefs.volume,content.tone],
+    [prefs.volume, selected],
   );
   // The navbar stays mounted across client-side navigation.
   useEffect(() => {
@@ -342,6 +347,23 @@ export function Effects() {
             />
           </label>
         ))}
+        <label className="mt-4 flex items-center justify-between gap-3 text-sm">
+          Click sound
+          <select className="min-w-0 rounded-lg border border-border bg-surface-2 p-2"
+            value={prefs.tone}
+            onChange={e => {
+              const tone = e.target.value as SoundChoice;
+              change({...prefs, tone});
+              if (prefs.sound) play(false, prefs.volume, tone === "default" ? content.tone : tone);
+            }}>
+            <option value="default">Site default ({sounds[content.tone]})</option>
+            {Object.entries(sounds).map(([id,name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </label>
+        <button type="button" className="mt-2 w-full rounded-xl border border-border p-2 text-sm font-semibold disabled:opacity-60"
+          disabled={!prefs.sound || !prefs.volume} onClick={() => play()}>
+          {!prefs.sound ? "Turn on click sounds to preview" : !prefs.volume ? "Raise volume to preview" : "Preview click sound"}
+        </button>
         <label className="mt-4 flex items-center justify-between gap-3 text-sm">
           Volume{" "}
           <input

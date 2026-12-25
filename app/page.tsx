@@ -21,7 +21,7 @@ export default function HomePage() {
   return (
     <Container className="pb-10 pt-4 sm:pt-6">
       <section className={styles.hero}>
-        <Image src="/brand/pets.webp" alt="" priority unoptimized width={1500} height={750} className={styles.art} />
+        <Image src="/brand/pet-trio.webp" alt="" priority unoptimized width={1024} height={1024} className={styles.art} />
         <div className={styles.copy}>
           <h1>Pet Simulator 99 <span>Values</span></h1>
           <p>Check pet values, track RAP and compare trades.</p>
