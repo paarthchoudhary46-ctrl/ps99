@@ -74,6 +74,9 @@ function History({
   const [metric, setMetric] = useState<Metric>(source ? "rap" : "community");
   const activeSource = metric === "community" ? communitySource : source;
   const [days, setDays] = useState(30);
+  const [valueDays, setValueDays] = useState(0);
+  const reference = metric === "value" && estimate?.confidence === "Reference";
+  const range = reference ? valueDays : days;
   const [points, setPoints] = useState<Point[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
@@ -196,7 +199,7 @@ function History({
     retry,
   ]);
   const filtered =
-    points?.filter((p) => Date.parse(p.date) >= Date.now() - days * 86400000) ??
+    points?.filter((p) => !range || Date.parse(p.date) >= Date.now() - range * 86400000) ??
     [];
   const big = filtered.map((p) => BigInt(p.value));
   const min = big.reduce((m, v) => (v < m ? v : m), big[0] ?? 0n),
@@ -275,14 +278,14 @@ function History({
         </label>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
-        {[7, 30, 90].map((d) => (
+        {(reference ? [7, 30, 90, 0] : [7, 30, 90]).map((d) => (
           <button
             key={d}
-            aria-pressed={days === d}
+            aria-pressed={range === d}
             className={"market-tab " + (days === d ? "market-tab-active" : "")}
-            onClick={() => setDays(d)}
+            onClick={() => reference ? setValueDays(d) : setDays(d)}
           >
-            {d}D
+            {d ? `${d}D` : "All"}
           </button>
         ))}
       </div>
@@ -351,6 +354,7 @@ function History({
                     new Date(t).toLocaleDateString(undefined, {
                       timeZone: "UTC",
                       month: "short",
+                      year: !range ? "2-digit" : undefined,
                       day: "numeric",
                     })
                   }
