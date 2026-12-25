@@ -1,48 +1,58 @@
 .hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4%;
-  padding: clamp(26px, 2.7vw, 40px) 8% clamp(26px, 2.7vw, 40px) 4%;
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+  min-height:clamp(245px,24vw,318px);
   background:
-    linear-gradient(100deg, #0c2051 0%, #10388c 40%, transparent 75%),
-    radial-gradient(circle at 81% 50%, #70faff, #078dfa 22%, #1243bc 48%);
-  color: white;
-  border-radius: 22px;
-  box-shadow: inset 0 0 0 1px #80cfff44;
+    linear-gradient(98deg,#0a235a 2%,#0e3894 34%,transparent 61%),
+    radial-gradient(ellipse 42% 102% at 75% 68%,#fff 0%,#66faff 28%,#00bcfe 60%,#1955ed 98%);
+  color:white;
+  border-radius:22px;
 }
-.hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: repeating-conic-gradient(from 2deg at 81% 50%, #fff2 0deg 9deg, transparent 10deg 22deg);
-  mask-image: linear-gradient(to right, transparent 45%, black 85%);
-  z-index: -1;
+.scene {
+  position:absolute;
+  inset:0 0 0 auto;
+  width:51%;
+  z-index:-1;
+  pointer-events:none;
 }
-.hero::after {
-  content: "✦";
-  position: absolute;
-  left: 65%;
-  top: 18%;
-  font-size: clamp(20px, 2.45vw, 32px);
-  line-height: 1;
-  text-shadow: 1em 4.6em 0 #affcff, 11.1em 1.4em 0 #fff;
-  z-index: -1;
+.scene::before {
+  content:"";
+  position:absolute;
+  inset:0 0 0 -35%;
+  background:repeating-conic-gradient(from 5deg at 64% 69%,#fff3 0deg 9deg,transparent 9.5deg 20deg);
+  mask-image:linear-gradient(90deg, transparent, #000 44%);
 }
-.art {
-  order: 1;
-  flex: none;
-  width: 25%;
-  height: auto;
-  border: clamp(4px, .45vw, 7px) solid white;
-  border-radius: 21%;
-  box-shadow: 0 5px 0 #9ceaff, 0 9px 0 #093c95, 0 14px 26px #00236780;
-  transform: rotate(5deg);
+.stage {
+  position:absolute;
+  width:100%;
+  aspect-ratio:1.9;
+  bottom:0;
+  right:0;
+  max-height:100%;
 }
-.copy {width: 66%}
+.stage img {position:absolute;height:auto;filter:drop-shadow(0 5px 2px #01449c42)}
+.tiger {left:4%;width:30%;top:6%;transform:rotate(-14deg)}
+.dragon {right:2%;width:33%;top:5%;transform:scaleX(-1) rotate(-14deg)}
+.cat {left:29%;width:42%;bottom:-10%;transform:rotate(-5deg)}
+.coinA {left:11%;bottom:4%;width:11%;transform:rotate(-29deg) scaleX(.76)}
+.coinB {right:6%;bottom:15%;width:9%;transform:rotate(40deg) scaleX(.8)}
+.coinC {left:54%;top:-6%;width:10%;transform:rotate(28deg) scaleX(.8)}
+.gemA {left:35%;top:6%;width:10%;transform:rotate(-31deg)}
+.gemB {right:20%;bottom:-4%;width:11%;transform:rotate(14deg)}
+.gemC {left:-3%;bottom:26%;width:9%;transform:rotate(14deg)}
+.stage::before,.stage::after{
+  position:absolute;
+  content:"✦";
+  font-size:clamp(18px,2vw,32px);
+  line-height:1;
+  color:white;
+}
+.stage::before{left:23%;bottom:20%}
+.stage::after{right:35%;top:18%}
+.copy {width:49%;padding:26px 1% 26px 3.4%}
 .copy h1 {font-size:clamp(26px,3.4vw,44px);line-height:1.16;letter-spacing:-.05em;font-weight:800}
 .copy h1 span {color:#79eaff}
 .copy p {margin:9px 0 21px;color:#d6e8ff;font-size:15px}
@@ -56,27 +66,22 @@
 .links {margin-top:19px;gap:clamp(12px,2vw,26px);font-size:14px;font-weight:600;flex-wrap:wrap}
 .links a:hover {text-decoration:underline}
 .links svg {color:#91e6ff}
-@media(max-width:880px){
-  .links{font-size:12px;gap:12px}
+@media(max-width:1000px){
+  .copy{padding-left:2.5%;width:50%}
+  .links{gap:10px;font-size:12px}
   .copy p{font-size:13px}
-}
-@media(max-width:700px){
-  .hero{
-    display:block;
-    padding:20px 16px;
-    background:radial-gradient(circle at 86% 17%, #08bfff, transparent 36%),linear-gradient(155deg,#174bbc,#0c2051);
-    border-radius:17px;
-  }
-  .hero::before{background:repeating-conic-gradient(at 86% 17%, #ffffff17 0deg 9deg, transparent 10deg 22deg)}
-  .hero::after{display:none}
-  .art{position:absolute;right:6%;top:16px;width:clamp(60px,16vw,80px);border-width:3px;box-shadow:0 3px 0 #9ceaff,0 6px 0 #093c95}
-  .copy{width:100%}
-  .copy h1,.copy p{width:72%}
-  .copy h1{font-size:clamp(21px,5.5vw,32px)}
-  .copy p{font-size:13px;margin:6px 0 0}
-  .copy form{margin-top:20px}
-  .copy form input{padding-left:30px;padding-right:24px}
   .copy form button[type=submit]{padding-inline:12px}
+}
+@media(max-width:760px){
+  .hero{display:block;background:linear-gradient(#185af4,#00d6ff 36%,#0c3998 65%,#0a235a);border-radius:17px}
+  .scene{position:relative;width:100%;aspect-ratio:2.16;overflow:hidden;background:radial-gradient(ellipse 75% 85% at 50% 77%,white,#5cfaff 32%,transparent 83%)}
+  .scene::before{inset:0;mask-image:none;background:repeating-conic-gradient(at 50% 73%,#fff3 0deg 9deg,transparent 9.5deg 20deg)}
+  .stage{bottom:0;width:89%;right:5.5%}
+  .cat{bottom:-6%}
+  .copy{width:100%;padding:16px 14px 18px;text-align:center;background:linear-gradient(#1048ad,#0a235a);border-top:2px solid #91eeff}
+  .copy h1{font-size:clamp(21px,6.6vw,34px)}
+  .copy p{font-size:12px;margin:6px 0 14px}
+  .copy form input{padding-left:30px;padding-right:24px}
   .copy form svg{left:8px}
   .links{justify-content:space-around;margin-top:15px;gap:5px;font-size:clamp(10px,3vw,13px)}
   .links a{gap:4px}
