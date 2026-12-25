@@ -3,6 +3,7 @@ import { compactValue } from "./Shared";
 import { useEffect, useState } from "react";
 import { getSupabaseClient } from "@/lib/supabase/client";
 export type Estimate = {
+  status?: string;
   previous?: string;
   suggested?: string;
   staff?: string;
@@ -30,13 +31,14 @@ export function usePrices(ids: number[], history = false) {
       if (document.hidden) return;
       const turn = ++seq;
       try {
-        const r = await getSupabaseClient()?.rpc(
-          history ? "variant_estimates" : "catalogue_prices",
-          {
-            ids: key.split(",").map(Number),
-            ...(history ? { with_history: true } : {}),
-          },
-        );
+        const client = getSupabaseClient();
+        const ids = key.split(",").map(Number);
+        let r = await client?.rpc("development_prices", { ids, with_history: history });
+        if (r?.error) {
+          r = await client?.rpc(history ? "variant_estimates" : "catalogue_prices", {
+            ids, ...(history ? { with_history: true } : {}),
+          });
+        }
         if (!r?.data || r.error) throw Error();
         if (live && seq === turn) set({ key, rows: r.data, failed: false });
       } catch {

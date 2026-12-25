@@ -245,7 +245,7 @@ export function LiveExplorer({
   const estimates = usePrices(items.map((i) => i.variants[0].variant.id));
   const model = (i: ItemView) => estimates?.rows[i.variants[0].variant.id];
   const valueText = (i: ItemView) =>
-    estimates ? compactValue(priceOf(model(i))) : "…";
+    estimates ? model(i)?.status ?? compactValue(priceOf(model(i))) : "…";
   const counts = items.some((i) => get(i, "exists") !== null);
   const star = (i: ItemView) => (
     <WatchButton
@@ -721,7 +721,7 @@ export function LiveExplorer({
                           </th>
                           <td
                             className="px-3 text-right tabular-nums"
-                            title={exactValue(priceOf(model(i)))}
+                            title={model(i)?.status ?? exactValue(priceOf(model(i)))}
                           >
                             <strong className="text-base text-accent">
                               {valueText(i)}
@@ -797,7 +797,7 @@ export function LiveExplorer({
                           <dd className="flex flex-wrap items-center justify-between gap-1">
                             <strong
                               className="catalogue-price tracking-tight"
-                              title={exactValue(priceOf(model(i)))}
+                              title={model(i)?.status ?? exactValue(priceOf(model(i)))}
                             >
                               {valueText(i)}
                             </strong>

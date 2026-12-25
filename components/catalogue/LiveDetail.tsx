@@ -230,6 +230,7 @@ function History({
   const plotted = chart.flatMap((point, index) => {
     const previous = chart[index - 1];
     return metric !== "community" &&
+      !(metric === "value" && estimate?.confidence === "Reference") &&
       previous &&
       Math.floor(point.timestamp / 86400000) -
         Math.floor(previous.timestamp / 86400000) >
@@ -258,7 +259,7 @@ function History({
             className={inputClass + " mt-1"}
             onChange={(e) => setMetric(e.target.value as Metric)}
           >
-            <option value="value" disabled={!priceOf(estimate)}>
+            <option value="value" disabled={!priceOf(estimate) && !estimate?.history?.length}>
               Value
             </option>
             <option value="rap" disabled={!source}>
@@ -578,10 +579,10 @@ export function LiveDetail() {
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 <strong
                   className="text-3xl font-bold text-accent tabular-nums"
-                  title={exactValue(amount)}
+                  title={estimate?.status ?? exactValue(amount)}
                 >
                   <span className="mr-2 text-base">Value</span>
-                  {!prices ? "…" : compactValue(amount)}
+                  {!prices ? "…" : estimate?.status ?? compactValue(amount)}
                 </strong>
                 <ValueChange row={estimate} />
               </div>

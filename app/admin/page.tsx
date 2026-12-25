@@ -1,4 +1,5 @@
 "use client";
+import { FeedStatus } from "./FeedStatus";
 import {MarketMonitor} from "./MarketMonitor";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState, useEffect, type ReactNode } from "react";
@@ -599,6 +600,7 @@ function Desk({ role, personal }: { role: string; personal: boolean }) {
                 within five minutes. New accounts use India time.
               </p>
               {admin && <MarketMonitor/>}
+              {admin && <FeedStatus owner={role === "owner"} />}
               <button onClick={() => move("tickets")}>Review reports →</button>
             </>
           ) : tab === "settings" && !Array.isArray(data) ? (
