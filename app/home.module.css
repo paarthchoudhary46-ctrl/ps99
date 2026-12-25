@@ -1,34 +1,48 @@
 .hero {
-  position:relative;
-  isolation:isolate;
-  overflow:hidden;
-  background:linear-gradient(100deg,#102657 5%,#1445a3 46%,transparent 76%),linear-gradient(#2854fc,#2074ff 31%,#00bbff 73%);
-  color:white;
-  border-radius:22px;
-  box-shadow:inset 0 0 0 1px #80cfff33;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4%;
+  padding: clamp(26px, 2.7vw, 40px) 8% clamp(26px, 2.7vw, 40px) 4%;
+  background:
+    linear-gradient(100deg, #0c2051 0%, #10388c 40%, transparent 75%),
+    radial-gradient(circle at 81% 50%, #70faff, #078dfa 22%, #1243bc 48%);
+  color: white;
+  border-radius: 22px;
+  box-shadow: inset 0 0 0 1px #80cfff44;
 }
 .hero::before {
-  content:"";
-  position:absolute;
-  inset:0;
-  pointer-events:none;
-  background:url(/game/gem.webp) 63% 24% / clamp(36px,5vw,68px) auto no-repeat,
-             url(/game/gem.webp) 59% 82% / clamp(24px,3vw,44px) auto no-repeat;
-  z-index:-2;
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(from 2deg at 81% 50%, #fff2 0deg 9deg, transparent 10deg 22deg);
+  mask-image: linear-gradient(to right, transparent 45%, black 85%);
+  z-index: -1;
+}
+.hero::after {
+  content: "✦";
+  position: absolute;
+  left: 65%;
+  top: 18%;
+  font-size: clamp(20px, 2.45vw, 32px);
+  line-height: 1;
+  text-shadow: 1em 4.6em 0 #affcff, 11.1em 1.4em 0 #fff;
+  z-index: -1;
 }
 .art {
-  position:absolute;
-  right:0;
-  bottom:0;
-  width:auto;
-  max-width:41%;
-  height:100%;
-  object-fit:contain;
-  object-position:right bottom;
-  mask-image:linear-gradient(90deg,transparent,#000 7%);
-  z-index:-1;
+  order: 1;
+  flex: none;
+  width: 25%;
+  height: auto;
+  border: clamp(4px, .45vw, 7px) solid white;
+  border-radius: 21%;
+  box-shadow: 0 5px 0 #9ceaff, 0 9px 0 #093c95, 0 14px 26px #00236780;
+  transform: rotate(5deg);
 }
-.copy {padding:clamp(24px,3vw,40px);width:55%}
+.copy {width: 66%}
 .copy h1 {font-size:clamp(26px,3.4vw,44px);line-height:1.16;letter-spacing:-.05em;font-weight:800}
 .copy h1 span {color:#79eaff}
 .copy p {margin:9px 0 21px;color:#d6e8ff;font-size:15px}
@@ -43,18 +57,24 @@
 .links a:hover {text-decoration:underline}
 .links svg {color:#91e6ff}
 @media(max-width:880px){
-  .copy{width:59%;padding:22px}
   .links{font-size:12px;gap:12px}
   .copy p{font-size:13px}
-  .hero::before{display:none}
 }
 @media(max-width:700px){
-  .hero{background:linear-gradient(#2854fc,#2074ff 75px,#00bbff 180px,#113988 265px,#112860);border-radius:17px}
-  .art{position:relative;display:block;width:min(100%,240px);max-width:100%;height:auto;margin:auto;mask-image:linear-gradient(90deg,transparent,#000 6% 94%,transparent);border-radius:0 0 25% 25%}
-  .copy{margin-top:8px}
-  .copy{width:100%;padding:8px 14px 18px;text-align:center}
-  .copy h1{font-size:clamp(21px,6.6vw,34px)}
-  .copy p{font-size:12px;margin:6px 0 14px}
+  .hero{
+    display:block;
+    padding:20px 16px;
+    background:radial-gradient(circle at 86% 17%, #08bfff, transparent 36%),linear-gradient(155deg,#174bbc,#0c2051);
+    border-radius:17px;
+  }
+  .hero::before{background:repeating-conic-gradient(at 86% 17%, #ffffff17 0deg 9deg, transparent 10deg 22deg)}
+  .hero::after{display:none}
+  .art{position:absolute;right:6%;top:16px;width:clamp(60px,16vw,80px);border-width:3px;box-shadow:0 3px 0 #9ceaff,0 6px 0 #093c95}
+  .copy{width:100%}
+  .copy h1,.copy p{width:72%}
+  .copy h1{font-size:clamp(21px,5.5vw,32px)}
+  .copy p{font-size:13px;margin:6px 0 0}
+  .copy form{margin-top:20px}
   .copy form input{padding-left:30px;padding-right:24px}
   .copy form button[type=submit]{padding-inline:12px}
   .copy form svg{left:8px}
