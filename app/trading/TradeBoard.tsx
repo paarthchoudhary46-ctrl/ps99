@@ -14,7 +14,7 @@ import {
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { GameArt } from "@/components/ui/GameArt";
 import { inputClass } from "@/components/catalogue/Shared";
-import { DISCORD_INVITE } from "@/lib/site";
+import { DiscordLink } from "@/components/SiteContent";
 import { parseAd, parseOffer } from "@/lib/trade-link";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import {
@@ -872,14 +872,12 @@ export function TradeBoard() {
         <p>
           Ad names and offers are unverified. Check quantities in game. Never
           share login codes.{" "}
-          <a
-            href={DISCORD_INVITE}
+          <DiscordLink
             target="_blank"
             rel="noopener noreferrer"
             className="font-bold text-accent"
           >
-            Join Discord ↗
-          </a>
+            Join Discord ↗</DiscordLink>
         </p>
         <p>3 active ads · 10 posts per 24 hours · 1 minute between posts.</p>
       </aside>

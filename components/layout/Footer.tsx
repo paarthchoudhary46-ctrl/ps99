@@ -2,7 +2,8 @@ import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/layout/Logo";
 import { GameArt } from "@/components/ui/GameArt";
-import { DISCORD_INVITE, SITE_NAME } from "@/lib/site";
+import { DiscordLink } from "@/components/SiteContent";
+import { SITE_NAME } from "@/lib/site";
 
 const columns = [
   ["Pets & items", "cat", [
@@ -35,9 +36,8 @@ export function Footer() {
           <div>
             <Link href="/" aria-label="Home" className="inline-flex"><Logo /></Link>
             <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted">Check pet prices, compare offers and track your collection in diamonds.</p>
-            <a href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 rounded-xl border border-accent/30 bg-accent/10 px-3 py-2 text-sm font-bold text-accent hover:underline">
-              Trade on Discord <ArrowUpRight size={16} className="inline" aria-hidden />
-            </a>
+            <DiscordLink  target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 rounded-xl border border-accent/30 bg-accent/10 px-3 py-2 text-sm font-bold text-accent hover:underline">
+              Trade on Discord <ArrowUpRight size={16} className="inline" aria-hidden /></DiscordLink>
           </div>
           <div className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-4">
             {columns.map(([title, art, links]) => (

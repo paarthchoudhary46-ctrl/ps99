@@ -1,9 +1,9 @@
 .panel {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
-  gap: 32px;
+  gap: 20px;
   max-width: 1180px;
-  margin: 32px auto;
+  margin: 20px auto;
   padding: 0 20px 56px;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -11,7 +11,13 @@
 .panel aside {
   align-self: start;
   position: sticky;
-  top: 90px;
+  top: 78px;
+  max-height: calc(100vh - 90px);
+  overflow: auto;
+  border-radius: 16px;
+  background: rgb(var(--ps-surface));
+  border: 1px solid rgb(var(--ps-border));
+  padding: 12px;
 }
 .panel nav,
 .panel fieldset,
@@ -55,7 +61,7 @@
   border: 1px solid #938bc238;
   border-radius: 16px;
   padding: 18px;
-  background: #9480da09;
+  background: rgb(var(--ps-surface));
   min-width: 0;
 }
 .panel article > * + *,
@@ -102,7 +108,7 @@
 }
 .panel button[aria-pressed="true"],
 .panel button.primary {
-  background: #693bdf;
+  background: rgb(var(--ps-primary));
   color: white;
 }
 .panel button:disabled {
@@ -123,7 +129,7 @@
   opacity: 0.8;
 }
 .panel a {
-  color: #9876fa;
+  color: rgb(var(--ps-accent));
   font-weight: 650;
 }
 .panel blockquote {
@@ -158,6 +164,7 @@
   }
   .panel aside {
     position: static;
+    max-height: none;
     margin-bottom: 20px;
   }
   .panel nav {
@@ -176,3 +183,12 @@
     padding: 12px;
   }
 }
+
+.panel section, .panel fieldset {min-width:0}
+.panel button {cursor:pointer}
+.panel button:disabled {cursor:default}
+.panel nav button {padding:7px 10px}
+.panel label {font-size:14px;font-weight:600}
+.panel label input,.panel label textarea {font-weight:400}
+.panel article article {padding:0}
+.panel article article > * + * {margin-top:0}

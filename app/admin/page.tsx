@@ -1,4 +1,6 @@
 "use client";
+import { Giveaways } from "./Giveaways";
+import { ContentEditor } from "./ContentEditor";
 import { FeedStatus } from "./FeedStatus";
 import {MarketMonitor} from "./MarketMonitor";
 import { useSearchParams } from "next/navigation";
@@ -92,6 +94,7 @@ const titles: Record<string, string> = {
   catalogue: "Values & items",
   history: "Value history",
   events: "Giveaways",
+  content: "Site editor",
   logs: "Activity log",
   settings: "Settings",
   mine: "My tickets",
@@ -192,6 +195,7 @@ export default function Panel() {
 }
 function Access() {
   const personal = useSearchParams().has("personal");
+  const initialTab = useSearchParams().get("tab");
   const { state, user, error } = useSite();
   if (error)
     return <p className="p-8">Could not verify access. Please reload.</p>;
@@ -206,7 +210,7 @@ function Access() {
     );
   return (
     <Desk
-      key={user + state.role + personal}
+      key={user + state.role + personal + (initialTab ?? "")}
       role={state.role}
       personal={personal}
     />
@@ -215,8 +219,9 @@ function Access() {
 function Desk({ role, personal }: { role: string; personal: boolean }) {
   const admin = role === "owner" || role === "admin",
     staff = role !== "user";
+  const params=useSearchParams();
   const [tab, select] = useState(() =>
-    !staff || personal ? "mine" : "overview",
+    !staff || personal ? "mine" : admin && params.get("tab")==="events" ? "events" : role==="owner" && params.get("tab")==="content" ? "content" : "overview",
   );
   const [q, search] = useState(""),
     [page, go] = useState(0),
@@ -236,6 +241,7 @@ function Desk({ role, personal }: { role: string; personal: boolean }) {
         ]
       : []),
     ...(admin ? ["catalogue", "events", "logs", "settings"] : []),
+    ...(role==="owner"?["content"]:[]),
     "mine",
     "my_penalties",
   ];
@@ -249,6 +255,7 @@ function Desk({ role, personal }: { role: string; personal: boolean }) {
     say("");
   }
   useEffect(() => {
+    if(tab==="content" || tab==="events") return;
     let live = true;
     set(null);
     const timer = setTimeout(
@@ -480,6 +487,10 @@ function Desk({ role, personal }: { role: string; personal: boolean }) {
           <button
             disabled={busy}
             onClick={() => {
+              if (tab==="content" || tab==="events") {
+                if (window.confirm("Reload this section and discard unsaved changes?")) window.location.assign("/admin/?tab="+tab);
+                return;
+              }
               say("");
               refresh((v) => v + 1);
             }}
@@ -487,6 +498,8 @@ function Desk({ role, personal }: { role: string; personal: boolean }) {
             Refresh
           </button>
         </header>
+        {tab==="events" && admin ? <Giveaways key={version} owner={role==="owner"}/> :
+         tab==="content" && role==="owner" ? <ContentEditor key={version}/> :
         <fieldset disabled={busy}>
           <div className={styles.line}>
             {[
@@ -551,38 +564,6 @@ function Desk({ role, personal }: { role: string; personal: boolean }) {
           </div>
           <div role="status">{busy ? "Saving…" : message}</div>
           {tab === "catalogue" && editor()}
-          {tab === "events" && (
-            <Box title="New giveaway">
-              {form(
-                "event",
-                {},
-                "Publish giveaway",
-                <>
-                  <input
-                    name="name"
-                    placeholder="Prize"
-                    required
-                    maxLength={100}
-                  />
-                  <textarea
-                    name="text"
-                    placeholder="Entry instructions and rules"
-                    required
-                    maxLength={600}
-                  />
-                  <label>
-                    <input type="checkbox" name="automatic" value="true" />{" "}
-                    Accept site entries and draw one random winner at closing
-                    time
-                  </label>
-                  <label>
-                    Closing time
-                    <input type="datetime-local" name="ends" required />
-                  </label>
-                </>,
-              )}
-            </Box>
-          )}
           {!data ? (
             <p>Loading…</p>
           ) : tab === "overview" ? (
@@ -599,6 +580,24 @@ function Desk({ role, personal }: { role: string; personal: boolean }) {
                 Active now counts signed-in accounts seen in a visible tab
                 within five minutes. New accounts use India time.
               </p>
+              {admin && <article><h2>Quick actions</h2>
+                <div className={styles.line}>
+                  <button onClick={()=>move("events")}>Manage giveaways</button>
+                  {role==="owner" && <button onClick={()=>move("content")}>Edit Discord, videos & sounds</button>}
+                  <button onClick={()=>move("settings")}>Announcements & trading</button>
+                </div>
+              </article>}
+              {role==="owner" && <details>
+                <summary>Owner guide & handover checklist</summary>
+                <ol className="my-3 list-decimal space-y-2 pl-5 text-sm">
+                  <li>In Site editor, check your Discord invite and featured video. Publish, then open the public pages to verify them.</li>
+                  <li>In Giveaways, add a prize picture and rules. Check the countdown in the preview before publishing.</li>
+                  <li>Open the prize alert after a draw. Verify the winner’s Discord ID, send the prize in game, then mark it delivered. Never ask for a password or login code.</li>
+                  <li>For a handover, have the new owner sign in with Discord first. Find them in Users and verify their ID directly with them. Transfer ownership only when ready. You will become an admin.</li>
+                  <li>The website role is separate from access to the domain, hosting, database, Discord application and source repository. Arrange those transfers separately and review remaining staff access.</li>
+                </ol>
+                <button onClick={()=>move("users")}>Open users</button>
+              </details>}
               {admin && <MarketMonitor/>}
               {admin && <FeedStatus owner={role === "owner"} />}
               <button onClick={() => move("tickets")}>Review reports →</button>
@@ -1012,33 +1011,6 @@ function Desk({ role, personal }: { role: string; personal: boolean }) {
                     </p>
                   </>
                 )}
-                {tab === "events" && (
-                  <>
-                    <h2>{r.title}</h2>
-                    <p>{r.body}</p>
-                    <p>{r.active ? "Ends " + date(r.ends) : "Closed"}</p>
-                    {r.automatic && (
-                      <p>
-                        {r.entries} entries ·{" "}
-                        {r.drawn
-                          ? r.winner_discord
-                            ? "Winner Discord ID " + r.winner_discord
-                            : "No eligible winner"
-                          : r.active
-                            ? "Automatic draw"
-                            : "Cancelled"}
-                      </p>
-                    )}
-                    {r.active &&
-                      form(
-                        "end",
-                        { id: r.id },
-                        r.automatic
-                          ? "Cancel draw without a winner"
-                          : "End giveaway",
-                      )}
-                  </>
-                )}
                 {tab === "logs" && (
                   <>
                     <h2>
@@ -1059,7 +1031,7 @@ function Desk({ role, personal }: { role: string; personal: boolean }) {
               <button onClick={() => go(page + 1)}>Next</button>
             )}
           </div>
-        </fieldset>
+        </fieldset>}
       </section>
     </div>
   );

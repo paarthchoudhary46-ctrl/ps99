@@ -1,6 +1,6 @@
 import { ArrowUpRight } from "lucide-react";
 import { GameArt } from "@/components/ui/GameArt";
-import { DISCORD_INVITE } from "@/lib/site";
+import { DiscordLink } from "@/components/SiteContent";
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { Container } from '@/components/ui/Container';
@@ -38,10 +38,9 @@ export default function CalculatorPage() {
           <LiveTradeCalculator />
         </Suspense>
       </div>
-      <a className="mt-6 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-surface p-4 font-bold hover:border-accent" href={DISCORD_INVITE} target="_blank" rel="noopener noreferrer">
+      <DiscordLink className="mt-6 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-surface p-4 font-bold hover:border-accent"  target="_blank" rel="noopener noreferrer">
         <GameArt name="booth" className="h-12 w-12 object-contain" /> Find trading partners
-        <span className="ml-auto text-accent">Join our Discord <ArrowUpRight size={16} className="inline" aria-hidden /></span>
-      </a>
+        <span className="ml-auto text-accent">Join our Discord <ArrowUpRight size={16} className="inline" aria-hidden /></span></DiscordLink>
     </Container>
   );
 }

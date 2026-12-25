@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useContent } from "@/components/SiteContent";
 import { Sparkles, Volume2, X, Music2 } from "lucide-react";
 
 const defaults = {
@@ -77,6 +78,7 @@ function burst(x: number, y: number, root: HTMLElement) {
   setTimeout(() => group.remove(), 680);
 }
 export function Effects() {
+  const {content, ready: configured} = useContent();
   const panel = useRef<HTMLDialogElement>(null);
   const [ready, mount] = useState(false),
     [prefs, set] = useState(defaults),
@@ -88,7 +90,8 @@ export function Effects() {
     until = useRef(0),
     welcomed = useRef(false);
   useEffect(() => {
-    const options = { ...defaults };
+    if (!configured) return;
+    const options = {sound:content.sound, bubbles:content.bubbles, volume:content.volume};
     try {
       const stored = JSON.parse(localStorage.getItem(storage) ?? "{}");
       for (const [k] of switches)
@@ -102,6 +105,8 @@ export function Effects() {
     } catch {}
     set(options);
     mount(true);
+  }, [configured,content.sound,content.bubbles,content.volume]);
+  useEffect(() => {
     return () => {
       void audio.current?.close();
       audio.current = null;
@@ -163,20 +168,24 @@ export function Effects() {
           });
         else {
           const f = scale[step.current++ % scale.length];
+          if (content.tone === "soft") tone(f * 0.55, 0, 0.22, 0.12);
+          else if (content.tone === "pop") tone(f * 0.25, 0, 0.065, 0.24, true);
+          else {
           tone(f * 0.44, 0, 0.088, 0.21, true);
           tone(f * 1.5, 0.015, 0.17, 0.076);
+          }
         }
         warn(false);
       } catch {
         warn(true);
       }
     },
-    [prefs.volume],
+    [prefs.volume,content.tone],
   );
   // The navbar stays mounted across client-side navigation.
   useEffect(() => {
     if (!ready || welcomed.current) return;
-    if (!prefs.sound || !prefs.volume || alreadyPlayed()) {
+    if (!content.welcome || !prefs.sound || !prefs.volume || alreadyPlayed()) {
       welcomed.current = true;
       return;
     }
@@ -238,7 +247,7 @@ export function Effects() {
       document.removeEventListener("click", gesture, true);
       document.removeEventListener("keydown", gesture, true);
     };
-  }, [ready, prefs.sound, prefs.volume, play]);
+  }, [ready, prefs.sound, prefs.volume, play, content.welcome]);
   useEffect(() => {
     if (!ready) return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -358,8 +367,7 @@ export function Effects() {
           {prefs.sound ? "Play welcome bells" : "Enable sound & play bells"}
         </button>
         <p className="mt-3 text-xs text-muted">
-          Welcome bells play once a day in this browser. Replay them anytime
-          above.
+          {content.welcome ? "Welcome bells play once a day in this browser." : "Automatic welcome bells are off."}
         </p>
         {error && <p role="alert">Audio is unavailable in this browser.</p>}
         <p className="motion-safe:hidden mt-3 text-xs text-muted">

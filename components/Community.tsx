@@ -4,19 +4,9 @@ import Link from "next/link";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { useSite } from "@/components/SiteStaff";
 import { Button } from "@/components/ui/Button";
-type Draw = {
-  id: string;
-  title: string;
-  body: string;
-  ends: string;
-  automatic: boolean;
-  drawn: string | null;
-  active: boolean;
-  entered: boolean;
-  won: boolean;
-  selected: boolean;
-  entries: number;
-};
+import { PrizeCard, type Prize } from "./PrizeCard";
+import { DiscordLink } from "./SiteContent";
+type Draw = Prize & {id:string; won:boolean; delivered:boolean; entered:boolean; selected:boolean; awarded:number};
 async function call(name: string, args: Record<string, unknown> = {}) {
   const r = await getSupabaseClient()?.rpc(name, args);
   if (!r || r.error) throw Error();
@@ -41,6 +31,13 @@ function Draws({ eligible, signed }: { eligible: boolean; signed: boolean }) {
     [busy, lock] = useState(false),
     [message, say] = useState(""),
     [version, refresh] = useState(0);
+  const [now,tick]=useState(Date.now);
+  useEffect(()=>{
+    const next=rows?.filter(r=>r.active && !r.drawn && Date.parse(r.ends)>now).map(r=>Date.parse(r.ends)).sort((a,b)=>a-b)[0];
+    if(!next) return;
+    const t=setTimeout(()=>{tick(Date.now());refresh(v=>v+1)},Math.min(2147483647,Math.max(0,next-Date.now()+50)));
+    return ()=>clearTimeout(t);
+  },[rows,now]);
   useEffect(() => {
     let live = true,
       seq = 0;
@@ -50,7 +47,7 @@ function Draws({ eligible, signed }: { eligible: boolean; signed: boolean }) {
       try {
         const result = await call("giveaway_list");
         if (!Array.isArray(result)) throw Error();
-        if (live && token === seq) set(result);
+        if (live && token === seq) { set(result); tick(Date.now()); }
       } catch {
         if (live) say("Could not refresh giveaways. Please retry.");
       }
@@ -79,65 +76,37 @@ function Draws({ eligible, signed }: { eligible: boolean; signed: boolean }) {
       refresh((v) => v + 1);
     }
   }
-  return (
-    <div className="mb-4 space-y-4">
-      <p role="status">{message}</p>
-      {!rows && !message && "Loading giveaways…"}
-      {rows && !rows.some((r) => r.active) && (
-        <h2 className="font-bold">No active giveaways</h2>
-      )}
-      {rows?.map((r) => (
-        <article className="space-y-2 border-b border-border pb-4" key={r.id}>
-          <h2 className="text-xl font-bold">{r.title}</h2>
-          <p className="whitespace-pre-wrap break-words">{r.body}</p>
-          <p className="text-sm text-muted">
-            {r.active && !r.drawn ? "Open" : "Closed"}
-            {r.automatic && " · " + r.entries + " entries"}
-          </p>
-          {r.automatic &&
-            (r.drawn ? (
-              <strong>
-                {r.won
-                  ? "You won! Contact staff through the official Discord to claim your prize."
-                  : r.selected
-                    ? "Winner selected" +
-                      (r.entered ? " · Your entry was not selected." : "")
-                    : "Closed without eligible entries."}
-              </strong>
-            ) : Date.parse(r.ends) <= Date.now() ? (
-              <p>Drawing shortly…</p>
-            ) : (
-              <>
-                <p className="text-sm">
-                  One entry per Discord account. Staff and restricted traders
-                  are excluded. Return here after the draw for your result.
-                </p>
-                {!signed ? (
-                  <Link className="font-bold text-accent" href="/account/">
-                    Sign in with Discord to enter →
-                  </Link>
-                ) : eligible || r.entered ? (
-                  <Button disabled={busy} onClick={() => enter(r)}>
-                    {r.entered ? "Withdraw entry" : "Enter giveaway"}
-                  </Button>
-                ) : (
-                  <p>This account is ineligible.</p>
-                )}
-              </>
-            ))}
-        </article>
-      ))}
-      <button
-        className="text-sm text-accent"
-        onClick={() => {
-          say("");
-          refresh((v) => v + 1);
-        }}
-      >
-        Refresh giveaways
-      </button>
+  return <div>
+    <div className="mb-4 flex items-center justify-between gap-3 text-sm text-muted">
+      <p>One entry per Discord account. Staff and restricted accounts cannot enter.</p>
+      <button className="font-semibold text-accent" onClick={()=>{say("");refresh(v=>v+1)}}>Refresh</button>
     </div>
-  );
+    <p role="status" className="mb-3 text-sm text-accent">{message}</p>
+    {!rows && !message && "Loading giveaways…"}
+    {rows && !rows.some(r=>r.active) && <div className="mb-6 rounded-2xl border border-dashed border-border bg-surface p-6 text-center">
+      <h2 className="text-lg font-bold">No live giveaways</h2>
+      <DiscordLink className="text-sm text-accent" target="_blank" rel="noopener noreferrer">Join Discord for the next announcement →</DiscordLink>
+    </div>}
+    {[true,false].map(active=>{
+      const group=rows?.filter(r=>r.active===active);
+      if(!group?.length) return null;
+      return <section key={String(active)} className="mb-6">
+        <h2 className="mb-3 text-lg font-semibold">{active?"Open giveaways":"Recent results"}</h2>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {group.map(r=><PrizeCard key={r.id} prize={r}>
+            {r.automatic && (r.drawn ?
+              <div className="text-sm font-semibold">{r.won ?
+                r.delivered ? "You won · Prize delivered" : <DiscordLink className="text-success" target="_blank" rel="noopener noreferrer">You won! Contact the host on Discord →</DiscordLink>
+                : r.selected ? (r.entered?"Your entry was not selected.":r.awarded+" "+(r.awarded===1?"winner":"winners")+" selected") : "No eligible entries"}</div>
+              : Date.parse(r.ends)<=now ? <p>Drawing shortly…</p>
+              : !signed ? <Link className="block rounded-xl bg-primary p-3 text-center text-sm font-bold text-white" href="/account/">Sign in with Discord to enter</Link>
+              : eligible || r.entered ? <Button className="w-full" disabled={busy} variant={r.entered?"secondary":"primary"} onClick={()=>enter(r)}>{r.entered?"Withdraw entry":"Enter giveaway"}</Button>
+              : <p className="text-sm">This account is ineligible.</p>)}
+          </PrizeCard>)}
+        </div>
+      </section>
+    })}
+  </div>;
 }
 export function ProfileSwitch() {
   const [token, set] = useState<string | null>(),

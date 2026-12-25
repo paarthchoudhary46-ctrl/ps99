@@ -67,6 +67,23 @@ export function useSite() {
   }, []);
   return { state, user, error };
 }
+function PrizeAlerts(){
+  const [count,set]=useState(0);
+  useEffect(()=>{
+    let active=true;
+    async function read(){
+      if(document.hidden)return;
+      const r=await getSupabaseClient()?.rpc("prize_alerts");
+      if(active && !r?.error) set(Number(r?.data)||0);
+    }
+    void read();
+    const timer=setInterval(read,60000);
+    document.addEventListener("visibilitychange",read);
+    window.addEventListener("prizes-changed",read);
+    return ()=>{active=false;clearInterval(timer);document.removeEventListener("visibilitychange",read);window.removeEventListener("prizes-changed",read)};
+  },[]);
+  return count ? <Link href="/admin/?tab=events" className="rounded-full bg-amber-400/15 px-3 py-1 font-bold text-warning" aria-live="polite">{count} {count===1?"prize":"prizes"} awaiting delivery →</Link>:null;
+}
 export function SiteBar() {
   const { state: s } = useSite();
   if (!s || (!s.signed && !s.notice && !s.paused)) return null;
@@ -81,6 +98,7 @@ export function SiteBar() {
             My tickets & notices
           </Link>
         )}
+        {s.role==="owner" && <PrizeAlerts/>}
         {s.role !== "user" && (
           <Link
             href="/admin/"
