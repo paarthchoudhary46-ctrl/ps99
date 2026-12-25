@@ -24,7 +24,6 @@ type Tile = {
   id: number;
   price: string | null;
   date?: string;
-  previous?: string;
   change: number | null;
 };
 type Rule = { target: string; above: boolean };
@@ -109,7 +108,6 @@ export function Market({ alerts }: { alerts: boolean }) {
                 (x) => Date.parse(x.observed_at) < Date.parse(tile.date!),
               );
               if (prior) {
-                tile.previous = prior.observed_at;
                 tile.change = movement(tile.price, prior.value_text);
               }
             }),
@@ -336,10 +334,6 @@ export function Market({ alerts }: { alerts: boolean }) {
                     : ""}
                 </strong>
               )}
-              <p className="mt-2 text-xs text-muted">
-                {t.previous && new Date(t.previous).toLocaleDateString(undefined,{timeZone:"UTC"}) + " → "}
-                {t.date && new Date(t.date).toLocaleDateString(undefined,{timeZone:"UTC"})}
-              </p>
             </article>
           );
         })}

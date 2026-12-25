@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { Play } from 'lucide-react';
 import type { VideoEntry } from '@/lib/types';
 import { Badge } from '@/components/ui/Badge';
-import { formatDate } from '@/lib/format';
 import { SectionHeader } from './SectionHeader';
 
 const CATEGORY_LABELS: Record<VideoEntry['category'], string> = {
@@ -44,7 +43,7 @@ function VideoCard({ video }: { video: VideoEntry }) {
         <Badge tone="accent">{CATEGORY_LABELS[video.category]}</Badge>
         <h3 className="mt-1.5 line-clamp-2 text-sm font-semibold text-foreground">{video.title}</h3>
         <p className="mt-1 truncate text-xs text-muted">
-          {video.channel}, {formatDate(video.publishedAt)}
+          {video.channel}
         </p>
       </div>
     </Link>

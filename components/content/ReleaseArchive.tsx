@@ -5,12 +5,6 @@ import { ArrowUpRight, Search } from "lucide-react";
 import updates from "@/data/official-updates.json";
 
 const years = Array.from(new Set(updates.map((u) => u.date.slice(0, 4))));
-const format = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  timeZone: "UTC",
-});
 function Cover({ image, number }: { image: string; number: number }) {
   const [failed, setFailed] = useState(false);
   return (
@@ -98,8 +92,7 @@ export function ReleaseArchive() {
         </div>
       </div>
       <p role="status" className="text-sm text-muted">
-        {filtered.length} {filtered.length === 1 ? "update" : "updates"} ·
-        Archive through {format.format(new Date(updates[0].date))}
+        {filtered.length} {filtered.length === 1 ? "update" : "updates"}
       </p>
       {!filtered.length && (
         <button
@@ -128,9 +121,6 @@ export function ReleaseArchive() {
                 Update {u.number}
               </p>
               <h2 className="my-1 break-words font-bold">{u.title}</h2>
-              <time className="text-xs text-muted" dateTime={u.date}>
-                {format.format(new Date(u.date))}
-              </time>
             </div>
             <ArrowUpRight
               size={17}

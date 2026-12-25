@@ -16,7 +16,6 @@ import {
   VIDEO_CATEGORIES,
   VIDEO_CATEGORY_LABELS,
   VIDEO_CATEGORY_TONES,
-  formatPublished,
   getCreators,
   type VideoCategory,
 } from './video-utils';
@@ -141,7 +140,6 @@ export function VideoBrowser({ videos, featuredId }: VideoBrowserProps) {
               <div>
                 <Badge tone={VIDEO_CATEGORY_TONES[selected.category]}>{VIDEO_CATEGORY_LABELS[selected.category]}</Badge>
                 <p className="mt-2 text-sm text-foreground/90">{selected.channel}</p>
-                <p className="text-xs text-muted">{formatPublished(selected.publishedAt)}</p>
               </div>
               <OpenOnYouTube video={selected} />
             </div>

@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { GameArt } from "@/components/ui/GameArt";
 const entries = [
   "Huge Wrapped Cat",
@@ -37,42 +36,17 @@ const entries = [
   "2026 Christmas Present",
   "Exclusive Spookmas Egg",
 ];
-const scheduled = Date.parse("2026-12-26T17:00:00Z");
 export function UpdateSpotlight({ expanded = false }: { expanded?: boolean }) {
-  const [now, setNow] = useState(0);
-  useEffect(() => {
-    setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), 30000);
-    return () => clearInterval(id);
-  }, []);
-  const left = Math.ceil((scheduled - now) / 60000);
   return (
     <section className="my-5 rounded-2xl border border-border bg-gradient-to-r from-surface via-surface to-sky-400/10 p-4">
       <div className="flex flex-wrap items-center gap-4">
         <GameArt name="egg" className="w-14" />
         <div className="grow">
           <p className="text-xs font-semibold text-accent">
-            Update 107 · Dec 19, 2026
+            Update 107
           </p>
           <h2 className="text-xl font-bold">Christmas Luck!</h2>
         </div>
-        {now > 0 && left > 0 ? (
-          <div className="text-sm">
-            <p className="text-muted">
-              Next scheduled update ·{" "}
-              {new Date(scheduled).toLocaleString(undefined, {
-                month: "short",
-                day: "numeric",
-                hour: "numeric",
-                minute: "2-digit",
-              })}
-            </p>
-            <strong className="tabular-nums">
-              {Math.floor(left / 1440)}d {Math.floor(left / 60) % 24}h{" "}
-              {left % 60}m
-            </strong>
-          </div>
-        ) : null}
         <Link
           className="market-tab market-tab-active"
           href={expanded ? "/values/?search=Christmas" : "/updates/"}
@@ -149,7 +123,7 @@ export function UpdateSpotlight({ expanded = false }: { expanded?: boolean }) {
                   rel="noreferrer"
                   target="_blank"
                 >
-                  Dec {entry.day}, 2026 · {entry.name} ↗
+                  {entry.name} ↗
                 </a>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {entry.pets.map((name) => (

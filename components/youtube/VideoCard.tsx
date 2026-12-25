@@ -2,7 +2,7 @@ import { Play } from 'lucide-react';
 import type { VideoEntry } from '@/lib/types';
 import { Badge } from '@/components/ui/Badge';
 import { VideoThumb } from './VideoThumb';
-import { VIDEO_CATEGORY_LABELS, VIDEO_CATEGORY_TONES, formatPublished, isPlayable } from './video-utils';
+import { VIDEO_CATEGORY_LABELS, VIDEO_CATEGORY_TONES, isPlayable } from './video-utils';
 
 interface VideoCardProps {
   video: VideoEntry;
@@ -33,7 +33,7 @@ export function VideoCard({ video, onOpen }: VideoCardProps) {
         </span>
         <span className="mt-2 line-clamp-2 block text-sm font-medium leading-snug">{video.title}</span>
         <span className="mt-auto block pt-3 text-xs text-muted">
-          {video.channel} on {formatPublished(video.publishedAt)}
+          {video.channel}
         </span>
       </span>
     </button>

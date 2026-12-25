@@ -60,7 +60,7 @@ export function TraderSettings({reload}:{reload:()=>void}) {
       <label className="flex items-center gap-2"><input type="checkbox" checked={settings.showAvatar} disabled={busy || (!settings.avatar && !settings.showAvatar)} onChange={e=>save({p_name:settings.showName,p_avatar:e.target.checked})}/> Show Discord avatar{!settings.avatar && " (unavailable)"}</label>
       <h3 className="font-bold">Blocked traders ({settings.blocks.length})</h3>
       {settings.blocks.map(b=><div key={b.token} className="flex flex-wrap items-center gap-3">
-        {b.label} · {new Date(b.date).toLocaleDateString()}
+        {b.label}
         <Button size="sm" variant="secondary" disabled={busy} onClick={()=>save({p_unblock:b.token})}>Unblock</Button>
       </div>)}
     </div>}

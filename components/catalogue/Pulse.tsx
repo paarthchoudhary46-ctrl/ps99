@@ -7,7 +7,6 @@ type PulseData = {
   up: number;
   down: number;
   latest: string;
-  prior: string;
   rows: {
     id: number;
     slug: string;
@@ -49,17 +48,17 @@ export function Pulse({ compact = false }: { compact?: boolean }) {
       document.removeEventListener("visibilitychange", read);
     };
   }, []);
-  if (!snapshot)
-    return (
-      <p className="my-6 text-sm text-muted">
-        {failed
-          ? "No comparable market readings available."
-          : "Loading market readings…"}
-      </p>
+  if (!snapshot) return null;
+  const { total, up, down, rows, latest } = snapshot;
+  const groups = [true, false].map((rising) => {
+    const movers = rows.filter((r) =>
+      rising ? BigInt(r.price) > BigInt(r.base) : BigInt(r.price) < BigInt(r.base),
     );
-  const { total, up, down, rows, latest, prior } = snapshot;
-  const period = (stamp: string) =>
-    new Date(stamp).toISOString().slice(0, 16).replace("T", " · ");
+    // The API returns both groups in descending percentage order.
+    if (!rising) movers.reverse();
+    return { rising, movers: movers.slice(0, compact ? 3 : 12) };
+  }).filter(({ movers }) => movers.length);
+  if (!groups.length) return null;
   return (
     <section className="my-6 rounded-2xl border border-border bg-surface p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -73,12 +72,9 @@ export function Pulse({ compact = false }: { compact?: boolean }) {
           </Link>
         )}
       </div>
-      <p className="mt-1 text-xs text-muted">
-        {period(prior)} – {period(latest)} UTC · {total.toLocaleString("en-US")}{" "}
-        comparable variants
-        {(failed || Date.now() - Date.parse(latest) > 5 * 3600000) &&
-          " · Refresh delayed"}
-      </p>
+      {(failed || Date.now() - Date.parse(latest) > 5 * 3600000) && (
+        <p className="mt-1 text-xs text-muted">Refresh delayed</p>
+      )}
       <div className="mt-4 flex overflow-hidden rounded-full h-2" aria-hidden>
         {[up, total - up - down, down].map((n, i) => (
           <span
@@ -93,71 +89,55 @@ export function Pulse({ compact = false }: { compact?: boolean }) {
         <span>{(total - up - down).toLocaleString("en-US")} flat</span>
         <span>↓ {down.toLocaleString("en-US")} down</span>
       </div>
-      <div className="mt-4 grid gap-4 md:grid-cols-2">
-        {[true, false].map((rising) => (
+      <div className={groups.length === 2 ? "mt-4 grid gap-4 md:grid-cols-2" : "mt-4"}>
+        {groups.map(({ rising, movers }) => (
           <div key={String(rising)}>
             <h3 className="flex items-center gap-2 text-sm font-bold">
               {rising ? <TrendingUp size={18} /> : <TrendingDown size={18} />}
               {rising ? "Biggest gains" : "Biggest drops"}
             </h3>
-            {rows
-              .filter((r) =>
-                rising
-                  ? BigInt(r.price) > BigInt(r.base)
-                  : BigInt(r.price) < BigInt(r.base),
-              )
-              .sort((a, b) =>
-                rising
-                  ? rows.indexOf(a) - rows.indexOf(b)
-                  : rows.indexOf(b) - rows.indexOf(a),
-              )
-              .slice(0, compact ? 3 : 12)
-              .map((r) => {
-                const delta =
-                  ((BigInt(r.price) - BigInt(r.base)) * 10000n) /
-                  BigInt(r.base);
-                return (
-                  <Link
-                    key={r.id}
-                    href={
-                      "/values/item/?slug=" +
-                      encodeURIComponent(r.slug) +
-                      "&variant=" +
-                      r.id
-                    }
-                    className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-surface-2 p-3 text-sm hover:ring-1 hover:ring-accent"
-                  >
-                    <span className="min-w-0">
-                      <strong>{r.name}</strong>
-                      <span className="block break-words text-xs capitalize text-muted">
-                        {r.variant.replaceAll("-", " ")} ·{" "}
-                        {BigInt(r.base).toLocaleString("en-US")} →{" "}
-                        {BigInt(r.price).toLocaleString("en-US")}
-                      </span>
+            {movers.map((r) => {
+              const delta =
+                ((BigInt(r.price) - BigInt(r.base)) * 10000n) /
+                BigInt(r.base);
+              return (
+                <Link
+                  key={r.id}
+                  href={
+                    "/values/item/?slug=" +
+                    encodeURIComponent(r.slug) +
+                    "&variant=" +
+                    r.id
+                  }
+                  className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-surface-2 p-3 text-sm hover:ring-1 hover:ring-accent"
+                >
+                  <span className="min-w-0">
+                    <strong>{r.name}</strong>
+                    <span className="block break-words text-xs capitalize text-muted">
+                      {r.variant.replaceAll("-", " ")} ·{" "}
+                      {BigInt(r.base).toLocaleString("en-US")} →{" "}
+                      {BigInt(r.price).toLocaleString("en-US")}
                     </span>
-                    <strong
-                      className={
-                        rising
-                          ? "text-emerald-700 dark:text-emerald-300"
-                          : "text-rose-700 dark:text-rose-300"
-                      }
-                    >
-                      {rising ? "+" : "−"}
-                      {delta === 0n
-                        ? "<0.01"
-                        : `${(delta < 0n ? -delta : delta) / 100n}.${String((delta < 0n ? -delta : delta) % 100n).padStart(2, "0")}`}
-                      %
-                    </strong>
-                  </Link>
-                );
-              })}
+                  </span>
+                  <strong
+                    className={
+                      rising
+                        ? "text-emerald-700 dark:text-emerald-300"
+                        : "text-rose-700 dark:text-rose-300"
+                    }
+                  >
+                    {rising ? "+" : "−"}
+                    {delta === 0n
+                      ? "<0.01"
+                      : `${(delta < 0n ? -delta : delta) / 100n}.${String((delta < 0n ? -delta : delta) % 100n).padStart(2, "0")}`}
+                    %
+                  </strong>
+                </Link>
+              );
+            })}
           </div>
         ))}
       </div>
-      <p className="mt-3 text-xs text-muted">
-        Ranked by percentage between these two readings. A small gem change can
-        look big on low-priced items.
-      </p>
     </section>
   );
 }

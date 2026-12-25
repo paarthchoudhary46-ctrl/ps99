@@ -91,7 +91,7 @@ function Draws({ eligible, signed }: { eligible: boolean; signed: boolean }) {
           <h2 className="text-xl font-bold">{r.title}</h2>
           <p className="whitespace-pre-wrap break-words">{r.body}</p>
           <p className="text-sm text-muted">
-            {r.drawn ? "Closed" : "Ends"} {new Date(r.ends).toLocaleString()}{" "}
+            {r.active && !r.drawn ? "Open" : "Closed"}
             {r.automatic && " · " + r.entries + " entries"}
           </p>
           {r.automatic &&
@@ -233,9 +233,6 @@ export function Trader({ id }: { id: string }) {
           href={"/trading/?ad=" + a.id}
         >
           <strong>Ad #{a.id} →</strong> {a.description}
-          <p className="text-sm text-muted">
-            Expires {new Date(a.expires).toLocaleString()}
-          </p>
         </Link>
       ))}
       <Link className="block text-accent" href="/trading/">

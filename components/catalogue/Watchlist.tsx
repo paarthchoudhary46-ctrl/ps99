@@ -54,7 +54,7 @@ export function SinceSaved({
   return (
     <div className="mt-1 text-xs font-medium break-words">
       <p className="text-muted">
-        Saved {new Date(base.date).toLocaleDateString()} ·{" "}
+        Saved RAP ·{" "}
         {original.toLocaleString("en-US")}
       </p>
       {delta !== null && (

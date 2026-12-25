@@ -2,7 +2,7 @@ import type { VideoEntry } from '@/lib/types';
 import { Badge } from '@/components/ui/Badge';
 import { LiteYouTube } from './LiteYouTube';
 import { OpenOnYouTube } from './OpenOnYouTube';
-import { VIDEO_CATEGORY_LABELS, VIDEO_CATEGORY_TONES, formatPublished } from './video-utils';
+import { VIDEO_CATEGORY_LABELS, VIDEO_CATEGORY_TONES } from './video-utils';
 
 export function FeaturedVideo({ video }: { video: VideoEntry }) {
   return (
@@ -20,7 +20,6 @@ export function FeaturedVideo({ video }: { video: VideoEntry }) {
           {video.title}
         </h2>
         <p className="mt-2 text-sm text-foreground/90">{video.channel}</p>
-        <p className="mt-0.5 text-sm text-muted">{formatPublished(video.publishedAt)}</p>
         <div className="mt-5">
           <OpenOnYouTube video={video} />
         </div>

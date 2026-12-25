@@ -9,7 +9,6 @@ import {
   ArrowLeft,
   MessageCircle,
   ArrowLeftRight,
-  Clock,
   SlidersHorizontal,
 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/Button";
@@ -41,14 +40,6 @@ const card = "rounded-2xl border border-border bg-surface p-4 sm:p-5";
 const purple = "bg-violet-600 hover:bg-violet-700";
 const blank: Draft = { offer: "", alias: "", description: "" };
 const key = "ps99-trade-return";
-function elapsed(expiry: string, now: number) {
-  const minutes = Math.floor((now - Date.parse(expiry) + 86400000) / 60000);
-  return minutes < 1
-    ? "Just now"
-    : minutes < 60
-      ? minutes + "m ago"
-      : Math.floor(minutes / 60) + "h ago";
-}
 export function TradeBoard() {
   const params = useSearchParams(),
     router = useRouter();
@@ -677,11 +668,10 @@ export function TradeBoard() {
                       </p>
                     )}
                     <span className="flex items-center gap-1 text-xs text-muted">
-                      <Clock size={12} />
                       <Link href={url}>
                         {inbox
                           ? "Original ad #" + l.ad_id + " · " + l.reply_status
-                          : elapsed(l.expires_at, now) + " · #" + l.listing_id}
+                          : "Ad #" + l.listing_id}
                       </Link>
                     </span>
                   </div>
