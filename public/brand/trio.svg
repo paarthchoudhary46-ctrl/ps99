@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1160 610" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+  <linearGradient id="silver" x2="0" y2="1"><stop stop-color="#cfdeed"/><stop offset=".62" stop-color="#adc1d9"/><stop offset="1" stop-color="#819bb7"/></linearGradient>
+  <linearGradient id="side" x2=".3" y2="1"><stop stop-color="#526e8c"/><stop offset="1" stop-color="#1d304a"/></linearGradient>
+  <linearGradient id="ear" x2="0" y2="1"><stop stop-color="#f9fcff"/><stop offset="1" stop-color="#bfd2e7"/></linearGradient>
+  <linearGradient id="orange" x2=".25" y2="1"><stop stop-color="#ffdb39"/><stop offset=".6" stop-color="#ffad00"/><stop offset="1" stop-color="#ff7200"/></linearGradient>
+  <linearGradient id="jade" x2=".32" y2="1"><stop stop-color="#86ff32"/><stop offset=".47" stop-color="#29ec11"/><stop offset="1" stop-color="#03b20a"/></linearGradient>
+  <linearGradient id="gold" x2=".15" y2="1"><stop stop-color="#ffff8b"/><stop offset=".4" stop-color="#ffda16"/><stop offset="1" stop-color="#ff9200"/></linearGradient>
+  <linearGradient id="cyan" x2=".25" y2="1"><stop stop-color="#baffff"/><stop offset=".5" stop-color="#18e7ff"/><stop offset="1" stop-color="#0073e2"/></linearGradient>
+  <path id="shine" fill="white" d="M0-28Q3-3 23 0Q3 3 0 28Q-3 3-23 0Q-3-3 0-28"/>
+  <g id="gem">
+    <path fill="url(#cyan)" stroke="#062955" stroke-width="7" d="M-55-9L-32-42H32L55-9 0 47Z"/>
+    <path fill="#0585ec" d="M-49-7H-21L0 41Z"/><path fill="#0058ca" d="M49-7H21L0 41Z"/>
+    <path fill="#95fbff" d="M-50-11L-31-38-20-11Z"/><path fill="#02b8fa" d="M50-11L31-38 20-11Z"/>
+    <path fill="#e3ffff" d="M-30-39H30L18-25H-18Z"/>
+    <path fill="none" stroke="#fff" stroke-width="3" d="M-49-9H48M-29-38L-19-9 0 40"/>
+    <use xlink:href="#shine" transform="translate(-20 -10) scale(.62)"/>
+  </g>
+  <g id="coin">
+    <path fill="#ed8400" stroke="#532600" stroke-width="6" d="M-55-20L-24-51H14L45-25 48 23 20 52H-25L-55 22Z"/>
+    <path fill="url(#gold)" stroke="#713400" stroke-width="4" d="M-43-22L-16-51H23L52-23V21L24 51H-15L-43 23Z"/>
+    <circle cx="5" r="36" fill="#ffbe0a" stroke="#ffed59" stroke-width="5"/>
+    <path fill="none" stroke="#da7000" stroke-width="4" d="M-28 8A33 33 0 0 1 36-10"/>
+    <g fill="#fff356" stroke="#e48500" stroke-width="3">
+      <path d="M-13 16Q-14 8-3 0Q5-7 13 0Q24 9 23 16Q21 23 11 21Q5 18-2 21Q-11 23-13 16Z"/>
+      <ellipse cx="5" cy="-15" rx="7" ry="9"/><ellipse cx="-12" cy="-9" rx="6" ry="8"/><ellipse cx="22" cy="-9" rx="6" ry="8"/>
+    </g>
+    <path stroke="#fffca6" stroke-width="4" fill="none" d="M-37-21L-14-46H18"/>
+  </g>
+  <g id="tigerEye">
+    <ellipse fill="#ffe3b6" rx="47" ry="55"/>
+    <ellipse cy="6" rx="43" ry="49" fill="white"/>
+    <path d="M-43 5C-41-52 28-63 43-1" fill="none" stroke="#754023" stroke-width="3"/>
+    <ellipse cx="6" cy="9" rx="25" ry="29" fill="#43220f"/>
+  </g>
+  <g id="catEye">
+    <path fill="#fff" d="M-62 3C-19-74 33-74 62 24Q8 99-48 53Q-60 31-62 3Z"/>
+    <path fill="none" stroke="#30436b" stroke-width="4" d="M-62 3C-19-74 33-74 62 24"/>
+    <path fill="#0c244c" d="M3-28C31-13 28 47 5 60C-20 49-21-10 3-28Z"/>
+  </g>
+  <g id="wing">
+    <path fill="#a4ff39" stroke="#052e18" stroke-width="8" d="M-4 0Q65-4 100 94Q66 79 53 110Q32 87 10 112Z"/>
+    <path stroke="#279e0b" stroke-width="5" fill="none" d="M5 4Q47 18 53 105"/>
+  </g>
+</defs>
+<use xlink:href="#coin" transform="translate(680 66) rotate(31) scale(.78 .94)"/>
+<use xlink:href="#gem" transform="translate(453 61) rotate(-15) scale(.92)"/>
+<use xlink:href="#gem" transform="translate(68 459) rotate(23) scale(.84)"/>
+<use xlink:href="#coin" transform="translate(204 531) rotate(-32) scale(.92 1.12)"/>
+<use xlink:href="#gem" transform="translate(916 554) rotate(20)"/>
+<use xlink:href="#coin" transform="translate(1086 456) rotate(28) scale(.78 .94)"/>
+<use xlink:href="#shine" transform="translate(573 84)"/>
+<use xlink:href="#shine" transform="translate(313 471) scale(.78)"/>
+<use xlink:href="#shine" transform="translate(994 410) scale(.7)"/>
+<!-- Tiger -->
+<g transform="translate(221 220) rotate(-14)">
+  <g stroke="#231320" stroke-width="10">
+    <path fill="#bb3100" d="M-115 102H102V180H40L21 167V143H-41V180H-104L-115 170Z"/>
+    <path fill="#ffb742" d="M-85 138H-40V180H-85ZM52 137H102V180H52Z"/>
+    <path fill="#ffead0" d="M-111-77Q-113-138-101-175Q-81-186-47-187Q-18-148-7-92ZM46-92Q53-146 78-181Q105-182 135-171Q143-139 140-84Z"/>
+    <path fill="#e93800" d="M-163-69L-109-108H137V135L-110 141-164 117Z"/>
+    <path fill="url(#orange)" d="M-110-106Q5-116 140-108Q149 11 141 136Q16 144-110 140Q-118 15-110-106Z"/>
+  </g>
+  <path fill="#521e12" d="M-152-76L-136 118-125 131-129-92-134 22-143-85ZM-69-108H92L41-84 78-78 30-61 53-53 12-20 4-50-41-57 0-70-48-78-9-89ZM-109 53L-76 75-66 71-40 91-86 91ZM141 49L118 68 106 65 79 88 124 86Z"/>
+  <use xlink:href="#tigerEye" transform="translate(-53 2)"/>
+  <use xlink:href="#tigerEye" transform="translate(84 2)"/>
+  <ellipse cx="16" cy="69" rx="40" ry="33" fill="#ffead2"/>
+  <path d="M16 58V71Q-1 86-12 70M16 71Q29 86 43 70" fill="none" stroke="#552918" stroke-width="6"/>
+  <path fill="#ff426a" d="M-4 43Q14 39 36 43Q36 62 16 63Q-2 62-4 43"/>
+</g>
+<!-- Dragon -->
+<g transform="translate(936 206) rotate(14)">
+  <use xlink:href="#wing" transform="translate(-110 -34) scale(-.94 1)"/>
+  <use xlink:href="#wing" transform="translate(95 -34) scale(1 1)"/>
+  <g stroke="#04271a" stroke-width="9">
+    <path fill="#05750a" d="M-101 107H76V146H33V119H-40V146H-94Z"/>
+    <path fill="url(#jade)" d="M-96 115H-52V147H-96ZM-8 117H37V147H-8Z"/>
+    <path fill="#09890a" d="M-86-89L-69-137-49-155-37-176-21-149-22-88ZM18-87L31-149 56-175 61-142 86-117 93-85Z"/>
+    <path fill="#047d12" d="M-117-83L-86-108 126-79 124 91 83 116-117 102Z"/>
+    <path fill="url(#jade)" d="M-121-86Q-41-93 83-84Q90 26 82 114Q-20 119-122 112Q-130 9-121-86Z"/>
+  </g>
+  <path fill="#099808" d="M88 30Q113 9 137-22Q153 14 122 53L102 74Z"/>
+  <path fill="#fff" d="M-110 6Q-99-57-46-14Q-36 34-87 46Q-105 32-110 6ZM-1-11Q48-62 68 5Q61 43 32 44Q-5 34-1-11Z"/>
+  <path fill="#03491a" d="M-75-14C-53-8-52 17-71 26C-97 28-98-4-75-14ZM29-15C56-10 53 24 27 26C8 20 9-6 29-15Z"/>
+  <path fill="white" d="M-51 57L-37 78-28 63-15 78-5 61 7 71 19 54Q-24 70-51 57Z"/>
+  <path fill="none" stroke="#054812" stroke-width="6" d="M-57 49Q-45 75 20 52L24 43M-35 33L-30 36M-5 35L0 31"/>
+</g>
+<!-- Cat -->
+<g transform="translate(592 427) rotate(-5)">
+  <g stroke="#071527" stroke-width="13">
+    <path fill="url(#side)" d="M-201-113L-208-192Q-151-197-119-163L-109-100Z"/>
+    <path fill="url(#side)" d="M-232-113L-118-163 218-154 228 163 148 211-219 211Q-237 60-232-113Z"/>
+    <path fill="url(#silver)" d="M-118-159Q23-175 217-162Q234-28 227 163Q81 181-108 174Q-125 32-118-159Z"/>
+    <path fill="url(#ear)" d="M-118-151Q-116-216-72-267Q-21-241-8-162M93-162Q106-228 152-268Q203-229 217-156"/>
+  </g>
+
+  <path fill="#cfdeed" d="M-111-156Q30-167 210-156L211-146Q40-148-111-145Z"/>
+  <use xlink:href="#catEye" transform="translate(-39 -2)"/>
+  <use xlink:href="#catEye" transform="translate(149 -2) scale(-1 1)"/>
+  <g stroke="#102951" fill="none" stroke-width="7">
+    <path d="M50 45H60M30 61C30 79 53 78 55 64C57 78 81 79 81 61"/>
+    <path d="M-103 46L-91 49M-103 65L-89 65M-101 87L-88 81M203 49L215 46M202 65L216 65M201 81L214 87"/>
+  </g>
+</g>
+</svg>
