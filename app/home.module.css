@@ -4,7 +4,7 @@
   overflow:hidden;
   display:flex;
   align-items:center;
-  min-height:clamp(245px,27vw,318px);
+  min-height:clamp(245px,24vw,318px);
   background:
     linear-gradient(98deg,#0a235a 2%,#0e3894 34%,transparent 61%),
     radial-gradient(ellipse 42% 102% at 75% 68%,#fff 0%,#66faff 28%,#00bcfe 60%,#1955ed 98%);
@@ -28,12 +28,30 @@
 .stage {
   position:absolute;
   width:100%;
-  height:auto;
+  aspect-ratio:1.9;
   bottom:0;
   right:0;
-  object-fit:contain;
-  object-position:center bottom;
+  max-height:100%;
 }
+.stage img {position:absolute;height:auto}
+.tiger {left:4%;width:30%;top:6%;transform:rotate(-14deg)}
+.dragon {right:2%;width:33%;top:5%;transform:scaleX(-1) rotate(-14deg)}
+.cat {left:50%;width:42%;bottom:-10%;transform:translateX(-50%) rotate(-5deg)}
+.coinA {left:11%;bottom:4%;width:11%;transform:rotate(-29deg) scaleX(.76)}
+.coinB {right:6%;bottom:15%;width:9%;transform:rotate(40deg) scaleX(.8)}
+.coinC {left:54%;top:1%;width:9%;transform:rotate(28deg) scaleX(.8)}
+.gemA {left:34%;top:4%;width:10%;transform:rotate(-31deg)}
+.gemB {right:15%;bottom:2%;width:10%;transform:rotate(14deg)}
+.gemC {left:1%;bottom:16%;width:8%;transform:rotate(14deg)}
+.stage::before,.stage::after{
+  position:absolute;
+  content:"✦";
+  font-size:clamp(18px,2vw,32px);
+  line-height:1;
+  color:white;
+}
+.stage::before{left:23%;bottom:20%}
+.stage::after{right:50%;top:11%}
 .copy {width:49%;padding:26px 1% 26px 3.4%}
 .copy h1 {font-size:clamp(26px,3.4vw,44px);line-height:1.16;letter-spacing:-.05em;font-weight:800}
 .copy h1 span {color:#79eaff}
@@ -58,7 +76,8 @@
   .hero{display:block;background:linear-gradient(#185af4,#00d6ff 36%,#0c3998 65%,#0a235a);border-radius:17px}
   .scene{position:relative;width:100%;aspect-ratio:2.16;overflow:hidden;background:radial-gradient(ellipse 75% 85% at 50% 77%,white,#5cfaff 32%,transparent 83%)}
   .scene::before{inset:0;mask-image:none;background:repeating-conic-gradient(at 50% 73%,#fff3 0deg 9deg,transparent 9.5deg 20deg)}
-  .stage{bottom:0;width:87%;right:6.5%}
+  .stage{bottom:0;width:89%;right:5.5%}
+  .cat{bottom:-6%}
   .copy{width:100%;padding:16px 14px 18px;text-align:center;background:linear-gradient(#1048ad,#0a235a);border-top:2px solid #91eeff}
   .copy h1{font-size:clamp(21px,6.6vw,34px)}
   .copy p{font-size:12px;margin:6px 0 14px}
@@ -67,4 +86,16 @@
   .links{justify-content:space-around;margin-top:15px;gap:5px;font-size:clamp(10px,3vw,13px)}
   .links a{gap:4px}
   .links svg{width:14px}
+}
+
+/* Keep the source pixels close to the display size on high-density screens. */
+@media (min-resolution: 1.75dppx) {
+  .cat {max-width:191px;bottom:-4%}
+  .tiger {max-width:194px}
+  .dragon {max-width:210px}
+}
+@media (min-resolution: 2.75dppx) and (max-width: 500px) {
+  .cat {max-width:127px}
+  .tiger {max-width:129px}
+  .dragon {max-width:140px}
 }
