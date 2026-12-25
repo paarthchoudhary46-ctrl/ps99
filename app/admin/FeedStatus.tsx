@@ -3,6 +3,17 @@
 import { useEffect, useState } from "react";
 import { getSupabaseClient } from "@/lib/supabase/client";
 
+type Study = {
+  day: string;
+  days: number;
+  sampled: string;
+  priced: number;
+  held: number;
+  comparisons: number;
+  wins: number;
+  losses: number;
+};
+
 type Feed = {
   total: number;
   matched: number;
@@ -13,6 +24,7 @@ type Feed = {
 };
 
 export function FeedStatus({ owner }: { owner: boolean }) {
+  const [study, setStudy] = useState<Study>();
   const [feed, setFeed] = useState<Feed>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
@@ -27,6 +39,10 @@ export function FeedStatus({ owner }: { owner: boolean }) {
       if (!r?.data || r.error) throw Error();
       setFeed(r.data);
       setError(false);
+      if (owner && action === "status") {
+        const result = await getSupabaseClient()?.rpc("dev_study_progress");
+        setStudy(result?.data ?? undefined);
+      }
     } catch { setError(true); }
     finally { setBusy(false); }
   }
@@ -38,6 +54,18 @@ export function FeedStatus({ owner }: { owner: boolean }) {
       <p>{feed.matched.toLocaleString()} of {feed.total.toLocaleString()} variants matched · {feed.total-feed.matched} awaiting a match</p>
       <p>Last snapshot {new Date(feed.updated).toLocaleString()} · {feed.pending} pending batches</p>
       <p>{feed.enabled ? "Feed key active" : "Automatic delivery is not connected"}</p>
+      {Date.now() - Date.parse(feed.updated) > 36 * 3600000 && (
+        <p role="status" className="text-warning">Reference snapshot is over 36 hours old. Check delivery before relying on these values.</p>
+      )}
+      {owner && study && <section className="rounded-xl border border-border p-4 space-y-2">
+        <h4 className="font-semibold">Independent estimates · Private review</h4>
+        <p>{study.days} daily snapshots · Latest market sample {new Date(study.sampled).toLocaleString()}</p>
+        <p>{study.priced.toLocaleString()} estimated · {study.held.toLocaleString()} withheld</p>
+        {study.comparisons > 0 ? (
+          <p>Across {study.comparisons.toLocaleString()} comparisons, our estimate was closer to next-day RAP than the prior RAP for {study.wins.toLocaleString()} variants and farther away for {study.losses.toLocaleString()}. The rest tied.</p>
+        ) : <p>Waiting for comparable observations on consecutive days.</p>}
+        <p className="text-sm text-muted">These tests do not change published prices. RAP is a benchmark, not a confirmed sale.</p>
+      </section>}
       {owner && <details>
         <summary className="cursor-pointer font-semibold">Connect the daily updater</summary>
         <p>Use full mode, POST and batches of up to 500 items. Set api_url to</p>
