@@ -39,10 +39,10 @@
 .cat {left:29%;width:42%;bottom:-10%;transform:rotate(-5deg)}
 .coinA {left:11%;bottom:4%;width:11%;transform:rotate(-29deg) scaleX(.76)}
 .coinB {right:6%;bottom:15%;width:9%;transform:rotate(40deg) scaleX(.8)}
-.coinC {left:54%;top:-6%;width:10%;transform:rotate(28deg) scaleX(.8)}
-.gemA {left:35%;top:6%;width:10%;transform:rotate(-31deg)}
-.gemB {right:20%;bottom:-4%;width:11%;transform:rotate(14deg)}
-.gemC {left:-3%;bottom:26%;width:9%;transform:rotate(14deg)}
+.coinC {left:54%;top:1%;width:9%;transform:rotate(28deg) scaleX(.8)}
+.gemA {left:34%;top:4%;width:10%;transform:rotate(-31deg)}
+.gemB {right:15%;bottom:2%;width:10%;transform:rotate(14deg)}
+.gemC {left:1%;bottom:16%;width:8%;transform:rotate(14deg)}
 .stage::before,.stage::after{
   position:absolute;
   content:"✦";
@@ -51,7 +51,7 @@
   color:white;
 }
 .stage::before{left:23%;bottom:20%}
-.stage::after{right:35%;top:18%}
+.stage::after{right:50%;top:11%}
 .copy {width:49%;padding:26px 1% 26px 3.4%}
 .copy h1 {font-size:clamp(26px,3.4vw,44px);line-height:1.16;letter-spacing:-.05em;font-weight:800}
 .copy h1 span {color:#79eaff}
