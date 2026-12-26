@@ -117,7 +117,6 @@ function Identity({profile}:{profile:PublicTrader}){
     <GameArt name={profile.mascot} className="w-20"/>
     <div><strong className="text-xl">{profile.alias}</strong>
       <p className="font-semibold text-accent">{profile.intent}</p>
-      <p className="text-sm">Feedback · {profile.positive} positive · {profile.negative} negative</p>
     </div>
   </div>;
 }
@@ -193,7 +192,7 @@ export function ProfileSwitch() {
     <section className="space-y-3 rounded-2xl border border-border bg-surface p-5">
       <h2 className="font-bold">Public trader profile</h2>
       <p className="text-sm text-muted">
-        Shows a generated name, feedback totals and active public ads.
+        Shows a generated name, your selected avatar, trading preference and active public ads.
         Inventory, wishlist and Discord identity stay off this page.
         Unpublishing invalidates the link.
       </p>
@@ -212,8 +211,6 @@ export function ProfileSwitch() {
 type PublicTrader = {
   mascot:typeof mascots[number]; intent:string;
   alias: string;
-  positive: number;
-  negative: number;
   ads: { id: string; description: string; expires: string }[];
 };
 export function Trader({ id }: { id: string }) {
@@ -237,9 +234,6 @@ export function Trader({ id }: { id: string }) {
     <section className="space-y-4">
       <h1 className="sr-only">{data.alias}</h1>
       <Identity profile={data}/>
-      <p className="text-sm text-muted">
-        Traders can rate each other after a counteroffer is marked Interested. Ratings do not confirm a completed trade.
-      </p>
       <h2 className="text-xl font-bold">Active trade ads</h2>
       {!data.ads.length && <p>No active ads.</p>}
       {data.ads.map((a) => (

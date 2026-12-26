@@ -681,13 +681,6 @@ export function TradeBoard() {
                       {l.mine && !inbox ? " · You" : ""}
                     </h2>
                     {l.trader?.profile && <Link className="mr-2 text-xs font-bold text-accent" href={"/trader/?id="+l.trader.profile}>Trader profile →</Link>}
-                    {l.trader && (
-                      <span className="mr-2 text-xs text-muted">
-                        {l.trader.positive + l.trader.negative
-                          ? "Trader feedback · " + l.trader.positive + " positive · " + l.trader.negative + " negative"
-                          : "No feedback yet"}
-                      </span>
-                    )}
                     <span className="inline-flex items-center gap-1 text-xs text-muted">
                       <Link href={url}>
                         {sent && <time dateTime={sent}>{timeAgo(sent)}</time>}
@@ -848,7 +841,6 @@ export function TradeBoard() {
                   key={viewer + ":" + inbox + ":" + l.listing_id}
                   id={l.listing_id}
                   inbox={inbox}
-                  eligible={inbox && l.reply_status === "interested"}
                   card={l.trader}
                   done={(message, blocked) => {
                     if (account.current !== viewer) return;

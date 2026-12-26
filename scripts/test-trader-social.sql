@@ -21,8 +21,8 @@ begin
  perform public.respond_trade_reply(r,'interested');
  perform set_config('request.jwt.claim.sub',b::text,true);
  if public.trader_cards(array[r],true)->r::text->>'name' is distinct from 'Alex' or public.trader_cards(array[t],false)->t::text->>'avatar' is null or public.trader_cards(array[t],false)::text like '%secret%' then raise exception 'Display';end if;
- if not public.trader_action(r,true,'positive') then raise exception 'Rating';end if;
- if public.trader_action(r,true,'negative') or public.trader_cards(array[t],false)->t::text->>'positive' is distinct from '1' then raise exception 'Duplicate feedback';end if;
+ if public.trader_action(r,true,'positive') or public.trader_action(r,true,'negative') then raise exception 'Ratings still enabled';end if;
+ if (public.trader_cards(array[t],false)->t::text) ?| array['positive','negative','rating'] then raise exception 'Rating fields still exposed';end if;
  if not public.trader_action(t,false,'scam') then raise exception 'Report';end if;
  if public.trader_action(t,false,'spam') then raise exception 'Duplicate report';end if;
  if not public.trader_action(t,false,'block') then raise exception 'Block';end if;

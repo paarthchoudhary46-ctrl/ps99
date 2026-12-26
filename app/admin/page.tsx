@@ -34,8 +34,6 @@ type Row = {
   seen: string;
   ads: number;
   reports: number;
-  positive: number;
-  negative: number;
   banned: boolean;
   subject: string;
   outcome: string;
@@ -708,8 +706,7 @@ function Desk({ role, personal }: { role: string; personal: boolean }) {
                       Last active {date(r.seen)}
                     </p>
                     <p>
-                      {r.ads} retained ads · {r.reports} reports · {r.positive}{" "}
-                      positive / {r.negative} negative ratings
+                      {r.ads} retained ads · {r.reports} reports
                     </p>
                     <button onClick={() => move("penalties", r.id)}>
                       View penalties

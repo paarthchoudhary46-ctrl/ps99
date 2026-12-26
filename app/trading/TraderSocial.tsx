@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 type Profile = {name?: string | null; avatar?: string | null};
 export type TraderCard = Profile & {
   profile?:string|null;
-  positive: number; negative: number; rating: boolean | null; reported: boolean;
+  reported: boolean;
 };
 type Settings = Profile & {
   showName: boolean; showAvatar: boolean;
@@ -68,8 +68,8 @@ export function TraderSettings({reload}:{reload:()=>void}) {
   </details>
 }
 
-export function TraderActions({id,inbox,eligible,card,done}:{
-  id:number; inbox:boolean; eligible:boolean; card?:TraderCard; done:(message:string, blocked:boolean)=>void;
+export function TraderActions({id,inbox,card,done}:{
+  id:number; inbox:boolean; card?:TraderCard; done:(message:string, blocked:boolean)=>void;
 }) {
   const [action,choose]=useState("");
   const [busy,lock]=useState(false);
@@ -80,26 +80,26 @@ export function TraderActions({id,inbox,eligible,card,done}:{
     try {
       const result=await getSupabaseClient()?.rpc("trader_action",{p_item:id,p_inbox:inbox,p_action:action});
       if(!result?.data || result.error) throw Error();
-      if(!rating && action!=="block"){window.location.assign("/admin/?personal=1");return}
-      done(action==="block"?"Trader blocked. Manage blocks in Discord profile.":action==="positive"||action==="negative"?"Feedback recorded.":"Private report submitted.",action==="block");
+      if(action!=="block"){window.location.assign("/admin/?personal=1");return}
+      done("Trader blocked. Manage blocks in Discord profile.",true);
     } catch {say("Could not save. Refresh to check availability or limits.")}
     finally {lock(false)}
   }
-  const rating=action==="positive"||action==="negative";
+
   return <details className="border-t border-border pt-3 text-sm">
-    <summary className="cursor-pointer font-semibold text-muted">{eligible?"Feedback · ":""}Report or block</summary>
+    <summary className="cursor-pointer font-semibold text-muted">Report or block</summary>
     <div className="mt-3 space-y-3">
-      {eligible && card && card.rating!==null && <p>Your feedback was {card.rating?"positive":"negative"}.</p>}
+
       {card?.reported && <p>You reported this listing or reply.</p>}
       <select aria-label="Trader action" className="max-w-full rounded-lg border border-border bg-surface p-2" value={action} disabled={busy} onChange={e=>{choose(e.target.value);say("")}}>
         <option value="">Choose an action</option>
-        {eligible && card?.rating===null && <optgroup label="Rate this interaction"><option value="positive">Positive feedback</option><option value="negative">Negative feedback</option></optgroup>}
+
         {!card?.reported && <optgroup label="Private report"><option value="scam">Report suspected scam</option><option value="spam">Report spam</option><option value="abuse">Report harassment</option><option value="impersonation">Report impersonation</option></optgroup>}
         <option value="block">Block trader</option>
       </select>
       {action && <>
-        <p>{rating?"One permanent rating per trader. Rate the interaction only. This does not verify a sale.":action==="block"?"You will stop seeing each other’s ads and replies while signed in. Ads remain public. This does not block anyone on Discord.":"Submit privately to staff. You can add a description, screenshots and video links on the next page."}</p>
-        <Button size="sm" disabled={busy} onClick={submit}>{rating?"Confirm feedback":action==="block"?"Confirm block":"Send report"}</Button>
+        <p>{action==="block"?"You will stop seeing each other’s ads and replies while signed in. Ads remain public. This does not block anyone on Discord.":"Submit privately to staff. You can add a description, screenshots and video links on the next page."}</p>
+        <Button size="sm" disabled={busy} onClick={submit}>{action==="block"?"Confirm block":"Send report"}</Button>
       </>}
       {error && <p role="alert">{error}</p>}
     </div>
