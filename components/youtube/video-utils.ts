@@ -55,12 +55,15 @@ export function formatPublished(iso: string): string {
 export interface Creator {
   name: string;
   count: number;
+  videoId: string;
 }
 
 export function getCreators(videos: VideoEntry[]): Creator[] {
-  const counts = new Map<string, number>();
-  for (const video of videos) counts.set(video.channel, (counts.get(video.channel) ?? 0) + 1);
-  return Array.from(counts, ([name, count]) => ({ name, count })).sort(
-    (a, b) => b.count - a.count || a.name.localeCompare(b.name),
-  );
+  const creators = new Map<string, Creator>();
+  for (const { channel, youtubeId } of videos) {
+    const creator = creators.get(channel);
+    if (creator) creator.count++;
+    else creators.set(channel, { name: channel, count: 1, videoId: youtubeId });
+  }
+  return Array.from(creators.values()).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }

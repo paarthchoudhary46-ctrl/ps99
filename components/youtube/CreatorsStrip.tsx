@@ -1,6 +1,20 @@
-import { YouTubeIcon } from "@/components/youtube/YouTubeIcon";
+import { useState } from 'react';
+import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import type { Creator } from './video-utils';
+
+function CreatorAvatar({ creator }: { creator: Creator }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span aria-hidden="true" className="relative grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-primary/15 font-semibold text-primary ring-1 ring-border">
+      {failed ? creator.name.charAt(0).toUpperCase() : (
+        <Image unoptimized width={44} height={44} alt="" className="h-full w-full object-cover"
+          src={`/api/creator-avatar?video=${creator.videoId}`}
+          onError={() => setFailed(true)} />
+      )}
+    </span>
+  );
+}
 
 interface CreatorsStripProps {
   creators: Creator[];
@@ -28,7 +42,7 @@ export function CreatorsStrip({ creators, active, onSelect }: CreatorsStripProps
                   selected ? 'border-primary bg-primary/10' : 'border-border bg-surface hover:border-primary/40 hover:bg-surface-2',
                 )}
               >
-                <YouTubeIcon width={34} />
+                <CreatorAvatar key={creator.videoId} creator={creator} />
                 <span>
                   <span className="block text-sm font-medium">{creator.name}</span>
                   <span className="block text-xs text-muted">
