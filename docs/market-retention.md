@@ -9,3 +9,5 @@ Objects in the private market-history-private bucket are gzip-compressed UTF-8 N
 Watch cron.job_run_details, ps99_internal.archive_log, Storage quota and pg_database_size(current_database()). The snapshot guards pause at 300 MiB and some imports pause at 340–350 MiB. Retention bounds age, not bytes. At present volume, review capacity before 250 MiB. PostgreSQL vacuum reuses deleted space without necessarily reducing file size. No automatic file expiry or paid upgrade.
 
 Run deno check --no-config supabase/functions/market-archive/index.ts and deno test --no-config --allow-env scripts/test-market-archive.mjs.
+
+The scheduled runs start daily at 01:02 UTC for RAP, 01:05 UTC for supply and 01:08 UTC for value. If a job misses a day, check the oldest outstanding date and rerun manually to clear any backlog. One normal run handles one day per metric.
