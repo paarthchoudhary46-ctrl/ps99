@@ -23,22 +23,24 @@ export function generateStaticParams() {
   return groups.map((name) => ({ collection: name.toLowerCase() }));
 }
 export const dynamicParams = false;
-export function generateMetadata({
+export async function generateMetadata({
   params,
 }: {
-  params: { collection: string };
+  params: Promise<{ collection: string }>;
 }) {
+  const {collection}=await params;
   return {
-    title: groups.find(n => n.toLowerCase() === params.collection)!.replace("-", " ") + " prices and RAP",
-    alternates: { canonical: "/values/category/" + params.collection + "/" },
+    title: groups.find(n => n.toLowerCase() === collection)!.replace("-", " ") + " prices and RAP",
+    alternates: { canonical: "/values/category/" + collection + "/" },
   };
 }
-export default function Collection({
+export default async function Collection({
   params,
 }: {
-  params: { collection: string };
+  params: Promise<{ collection: string }>;
 }) {
-  const name = groups.find((n) => n.toLowerCase() === params.collection)!;
+  const {collection}=await params;
+  const name = groups.find((n) => n.toLowerCase() === collection)!;
   const pet = groups.slice(0, 3).includes(name);
   const special = groups.slice(10).includes(name);
   return (

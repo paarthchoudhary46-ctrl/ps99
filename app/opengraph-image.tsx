@@ -27,8 +27,7 @@ export default function OpengraphImage() {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center' }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img alt="" width="84" height="84" src={"data:image/png;base64," + readFileSync("public/brand/gray-cat.png").toString("base64")} />
+          <img alt="" width={84} height={84} src={"data:image/png;base64," + readFileSync("public/brand/gray-cat.png").toString("base64")} />
           <div style={{ display: 'flex', marginLeft: 22, fontSize: 40, fontWeight: 700, letterSpacing: -0.5 }}>
             {SITE_NAME}
           </div>
