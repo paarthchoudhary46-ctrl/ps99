@@ -1,4 +1,4 @@
-import { YouTubeIcon } from "@/components/youtube/YouTubeIcon";
+import { CommunityIcon } from "./CommunityIcon";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/layout/Logo";
@@ -48,7 +48,7 @@ export function Footer() {
                 </h2>
                 <ul className="mt-2">
                   {links.map(([label, href]) => (
-                    <li key={href}><Link href={href} prefetch={false} className="inline-block py-1.5 text-sm text-muted hover:text-accent hover:underline">{href === '/youtube/' && <><YouTubeIcon width={18} />{' '}</>}{label}</Link></li>
+                    <li key={href}><Link href={href} prefetch={false} className="inline-flex items-center gap-2 py-1.5 text-sm text-muted hover:text-accent hover:underline">{title === 'Community' && <CommunityIcon href={href} size={16} />}{label}</Link></li>
                   ))}
                 </ul>
               </nav>

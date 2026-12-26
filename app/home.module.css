@@ -5,7 +5,7 @@
   display:flex;
   align-items:center;
   min-height:clamp(245px,24vw,318px);
-  background:linear-gradient(105deg,#0d1c42 0%,#192658 39%,#3a2674 75%,#15123d);
+  background:linear-gradient(105deg,#081833 0%,#102550 39%,#152e60 75%,#0b1836);
   box-shadow:inset 0 0 0 1px #949fff33;
   color:white;
   border-radius:22px;
@@ -18,13 +18,40 @@
   pointer-events:none;
 }
 .scene::before {
+  z-index:-2;
   content:"";
   position:absolute;
-  inset:0 -8% 0 -16%;
+  inset:0 0 0 -32%;
   background:
-    linear-gradient(180deg,#0c0b39a8 0%,#26155655 44%,#0b1236b8 100%),
-    url(/brand/rave-world.webp) center top / 100% 142% no-repeat;
+    radial-gradient(ellipse at 56% 21%, #9bdeff44, transparent 29%),
+    linear-gradient(#050e2b 0%, #10275a 34%, #1d4684ed 49%, #102e66a6 70%, #061735de 100%),
+    url(/brand/kawaii-world.webp) center top / cover no-repeat;
+  background-blend-mode:normal,normal,luminosity;
+  background-color:#4486cd;
   mask-image:linear-gradient(90deg,transparent,#000 32%);
+}
+/* Keep the moon between the two smaller pets on both layouts. */
+:global(html:not(.light)) .stage::after {
+  content:"";
+  left:37%;
+  top:6%;
+  width:11%;
+  aspect-ratio:1;
+  border-radius:50%;
+  background:radial-gradient(circle at 38% 35%,#fff 18%,#ebf9ff 58%,#b2deff);
+  box-shadow:0 0 12px #ceeeffb3,0 0 38px 10px #8ad5ff66;
+  z-index:-1;
+}
+:global(html:not(.light)) .scene::after {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0 0 34% -15%;
+  background:
+    radial-gradient(circle,#fff 1px,transparent 1.5px) 0 0 / 113px 79px,
+    radial-gradient(circle,#c6edffb8 .8px,transparent 1.25px) 12px 17px / 47px 59px,
+    radial-gradient(circle,#fff9 .7px,transparent 1px) 5px 8px / 71px 37px;
+  mask-image:linear-gradient(transparent,#000 10%,#000 65%,transparent);
 }
 .stage {
   position:absolute;
@@ -74,7 +101,7 @@
   .scene::before{inset:0 -8%;mask-image:none}
   .stage{bottom:0;width:89%;right:5.5%}
   .unicorn{bottom:-2%}
-  .copy{width:100%;padding:16px 14px 18px;text-align:center;background:linear-gradient(#222058,#0d1c42);border-top:2px solid #827bee}
+  .copy{width:100%;padding:16px 14px 18px;text-align:center;background:linear-gradient(#112b55,#0d1c42);border-top:2px solid #426496}
   .copy h1{font-size:clamp(21px,6.6vw,34px)}
   .copy p{font-size:12px;margin:6px 0 14px}
   .copy form input{padding-left:30px;padding-right:24px}

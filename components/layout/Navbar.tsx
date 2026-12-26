@@ -1,6 +1,6 @@
 'use client';
 
-import { YouTubeIcon } from "@/components/youtube/YouTubeIcon";
+import { CommunityIcon } from "./CommunityIcon";
 import { GameArt } from "@/components/ui/GameArt";
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -92,11 +92,11 @@ export function Navbar() {
             const Icon = navIcons[index];
             const active = isActive(pathname, link.href);
             if (link.href === '/tools') return (
-              <li key={link.href} ref={toolsRef} className={cn('relative flex items-center rounded-lg', active && 'bg-surface-2')}
+              <li key={link.href} ref={toolsRef} className="relative flex items-center rounded-lg"
                 onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setToolsOpen(false); }}>
-                <Link href="/tools/" className={cn(linkClass(false), 'inline-flex items-center gap-1.5 font-bold text-accent')} onClick={() => setToolsOpen(false)}><Wrench size={16} aria-hidden />Tools</Link>
+                <Link href="/tools/" aria-current={active ? 'page' : undefined} className={cn(linkClass(active), 'inline-flex items-center gap-1.5 rounded-r-none pr-1')} onClick={() => setToolsOpen(false)}><Wrench size={16} aria-hidden />Tools</Link>
                 <button type="button" aria-label="Tool shortcuts" aria-expanded={toolsOpen}
-                  onClick={() => setToolsOpen(v => !v)} className="rounded-lg py-2 pl-1 pr-2 text-accent hover:bg-accent/10">
+                  onClick={() => setToolsOpen(v => !v)} className={cn('rounded-r-lg py-2.5 pl-1 pr-2',active ? 'bg-accent/10 text-accent' : 'text-muted hover:bg-surface-2/70 hover:text-foreground')}>
                   <ChevronDown size={16} aria-hidden />
                 </button>
                 {toolsOpen && (
@@ -113,7 +113,7 @@ export function Navbar() {
               <li key={link.href}>
                 <Link href={link.href} aria-current={active ? 'page' : undefined} className={cn(linkClass(active), "inline-flex items-center gap-1.5")}>
                   <Icon size={16} aria-hidden />
-                  {link.href === '/youtube' && <><YouTubeIcon />{' '}</>}{link.label}
+                  {link.label}
                 </Link>
               </li>
             );
@@ -142,9 +142,9 @@ export function Navbar() {
                       href={link.href}
                       role="menuitem"
                       aria-current={active ? 'page' : undefined}
-                      className={cn('block', linkClass(active))}
+                      className={cn('flex items-center gap-2.5', linkClass(active))}
                     >
-                      {link.href === '/youtube' && <><YouTubeIcon />{' '}</>}{link.label}
+                      <CommunityIcon href={link.href} />{link.label}
                     </Link>
                   );
                 })}
@@ -186,7 +186,7 @@ export function Navbar() {
           className="absolute z-10 inset-x-0 top-full max-h-[calc(100vh-4rem)] animate-slide-down overflow-y-auto border-b border-border bg-background px-4 pb-5 pt-3 shadow-2xl backdrop-blur-xl lg:hidden"
         >
           <div className="mb-2 grid grid-cols-2 gap-1 border-b border-border pb-3">
-            <Link href="/tools/" onClick={() => setDrawerOpen(false)} className="col-span-2 px-3 py-2 font-bold text-accent">All tools →</Link>
+            <Link href="/tools/" onClick={() => setDrawerOpen(false)} className={cn(linkClass(isActive(pathname, "/tools")), "col-span-2 flex items-center gap-2")}><Wrench size={17} aria-hidden/>All tools →</Link>
             {featured.map(([name, href, art]) => (
               <Link key={href} href={href} onClick={() => setDrawerOpen(false)} className="flex items-center gap-2 rounded-lg bg-surface-2 px-2 py-3 text-sm font-semibold"><GameArt name={art} className="h-6 w-6 object-contain" />{name}</Link>
             ))}
@@ -194,15 +194,16 @@ export function Navbar() {
           <ul className="mx-auto grid max-w-content gap-1 sm:grid-cols-2">
             <li className="min-[390px]:hidden"><Link href="/values/?focus=search" onClick={() => setDrawerOpen(false)} className="block px-4 py-3 text-base">Search</Link></li>
             {NAV_LINKS.filter(link => link.href !== '/tools').map((link) => {
+              const Icon = navIcons[PRIMARY.indexOf(link)];
               const active = isActive(pathname, link.href);
               return (
                 <li key={link.href}>
                   <Link
                     href={link.href}
                     aria-current={active ? 'page' : undefined}
-                    className={cn('block px-4 py-3 text-base', linkClass(active))}
+                    className={cn(linkClass(active), 'flex items-center gap-2.5 px-4 py-3 text-base')}
                   >
-                    {link.href === '/youtube' && <><YouTubeIcon />{' '}</>}{link.label}
+                    {Icon ? <Icon size={19} aria-hidden /> : <CommunityIcon href={link.href} />}{link.label}
                   </Link>
                 </li>
               );
