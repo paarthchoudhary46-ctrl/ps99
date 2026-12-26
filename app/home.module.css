@@ -5,9 +5,8 @@
   display:flex;
   align-items:center;
   min-height:clamp(245px,24vw,318px);
-  background:
-    linear-gradient(98deg,#0a235a 2%,#0e3894 34%,transparent 61%),
-    radial-gradient(ellipse 42% 102% at 75% 68%,#fff 0%,#66faff 28%,#00bcfe 60%,#1955ed 98%);
+  background:linear-gradient(105deg,#0d1c42 0%,#192658 39%,#3a2674 75%,#15123d);
+  box-shadow:inset 0 0 0 1px #949fff33;
   color:white;
   border-radius:22px;
 }
@@ -21,9 +20,11 @@
 .scene::before {
   content:"";
   position:absolute;
-  inset:0 0 0 -35%;
-  background:repeating-conic-gradient(from 5deg at 64% 69%,#fff3 0deg 9deg,transparent 9.5deg 20deg);
-  mask-image:linear-gradient(90deg, transparent, #000 44%);
+  inset:0 -8% 0 -16%;
+  background:
+    linear-gradient(180deg,#0c0b39a8 0%,#26155655 44%,#0b1236b8 100%),
+    url(/brand/rave-world.webp) center top / 100% 142% no-repeat;
+  mask-image:linear-gradient(90deg,transparent,#000 32%);
 }
 .stage {
   position:absolute;
@@ -34,16 +35,10 @@
   max-height:100%;
 }
 .stage img {position:absolute;height:auto}
-.stage .kitsune,.stage .penguin,.stage .unicorn {filter:drop-shadow(0 4px 2px #10366b38)}
+.stage .kitsune,.stage .penguin,.stage .unicorn {filter:drop-shadow(0 5px 7px #03052288)}
 .kitsune {left:0;width:35%;top:1%}
 .penguin {right:0;width:34%;top:0;transform:scaleX(-1) rotate(-8deg)}
 .unicorn {left:26%;width:46%;bottom:-3%}
-.coinA {left:11%;bottom:4%;width:11%;transform:rotate(-29deg) scaleX(.76)}
-.coinB {right:6%;bottom:15%;width:9%;transform:rotate(40deg) scaleX(.8)}
-.coinC {left:56%;top:1%;width:9%;transform:rotate(28deg) scaleX(.8)}
-.gemA {left:33%;top:6%;width:10%;transform:rotate(-31deg)}
-.gemB {right:15%;bottom:2%;width:10%;transform:rotate(14deg)}
-.gemC {left:1%;bottom:16%;width:8%;transform:rotate(14deg)}
 .stage::before,.stage::after{
   position:absolute;
   content:"✦";
@@ -74,12 +69,12 @@
   .copy form button[type=submit]{padding-inline:12px}
 }
 @media(max-width:760px){
-  .hero{display:block;background:linear-gradient(#185af4,#00d6ff 36%,#0c3998 65%,#0a235a);border-radius:17px}
-  .scene{position:relative;width:100%;aspect-ratio:2.16;overflow:hidden;background:radial-gradient(ellipse 75% 85% at 50% 77%,white,#5cfaff 32%,transparent 83%)}
-  .scene::before{inset:0;mask-image:none;background:repeating-conic-gradient(at 50% 73%,#fff3 0deg 9deg,transparent 9.5deg 20deg)}
+  .hero{display:block;background:#121c46;border-radius:17px}
+  .scene{position:relative;width:100%;aspect-ratio:2.16;overflow:hidden}
+  .scene::before{inset:0 -8%;mask-image:none}
   .stage{bottom:0;width:89%;right:5.5%}
   .unicorn{bottom:-2%}
-  .copy{width:100%;padding:16px 14px 18px;text-align:center;background:linear-gradient(#1048ad,#0a235a);border-top:2px solid #91eeff}
+  .copy{width:100%;padding:16px 14px 18px;text-align:center;background:linear-gradient(#222058,#0d1c42);border-top:2px solid #827bee}
   .copy h1{font-size:clamp(21px,6.6vw,34px)}
   .copy p{font-size:12px;margin:6px 0 14px}
   .copy form input{padding-left:30px;padding-right:24px}
@@ -96,6 +91,7 @@
   box-shadow:inset 0 0 0 1px #8ec8e8;
 }
 :global(.light) .scene::before {
+  inset:0 0 0 -35%;
   background:
     linear-gradient(180deg,#31bdff 0%,#69d6ffdb 26%,#a4e8ff70 60%,#edfbff22 100%),
     url(/brand/summer-obby.webp) center 68% / cover no-repeat;
@@ -127,12 +123,9 @@
   background-image:url(https://ps99.biggamesapi.io/image/14968187503);
   width:38%;left:31%;bottom:5%;transform:rotate(8deg);
 }
-:global(.light) .coinC {left:60%;top:2%;width:8%}
-:global(.light) .gemA {left:29%;top:5%}
-:global(.light) .gemB {right:18%;bottom:7%}
 :global(.light) .stage::after {top:6%;right:52%}
 @media(max-width:760px){
-  :global(.light) .scene::before{mask-image:none;background-position:center bottom}
+  :global(.light) .scene::before{inset:0;mask-image:none;background-position:center bottom}
   :global(.light) .copy{
     background:linear-gradient(180deg,#e3f7ff,#cdefff);
     border-color:#fff;

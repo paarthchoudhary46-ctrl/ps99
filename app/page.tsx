@@ -23,10 +23,6 @@ export default function HomePage() {
       <section className={styles.hero}>
         <div className={styles.scene} aria-hidden="true">
           <div className={styles.stage}>
-            {["coinA","coinB","coinC","gemA","gemB","gemC"].map(name => (
-              <Image key={name} className={styles[name]} alt="" unoptimized width={90} height={90}
-                src={name.startsWith("gem") ? "/game/gem.webp" : "https://ps99.biggamesapi.io/image/17825174910"} />
-            ))}
             {/* Original BIG Games stills from PS99 updates 3, 2 and 5, respectively. */}
             <Image src="/brand/kitsune.webp" alt="" priority unoptimized width={512} height={512} className={styles.kitsune} />
             <Image src="/brand/penguin.webp" alt="" priority unoptimized width={512} height={512} className={styles.penguin} />
