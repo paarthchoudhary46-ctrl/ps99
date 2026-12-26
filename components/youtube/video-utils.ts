@@ -2,13 +2,14 @@ import type { VideoEntry } from '@/lib/types';
 
 export type VideoCategory = VideoEntry['category'];
 
-export const VIDEO_CATEGORIES: VideoCategory[] = ['values', 'guide', 'news', 'highlights', 'tutorial'];
+// Keep the existing database key for Others so saved videos and older clients stay compatible.
+export const VIDEO_CATEGORIES: VideoCategory[] = ['values', 'guide', 'news', 'tutorial', 'highlights'];
 
 export const VIDEO_CATEGORY_LABELS: Record<VideoCategory, string> = {
   values: 'Values',
   guide: 'Guides',
   news: 'News',
-  highlights: 'Highlights',
+  highlights: 'Others',
   tutorial: 'Tutorials',
 };
 

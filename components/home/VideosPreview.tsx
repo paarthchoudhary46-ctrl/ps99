@@ -8,7 +8,7 @@ const CATEGORY_LABELS: Record<VideoEntry['category'], string> = {
   values: 'Values',
   guide: 'Guide',
   news: 'News',
-  highlights: 'Highlights',
+  highlights: 'Others',
   tutorial: 'Tutorial',
 };
 
