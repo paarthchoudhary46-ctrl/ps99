@@ -2,7 +2,7 @@ import { AccountPanel } from "@/components/account/AccountPanel";
 import { Container } from "@/components/ui/Container";
 
 export const metadata = {
-  title: "My account | PS99 Values",
+  title: "My account",
   robots: { index: false, follow: false },
 };
 export default function Page() {

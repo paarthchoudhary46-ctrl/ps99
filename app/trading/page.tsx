@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import { Container } from "@/components/ui/Container";
 import { TradeBoard } from "./TradeBoard";
 export const metadata = {
-  title: "Trading | PS99 Values",
+  title: "Trading",
+  alternates: { canonical: "/trading/" },
   description:
     "Find offers, compare items and negotiate with other players on Discord.",
 };

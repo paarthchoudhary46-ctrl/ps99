@@ -5,42 +5,12 @@ import { RotateCcw } from 'lucide-react';
 import { PaletteTrigger } from '@/components/layout/CommandPalette';
 import { Button } from '@/components/ui/Button';
 import { ButtonLink } from '@/components/ui/ButtonLink';
+import { GameArt } from "@/components/ui/GameArt";
 import { Container } from '@/components/ui/Container';
 
 interface ErrorPageProps {
   error: Error & { digest?: string };
   reset: () => void;
-}
-
-/** The logo gem with a crack running through it. */
-function CrackedGem() {
-  return (
-    <svg viewBox="0 0 64 64" fill="none" className="h-24 w-24 sm:h-28 sm:w-28" aria-hidden="true">
-      <defs>
-        <linearGradient id="err-gem" x1="10" y1="12" x2="54" y2="54" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#7C5CFF" />
-          <stop offset="1" stopColor="#22D3EE" />
-        </linearGradient>
-      </defs>
-      <path d="M20 14h24l10 12-22 27L10 26z" fill="url(#err-gem)" />
-      <path d="M20 14h13l-5 12H10z" fill="#fff" fillOpacity=".28" />
-      <path
-        d="M10 26h44M28 26l4 27 4-27M44 14l-8 12M20 14l8 12"
-        stroke="#0B0D14"
-        strokeOpacity=".4"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M38 12l-6 12 7 6-8 10 3 6"
-        stroke="#0B0D14"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
 }
 
 export default function ErrorPage({ error, reset }: ErrorPageProps) {
@@ -62,7 +32,7 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
         className="pointer-events-none absolute -left-16 bottom-0 -z-10 h-60 w-60 rounded-full bg-accent/10 blur-3xl"
       />
       <Container className="flex flex-col items-center py-20 text-center sm:py-28">
-        <CrackedGem />
+        <GameArt name="booth" className="w-24 drop-shadow-lg sm:w-28" />
         <h1
           ref={headingRef}
           tabIndex={-1}

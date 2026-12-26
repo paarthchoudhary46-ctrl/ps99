@@ -29,7 +29,7 @@ export function generateMetadata({
   params: { collection: string };
 }) {
   return {
-    title: params.collection + " prices and RAP",
+    title: groups.find(n => n.toLowerCase() === params.collection)!.replace("-", " ") + " prices and RAP",
     alternates: { canonical: "/values/category/" + params.collection + "/" },
   };
 }
@@ -47,7 +47,7 @@ export default function Collection({
         ← All values
       </Link>
       <h1 className="my-4 text-3xl font-bold">
-        {name}
+        {name.replace("-", " ")}
         {pet || special ? " pets" : ""}
       </h1>
       <Suspense fallback={<p>Loading prices…</p>}>

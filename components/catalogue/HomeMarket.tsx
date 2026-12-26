@@ -30,7 +30,9 @@ export function HomeMarket() {
     let request = 0;
     setPage(undefined);
     setError(false);
-    async function read() {
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    async function read(retrying = false) {
+      clearTimeout(retryTimer);
       const current = ++request;
       try {
         const result = await loadRankedCatalogue({ category: "Pets", kind, variant, sort, offset, limit });
@@ -38,12 +40,14 @@ export function HomeMarket() {
         setPage(result);
         setError(false);
       } catch {
-        if (active && current === request) setError(true);
+        if (!active || current !== request) return;
+        if (retrying) setError(true);
+        else retryTimer = setTimeout(() => void read(true), 1200);
       }
     }
     void read();
     const stop = pollMarket(read);
-    return () => { active = false; stop(); };
+    return () => { active = false; clearTimeout(retryTimer); stop(); };
   }, [kind, variant, sort, offset, retry]);
 
   return (
@@ -85,9 +89,9 @@ export function HomeMarket() {
           </select>
         </div>
       </div>
-      {error && <p role="alert" className="my-3 text-sm">Couldn’t refresh prices. <button className="text-accent underline" onClick={() => refresh(n => n+1)}>Retry</button></p>}
-      <div className="overflow-hidden rounded-2xl border border-border bg-surface">
-        <table className="w-full text-left text-xs tabular-nums sm:text-sm" aria-label="Pet prices" aria-busy={!page && !error}>
+      {error && <p role="alert" className="my-3 text-sm">{page ? "Showing the last loaded prices. Refresh failed." : "Prices couldn’t load."} <button className="text-accent underline" onClick={() => refresh(n => n+1)}>Retry</button></p>}
+      <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
+        <table className="w-full min-w-[290px] text-left text-xs tabular-nums sm:text-sm" aria-label="Pet prices" aria-busy={!page && !error}>
           <thead className="bg-surface-2 text-xs font-semibold text-muted">
             <tr>
               <th className="py-3 pl-3 sm:pl-5">Pet</th>

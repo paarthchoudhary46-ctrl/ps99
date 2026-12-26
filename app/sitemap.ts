@@ -36,6 +36,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const pages = [
     "/tools/booth/",
+    "/tools/compare/",
+    "/tools/converter/",
+    "/tools/gem-calculator/",
+    "/tools/odds/",
+    "/tools/split/",
     "/values/tiers/",
     "/values/psx/",
     "/values/collectibles/",

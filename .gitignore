@@ -7,3 +7,9 @@ out
 .DS_Store
 *.tsbuildinfo
 next-env.d.ts
+
+# Local exports and Python caches
+/part-*.zip
+/ps99-part-*.zip
+__pycache__/
+*.py[cod]

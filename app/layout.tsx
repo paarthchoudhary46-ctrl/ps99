@@ -46,7 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteContent>
         <Navbar />
         <SiteBar />
-        <main id="main" className="min-h-[60vh]">
+        <main id="main" tabIndex={-1} className="min-h-[60vh]">
           {children}
         </main>
         <Footer />
