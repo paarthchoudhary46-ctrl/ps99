@@ -188,7 +188,8 @@ export function LiveTradeCalculator() {
           </div>;
         })}
       </div>
-      <div className={tiles.grid}>
+      <div className="my-2">
+        <div className={tiles.grid}>
         {lines.map(l=>{
           const v=selectedVariant(l), name=l.item.item.display_name;
           return <TradeCard key={l.variantId} name={name} category={l.item.item.game_category}
@@ -199,8 +200,9 @@ export function LiveTradeCalculator() {
             <button aria-label={'Increase '+name} disabled={l.qty===MAX_QUANTITY} onClick={()=>qty(key,l.variantId,l.qty+1)}>+</button>
           </TradeCard>;
         })}
-        <button className={'pick-item '+tiles.action} disabled={busy||lines.length>=MAX_TRADE_LINES} onClick={()=>openPicker(key)}>
-          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-surface shadow-sm"><Plus size={25}/></span>
+        </div>
+        <button className="pick-item w-full" disabled={busy||lines.length>=MAX_TRADE_LINES} onClick={()=>openPicker(key)}>
+          <Plus size={21}/>
           {lines.length>=MAX_TRADE_LINES?'Limit reached':'Add item'}
         </button>
       </div>

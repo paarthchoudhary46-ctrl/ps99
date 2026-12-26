@@ -1,11 +1,11 @@
 import tiles from '@/components/catalogue/TradeCard.module.css';
 import { usePrices } from '@/components/catalogue/PriceInfo';
-import { TrendingUp, TrendingDown, PlusCircle, MessagesSquare } from "lucide-react";
+import { RequestArt } from "@/components/catalogue/TradeCard";
 const intents = [
-  ["Upgrade", TrendingUp, "Fewer, bigger pets"],
-  ["Downgrade", TrendingDown, "More, smaller pets"],
-  ["Adds", PlusCircle, "Extras on top"],
-  ["Offers", MessagesSquare, "All offers welcome"],
+  ["Upgrade", "Fewer, bigger pets"],
+  ["Downgrade", "More, smaller pets"],
+  ["Adds", "Extras on top"],
+  ["Offers", "All offers welcome"],
 ] as const;
 export function preference(text: string) {
   return intents.find(([label]) => text.startsWith("[" + label + "]"));
@@ -20,22 +20,18 @@ export function Preferences({
   if (!onPick) {
     const entry = intents.find(([label]) => label === value);
     if (!entry) return null;
-    const [label, Icon, hint] = entry;
-    return <div title={hint} className={tiles.action+" border border-violet-400/50 bg-gradient-to-br from-violet-500/25 to-indigo-500/5 shadow-sm"}>
-      <span className="grid h-16 w-16 place-items-center rounded-2xl border border-white/40 bg-gradient-to-br from-violet-400 to-indigo-700 text-white shadow-md ring-4 ring-violet-400/15">
-        <Icon size={36} strokeWidth={2.6} aria-hidden/>
-      </span>
-      {label}
-      <small>{hint}</small>
+    const [label,hint]=entry;
+    return <div className={tiles.badge} data-kind={label} title={hint}>
+      <RequestArt kind={label}/>
     </div>;
   }
   return (
-    <div className="mt-3 grid grid-cols-2 gap-1.5 border-t border-border pt-3 xl:grid-cols-4" role="group" aria-label="Request type">
-      {intents.map(([label,Icon,hint])=>(
+    <div className={tiles.choices} role="group" aria-label="Request type">
+      {intents.map(([label,hint])=>(
         <button key={label} type="button" title={hint} aria-pressed={value===label}
-          className="flex min-w-0 flex-col items-center gap-1 rounded-xl border border-border bg-surface p-2 text-xs font-bold hover:border-accent aria-pressed:border-violet-400 aria-pressed:bg-violet-500/20"
+          className={tiles.badge} data-kind={label}
           onClick={()=>onPick(value===label?"":label)}>
-          <Icon size={19} className="text-violet-400" aria-hidden/>{label}
+          <RequestArt kind={label}/>
         </button>
       ))}
     </div>

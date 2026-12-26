@@ -1,4 +1,4 @@
-import { TradeCard } from '@/components/catalogue/TradeCard';
+import { TradeCard, RequestArt } from '@/components/catalogue/TradeCard';
 import tiles from '@/components/catalogue/TradeCard.module.css';
 import type { ReactNode } from "react";
 import { priceOf, type Estimate } from "@/components/catalogue/PriceInfo";
@@ -131,8 +131,8 @@ export function Offer({
             <div className={tiles.grid}>
               {n===1 && !editor && request}
               {open && (editor ? !intentSelected : !request) && (
-                <div className={tiles.action+" border border-violet-400/40 bg-violet-400/10"}>
-                  <GameArt name="present" className="w-16"/>Open to offers
+                <div className={tiles.badge} data-kind="Offers" title="Open to offers">
+                  <RequestArt kind="Offers"/>
                 </div>
               )}
               {lines.map(({id,qty,pet})=>(
@@ -164,14 +164,14 @@ export function Offer({
                   <span className="break-all" title={s.gems}>{compactValue(s.gems)} gems</span>
                 </div>
               )}
+            </div>
               {editor && s.items.length < 8 && (
-                <button className={tiles.action+" border-2 border-dashed border-accent/40 bg-accent/5 text-accent hover:bg-accent/10"}
+                <button className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-accent/40 bg-accent/5 py-3 font-bold text-accent hover:bg-accent/10"
                   onClick={()=>editor.pick(n)}>
-                  <span className="grid h-12 w-12 place-items-center rounded-2xl bg-surface shadow-sm"><Plus/></span>
+                  <Plus size={21}/>
                   Add item
                 </button>
               )}
-            </div>
             {editor && (
               <label className="mt-4 block text-xs font-semibold text-muted">
                 Gems{" "}
