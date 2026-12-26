@@ -646,13 +646,14 @@ export function TradeBoard() {
           return (
             <article
               key={l.listing_id}
-              className={card + " space-y-4 border-violet-400/30"}
+              className={"space-y-2 rounded-2xl border border-border bg-surface p-3"}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-3">
                   <Avatar url={l.trader?.avatar} label={l.trader?.name || ad.alias} />
                   <div className="min-w-0 break-all">
-                    <h2 className="font-bold">
+                    <h2 className="flex flex-wrap items-center gap-1.5 text-sm font-bold">
+                      {intent && <Preferences value={intent} />}
                       {l.trader?.name ? <><bdi>{l.trader.name}</bdi> · {ad.alias}</> : ad.alias || "Your offer"}
                       {inbox && l.reply_status && unread.get(l.listing_id) === l.reply_status && (
                         <span className="ml-2 rounded-full bg-violet-600 px-2 py-1 text-xs text-white">Unread</span>
@@ -661,13 +662,13 @@ export function TradeBoard() {
                     </h2>
                     {l.trader?.profile && <Link className="text-xs font-bold text-accent" href={"/trader/?id="+l.trader.profile}>Trader profile →</Link>}
                     {l.trader && (
-                      <p className="text-xs text-muted">
+                      <span className="mr-2 text-xs text-muted">
                         {l.trader.positive + l.trader.negative
                           ? "Trader feedback · " + l.trader.positive + " positive · " + l.trader.negative + " negative"
-                          : "No trader feedback yet"}
-                      </p>
+                          : "No feedback yet"}
+                      </span>
                     )}
-                    <span className="flex items-center gap-1 text-xs text-muted">
+                    <span className="inline-flex items-center gap-1 text-xs text-muted">
                       <Link href={url}>
                         {inbox
                           ? "Original ad #" + l.ad_id + " · " + l.reply_status
@@ -704,15 +705,14 @@ export function TradeBoard() {
                         size: "sm",
                         variant: "secondary",
                       })}
-                      href={"/calculator/?offer=" + l.offer}
+                      href={"/calculator/?offer=" + (l.mine ? l.offer : l.offer.split("~").reverse().join("~"))}
                     >
                       <ArrowLeftRight size={15} />
-                      Compare RAP
+                      Compare trade
                     </Link>
                   )}
                 </div>
               </div>
-              {intent && <Preferences value={intent} />}
               {inbox && (
                 <p className="text-sm font-bold">
                   {l.mine
@@ -879,7 +879,7 @@ export function TradeBoard() {
           >
             Join Discord ↗</DiscordLink>
         </p>
-        <p>3 active ads · 10 posts per 24 hours · 1 minute between posts.</p>
+        <p>Posting limits · Up to 3 active ads per trader · 10 posts per 24 hours · 1 minute apart.</p>
       </aside>
     </div>
   );

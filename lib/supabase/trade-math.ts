@@ -30,3 +30,22 @@ export function tradeDifference(give: TradeTotal, receive: TradeTotal): bigint |
 export function formatGems(value: bigint | null): string {
   return value === null ? 'Unavailable' : value.toLocaleString('en-US');
 }
+
+// Measure against the larger offer so swapping sides preserves the Fair range.
+export function tradeVerdict(give: bigint | null, receive: bigint | null, tolerance: number) {
+  if (!give || !receive) return null;
+  const difference = receive - give;
+  const magnitude = difference < 0n ? -difference : difference;
+  if (magnitude * 100n <= (give > receive ? give : receive) * BigInt(tolerance)) return 'Fair';
+  return difference > 0n ? 'Win' : 'Loss';
+}
+
+export function averageDemand(lines: { demand?: string; qty: number }[]) {
+  let total = 0, count = 0;
+  for (const {demand, qty} of lines) {
+    if (!demand || !/^\d+(?:\.\d+)?(?:\/10)?$/.test(demand) || parseFloat(demand)>10) return '—';
+    total += parseFloat(demand)*qty;
+    count += qty;
+  }
+  return count ? Number((total/count).toFixed(1))+'/10' : '—';
+}

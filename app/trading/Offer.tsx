@@ -54,7 +54,7 @@ export function Offer({
   editor?: Editor;
 }) {
   return (
-    <div className="relative grid gap-6 md:grid-cols-2">
+    <div className={editor ? "relative grid gap-6 md:grid-cols-2" : "relative grid gap-2 sm:grid-cols-2 sm:gap-4"}>
       {sides.map((s, n) => {
         const gems = parseBudget(s.gems);
         const open = n === 1 && !s.items.length && (!gems || gems === "0");
@@ -76,13 +76,13 @@ export function Offer({
             key={n}
             aria-label={title}
             className={
-              "min-w-0 rounded-2xl border p-3 sm:p-4 " +
+              (editor ? "min-w-0 rounded-2xl border p-3 sm:p-4 " : "min-w-0 rounded-xl border px-3 py-2 text-sm ") +
               (n
                 ? "border-violet-400/30 bg-violet-400/5"
                 : "border-cyan-400/25 bg-sky-400/5")
             }
           >
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
               <h3 className="flex items-center gap-1.5 font-bold">
                 <Sparkles
                   size={16}
@@ -106,26 +106,26 @@ export function Offer({
                 </span>
               )}
             </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3">
+            <div className={editor ? "grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3" : "flex flex-wrap gap-1.5"}>
               {lines.map(({ id, qty, pet }) => (
                 <div
                   key={id}
-                  className="relative flex min-w-0 flex-col items-center gap-1 rounded-xl border border-border bg-surface px-2 py-2 text-center"
+                  className={editor ? "relative flex min-w-0 flex-col items-center gap-1 rounded-xl border border-border bg-surface p-2 text-center" : "grid min-w-0 grid-cols-[auto_1fr] items-center gap-x-2 rounded-lg bg-surface py-1 pl-1 pr-3 [&>*:first-child]:row-span-2"}
                 >
                   {pet && (
-                    <ItemArt
+                    <ItemArt compact={!editor}
                       image={pet.v.image}
                       category={pet.category}
                       itemName={pet.name}
                       variant={pet.v.variant.variant_key}
                     />
                   )}
-                  <p className="text-xs font-semibold">
+                  <p className="self-end break-words text-xs font-semibold">
                     {!editor && qty > 1 ? qty + "× " : ""}
                     {pet?.label || "Unavailable"}
                   </p>
                   <p
-                    className="mt-auto text-xs font-bold text-accent"
+                    className="text-xs font-bold text-accent"
                     title={pet?.rap ?? ""}
                   >
                     {pet?.rap && pet.rap !== "0"
@@ -171,22 +171,22 @@ export function Offer({
                 </div>
               ))}
               {!editor && s.gems !== "0" && (
-                <div className="flex min-h-32 flex-col items-center justify-center rounded-xl border border-border bg-surface p-2">
-                  <GameArt name="gem" className="w-16" />
+                <div className="flex items-center gap-1 rounded-lg bg-surface p-2">
+                  <GameArt name="gem" className="w-8" />
                   <span className="break-all text-center text-xs font-bold">
                     {BigInt(s.gems).toLocaleString("en-US")} gems
                   </span>
                 </div>
               )}
               {open && (
-                <div className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-xl border border-violet-400/30 bg-violet-400/10 p-2 text-center text-sm font-bold">
-                  <GameArt name="present" className="w-16" />
+                <div className="flex items-center justify-center gap-2 rounded-xl border border-violet-400/30 bg-violet-400/10 p-2 text-center text-sm font-bold">
+                  <GameArt name="present" className="w-8" />
                   Open to offers
                 </div>
               )}
               {editor && s.items.length < 8 && (
                 <button
-                  className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-accent/50 bg-accent/5 text-sm font-semibold text-accent hover:bg-accent/10"
+                  className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-accent/50 bg-accent/5 text-sm font-semibold text-accent hover:bg-accent/10"
                   onClick={() => editor.pick(n)}
                 >
                   <Plus />

@@ -513,6 +513,11 @@ export function LiveExplorer({
                     onChange={(e) => apply({ sort: e.target.value })}
                     className={inputClass + " mt-1"}
                   >
+                    <option value="updated">Recently updated</option>
+                    <option value="value-desc">Highest value</option>
+                    <option value="value-asc">Lowest value</option>
+                    <option value="demand-desc">Highest demand</option>
+                    <option value="demand-asc">Lowest demand</option>
                     <option value="rap-desc">Highest RAP</option>
                     <option value="rap-asc">Lowest RAP</option>
                     <option value="exists-desc">Most copies</option>

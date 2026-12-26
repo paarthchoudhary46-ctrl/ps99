@@ -8,8 +8,9 @@ import { useSearchParams } from 'next/navigation';
 import { ArrowLeftRight, Plus, RefreshCw, Trash2, X, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { ItemArt, compactValue, VariantPicker, DataNotice, inputClass } from '@/components/catalogue/Shared';
-import { loadCatalogue, loadCatalogueByVariantIds, COMMUNITY_SOURCE, dataErrorMessage, variantLabel, variantValue, type CataloguePage, type ItemView, type VariantView } from '@/lib/supabase/catalogue-view';
-import { MAX_QUANTITY, MAX_TRADE_LINES, formatGems, isWholeGemAmount, totalTrade, tradeDifference } from '@/lib/supabase/trade-math';
+import { loadCatalogue, loadCatalogueByVariantIds, dataErrorMessage, variantLabel, variantValue, type CataloguePage, type ItemView, type VariantView } from '@/lib/supabase/catalogue-view';
+import { usePrices, priceOf, demandOf, type Estimate } from '@/components/catalogue/PriceInfo';
+import { averageDemand, tradeVerdict, MAX_QUANTITY, MAX_TRADE_LINES, formatGems, isWholeGemAmount, totalTrade, tradeDifference } from '@/lib/supabase/trade-math';
 
 type Side = 'give' | 'receive';
 type Line = {item: ItemView; variantId: number; qty: number};
@@ -17,6 +18,20 @@ type Trade = {give: Line[]; receive: Line[]};
 type Tabs = {give: string; receive: string};
 const EMPTY: Trade = {give:[],receive:[]};
 function selectedVariant(line: Line): VariantView | undefined {return line.item.variants.find(v=>v.variant.id===line.variantId);}
+
+function price(v: VariantView | undefined, row: Estimate | undefined, metric: 'value'|'rap') {
+  if(!v) return null;
+  const amount=metric==='rap'?variantValue(v,'ps99rap','rap'):priceOf(row);
+  return amount && amount!=='0' && isWholeGemAmount(amount) ? amount : null;
+}
+function UnitPrices({v,row,loading}:{v?:VariantView;row?:Estimate;loading:boolean}) {
+  const value=price(v,row,'value'), rap=price(v,row,'rap');
+  return <span className="flex flex-wrap gap-x-2 text-xs font-semibold">
+    <span className="text-accent" title={value??''}>Value {loading?'…':row?.status??compactValue(value)}</span>
+    <span title={rap??''}>RAP {v?.zeroRap?'Unpriced':compactValue(rap)}</span>
+    <span className="text-muted">Demand {loading?'…':demandOf(row)}</span>
+  </span>;
+}
 
 export function LiveTradeCalculator() {
   const params=useSearchParams();
@@ -36,7 +51,7 @@ export function LiveTradeCalculator() {
       });
       setTrade({give:lines(0),receive:lines(1)});
       setGems({give:sides[0].gems,receive:sides[1].gems});
-      setNotice('Showing the poster’s side first. Swap to see your side.');
+      setNotice('Your offer is first. Swap to compare the other side.');
     }).catch(()=>{if(live)setNotice('Could not load the entire offer. Check the link or try again.');})
       .finally(()=>{if(live)setLinked(false);});
     return ()=>{live=false;};
@@ -50,7 +65,9 @@ export function LiveTradeCalculator() {
   const [refreshing,setRefreshing]=useState(false);
   const [trade,setTrade]=useState<Trade>(EMPTY);
   const [gems,setGems]=useState<Tabs>({give:'',receive:''});
-  const [metric,setMetric]=useState<'rap'|'community'>('rap');
+  const [metric,setMetric]=useState<'value'|'rap'>('value');
+  const [range,setRange]=useState(5);
+  const [revision,setRevision]=useState(0);
   const [selected,setSelected]=useState<Record<number,number>>({});
   const [notice,setNotice]=useState('');
   const [cursor,setCursor]=useState<number|null>(null);
@@ -93,7 +110,11 @@ export function LiveTradeCalculator() {
     return ()=>{alive=false;clearTimeout(timer);};
   },[term,category,searchRequest,searchAfter]);
 
-  const sourceKey=metric==='community'?COMMUNITY_SOURCE:'ps99rap';
+  const prices=usePrices([...trade.give,...trade.receive].map(l=>l.variantId),false,revision);
+  const pickerPrices=usePrices(searchRequest ? (page?.items??[]).flatMap(i=>{
+    const v=i.variants.find(x=>x.variant.id===selected[i.item.id])??i.variants[0];
+    return v?[v.variant.id]:[];
+  }) : []);
 
   function add(item:ItemView, variantId:number, side:Side) {
     const v=item.variants.find(v=>v.variant.id===variantId);
@@ -119,36 +140,57 @@ export function LiveTradeCalculator() {
     const update=(lines:Line[])=>lines.map(l=>({...l,item:items.get(l.item.item.id)??{...l.item,variants:l.item.variants.map(v=>({...v,market:[],community:[]}))}}));
     setTrade(t=>({give:update(t.give),receive:update(t.receive)}));
     setPage(null);setCursor(null);
-    setNotice('Prices refreshed.');
+    setRevision(n=>n+1);
     setRefreshing(false);
   }
-  const totals=(side:Side)=>totalTrade(trade[side].map(l=>({unit:variantValue(selectedVariant(l),sourceKey,metric)==='0'?null:variantValue(selectedVariant(l),sourceKey,metric),quantity:l.qty})),gems[side]||'0');
-  const give=totals('give'),receive=totals('receive'),diff=tradeDifference(give,receive);
-
+  function summary(side:Side) {
+    const lines=trade[side];
+    const sum=(basis:typeof metric)=>totalTrade(lines.map(l=>({
+      unit:price(selectedVariant(l),prices?.rows[l.variantId],basis),quantity:l.qty
+    })),gems[side]||'0');
+    const demand=averageDemand(lines.map(l=>({demand:prices?.rows[l.variantId]?.demand,qty:l.qty})));
+    return {value:sum('value'),rap:sum('rap'),demand};
+  }
+  const summaries={give:summary('give'),receive:summary('receive')};
+  const give=summaries.give[metric],receive=summaries.receive[metric],diff=tradeDifference(give,receive);
+  const verdict=tradeVerdict(give.value,receive.value,range);
+  const basis=metric==='value'?'Value':'RAP';
+  const filled=(k:Side)=>trade[k].length>0||BigInt(gems[k]||0)>0n;
   const pack=(k:Side)=>({gems:gems[k],items:trade[k].map(l=>({id:l.variantId,qty:l.qty}))});
   const draft=encodeOffer(pack('give'),pack('receive'));
   const active=trade.give.length+trade.receive.length>0;
   const busy=refreshing||linked;
   const amount=give.known+receive.known;
   const balance=amount?Number(give.known*10000n/amount)/100:50;
-  const hasCommunity=[...trade.give,...trade.receive].some(l=>selectedVariant(l)?.community.some(c=>c.source_key===COMMUNITY_SOURCE));
+  const waiting=active&&!prices;
   function offer(key:Side){
-    const mine=key==='give', total=mine?give:receive, lines=trade[key];
+    const mine=key==='give', totals=summaries[key], lines=trade[key];
     const title=mine?'You give':'You receive';
     return <section className="offer" aria-label={title}>
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-xl font-bold">{title}</h2>
         <span className="text-sm text-muted">{lines.reduce((n,l)=>n+l.qty,0).toLocaleString()} items</span>
       </div>
-      <p className="mt-1 break-all text-2xl font-bold tabular-nums" style={{color:'var(--team)'}}><Diamond/>{formatGems(total.value)}</p>
-      {total.missing>0&&<p className="text-sm text-muted">Missing prices for {total.missing} selections · Known subtotal {formatGems(total.known)}</p>}
-      <div className="my-4 grid gap-2">
+      <div className="mt-2 grid grid-cols-3 gap-1 text-xs font-semibold">
+        {(['value','rap','demand'] as const).map(k=>{
+          const total=k==='demand'?null:totals[k];
+          const loading=waiting&&lines.length>0&&k!=='rap';
+          return <div key={k} className="min-w-0 rounded-xl bg-surface-2 px-2 py-2" style={metric===k?{color:'var(--team)',boxShadow:'inset 0 0 0 1px currentColor'}:{}}>
+            {k==='value'?'Value':k==='rap'?'RAP':'Demand'}
+            <strong className="block break-all text-base tabular-nums sm:text-lg" title={total?formatGems(total.value):'Average weighted by quantity'}>
+              {loading?'…':total?compactValue(total.value?.toString()):totals.demand}
+            </strong>
+          </div>;
+        })}
+      </div>
+      <div className="my-2 grid gap-2">
         {lines.map(l=>{
-          const v=selectedVariant(l), unit=variantValue(v,sourceKey,metric), name=l.item.item.display_name;
+          const v=selectedVariant(l), name=l.item.item.display_name;
           return <div key={l.variantId} className="flex flex-wrap items-center gap-2 rounded-xl bg-surface-2 p-2">
             <ItemArt compact image={v?.image} itemName={name} category={l.item.item.game_category} variant={v?.variant.variant_key}/>
             <div className="min-w-0 flex-[1_1_130px] break-words text-sm font-semibold">{name}
-              <p className="text-xs font-normal text-muted">{v?variantLabel(v.variant):'Unavailable'} · {unit===null||unit==='0'?'No price':formatGems(BigInt(unit))+' each'}</p>
+              <p className="text-xs font-normal text-muted">{v?variantLabel(v.variant)+' · Each':'Unavailable'}</p>
+              <UnitPrices v={v} row={prices?.rows[l.variantId]} loading={waiting}/>
             </div>
             <div className="flex items-center gap-1">
               <button aria-label={'Decrease '+name} disabled={l.qty===1} onClick={()=>qty(key,l.variantId,l.qty-1)}>−</button>
@@ -158,7 +200,7 @@ export function LiveTradeCalculator() {
             </div>
           </div>;
         })}
-        <button className={'pick-item '+(!lines.length?'min-h-32':'')} disabled={busy} onClick={()=>openPicker(key)}><Plus size={23}/> Add item</button>
+        <button className="pick-item" disabled={busy} onClick={()=>openPicker(key)}><Plus size={23}/> Add item</button>
       </div>
       <label className="flex items-center gap-3 rounded-xl border border-border bg-background px-3 py-2 font-semibold">
         <span className="whitespace-nowrap"><Diamond/>Gems</span>
@@ -174,22 +216,35 @@ export function LiveTradeCalculator() {
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
       <h1 className="text-3xl font-black tracking-tight">Trade calculator</h1>
       <div className="flex flex-wrap items-center gap-2">
-        {hasCommunity||metric==='community'?<select aria-label="Price basis" className="rounded-xl bg-surface p-2" value={metric} onChange={e=>setMetric(e.target.value as typeof metric)}><option value="rap">RAP</option><option value="community">Community value</option></select>:<strong className="mr-2 text-sm text-muted">Using RAP</strong>}
+        <div className="flex rounded-xl border border-border bg-surface p-1 text-sm font-bold" aria-label="Compare by" role="group">
+          {(['value','rap'] as const).map(k=><button key={k} aria-pressed={metric===k} className={'rounded-lg px-3 py-1 '+(metric===k?'bg-accent/15 text-accent':'text-muted')} onClick={()=>setMetric(k)}>{k==='value'?'Value':'RAP'}</button>)}
+        </div>
+        <label className="text-sm font-semibold">Fair within <select className="rounded-lg border border-border bg-surface p-1.5" value={range} onChange={e=>setRange(Number(e.target.value))}>
+          {[0,1,3,5,10].map(n=><option key={n} value={n}>{n}%</option>)}
+        </select></label>
         <Button size="sm" variant="secondary" disabled={!active||busy} onClick={refreshPrices}><RefreshCw size={15}/>{refreshing?'Updating':'Refresh'}</Button>
-        <Button size="sm" variant="secondary" disabled={busy} onClick={()=>{setTrade(EMPTY);setGems({give:'',receive:''});setNotice('');setMetric('rap');setTerm('');setCategory('');}}><RotateCcw size={15}/>Reset</Button>
+        <Button size="sm" variant="secondary" disabled={busy} onClick={()=>{setTrade(EMPTY);setGems({give:'',receive:''});setNotice('');setTerm('');setCategory('');}}><RotateCcw size={15}/>Reset</Button>
       </div>
     </div>
-    <div className="relative grid items-stretch gap-5 md:grid-cols-2 md:gap-10">
+    <div className="relative grid items-stretch gap-4 md:grid-cols-2 md:gap-8">
       {offer('give')}{offer('receive')}
       <button className="swap-trade" aria-label="Swap offers" disabled={busy} onClick={()=>{setTrade(t=>({give:t.receive,receive:t.give}));setGems(g=>({give:g.receive,receive:g.give}));setNotice('');}}><ArrowLeftRight size={20}/></button>
     </div>
-    <section aria-live="polite" className="mt-5 rounded-2xl border border-border bg-surface p-5 text-center">
-      <h2 className="break-words text-xl font-bold">{diff===null?'Comparison unavailable':!amount?'Add items or gems to compare':diff===0n?'Even trade':<>{diff>0n?'You gain ':'You give '}<Diamond/>{formatGems(diff>0n?diff:-diff)}{diff<0n?' extra':''}</>}</h2>
-      {diff===null?<p className="text-sm text-muted">Some items have no price. Remove them to compare the rest.</p>:<>
-        <div className="my-3 flex h-3 overflow-hidden rounded-full bg-violet-400"><div className="bg-sky-400 transition-all" style={{width:balance+'%'}}/></div>
+    <section aria-live="polite" className="mt-3 rounded-2xl border border-border bg-surface p-4 text-center">
+      {linked||refreshing||waiting&&metric==='value'?'Loading prices…':
+       !filled('give')||!filled('receive')?'Add items or gems on both sides to compare':
+       diff===null?<>Missing {basis} for {give.missing+receive.missing} selection(s). {summaries.give[metric==='value'?'rap':'value'].value!==null&&summaries.receive[metric==='value'?'rap':'value'].value!==null&&
+         <button className="font-bold text-accent" onClick={()=>setMetric(metric==='value'?'rap':'value')}>Compare by {metric==='value'?'RAP':'Value'}</button>}</>:
+       <>
+        <h2 className="flex flex-wrap items-center justify-center gap-2 font-bold">
+          <span className={'rounded-full px-4 py-1 text-lg '+(verdict==='Win'?'bg-success/10 text-success':verdict==='Loss'?'bg-danger/10 text-danger':'bg-accent/10 text-accent')}>{verdict}</span>
+          <span className="break-all">{basis} {diff>0n?'+':''}{formatGems(diff)}</span>
+        </h2>
+        <div className="my-2 flex h-2 overflow-hidden rounded-full bg-violet-400"><div className="bg-sky-400 transition-all" style={{width:balance+'%'}}/></div>
         <div className="flex justify-between gap-3 break-all text-sm font-semibold"><span>You give · {formatGems(give.value)}</span><span>You receive · {formatGems(receive.value)}</span></div>
-      </>}
-      <p className="mt-2 text-sm text-muted">{linked?'Loading linked item…':notice}</p>
+       </>}
+      {prices?.failed&&<p className="text-sm text-danger">Value and Demand failed to load. Try Refresh.</p>}
+      {notice&&<p className="mt-1 text-sm text-muted">{notice}</p>}
     </section>
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-4">
       <p className="text-sm text-muted">To create an ad, fill both sides with up to 8 distinct items each. Include at least one item.</p>
@@ -218,11 +273,11 @@ export function LiveTradeCalculator() {
             const v=item.variants.find(x=>x.variant.id===selected[id])??item.variants[0];
             const existing=trade[side].find(l=>l.variantId===v?.variant.id);
             const full=existing?existing.qty>=MAX_QUANTITY:trade[side].length>=MAX_TRADE_LINES;
-            const rawPrice=variantValue(v,sourceKey,metric);const price=rawPrice==="0"?null:rawPrice;
+
             return <div className="flex min-w-0 flex-col rounded-xl border border-border bg-surface-2 p-2 text-center" key={id}>
               <button className="flex flex-1 flex-col items-center gap-1 text-sm font-semibold hover:text-accent" disabled={!v||full} onClick={()=>v&&add(item,v.variant.id,side)}>
                 <ItemArt image={v?.image} itemName={name} category={item.item.game_category} variant={v?.variant.variant_key}/>
-                {name}<span className="text-accent" title={price??''}>{price!==null&&<Diamond/>}{compactValue(price)}</span>
+                {name}<UnitPrices v={v} row={pickerPrices?.rows[v?.variant.id]} loading={!pickerPrices}/>
               </button>
               <VariantPicker item={item} selected={v} onChange={n=>setSelected(s=>({...s,[id]:n}))}/>
               <button disabled={!v||full} className="mt-2 rounded-lg bg-accent py-2 text-sm font-bold text-background disabled:opacity-50" onClick={()=>v&&add(item,v.variant.id,side)}>{full?'Limit reached':'+ Add'}</button>

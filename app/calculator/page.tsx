@@ -9,7 +9,7 @@ import { LiveTradeCalculator } from '@/components/calculator/LiveTradeCalculator
 
 const TITLE = 'Trade Calculator - PS99 Values';
 const DESCRIPTION =
-  'Compare both sides of a Pet Simulator 99 trade. Compare recorded RAP using exact integer calculations.';
+  'Compare both sides of a Pet Simulator 99 trade. Check Value, RAP and Demand and see whether a trade is a win, loss or fair.';
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },

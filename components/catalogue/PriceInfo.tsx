@@ -16,10 +16,11 @@ export type Estimate = {
   history?: { amount: string; sampled: string }[];
 };
 type Results = Record<number, Estimate>;
-export function usePrices(ids: number[], history = false) {
-  const key = ids.join(",");
+export function usePrices(ids: number[], history = false, revision = 0) {
+  const key = [...new Set(ids)].join(",");
   const [result, set] = useState<{
     key: string;
+    revision: number;
     rows: Results;
     failed: boolean;
   }>();
@@ -32,17 +33,22 @@ export function usePrices(ids: number[], history = false) {
       const turn = ++seq;
       try {
         const client = getSupabaseClient();
-        const ids = key.split(",").map(Number);
-        let r = await client?.rpc("development_prices", { ids, with_history: history });
-        if (r?.error) {
-          r = await client?.rpc(history ? "variant_estimates" : "catalogue_prices", {
-            ids, ...(history ? { with_history: true } : {}),
-          });
+        const all = key.split(",").map(Number);
+        const rows: Results = {};
+        for (let i = 0; i < all.length; i += 60) {
+          const ids = all.slice(i, i + 60);
+          let r = await client?.rpc("development_prices", { ids, with_history: history });
+          if (r?.error?.code === "PGRST202") {
+            r = await client?.rpc(history ? "variant_estimates" : "catalogue_prices", {
+              ids, ...(history ? { with_history: true } : {}),
+            });
+          }
+          if (!r?.data || r.error) throw Error();
+          Object.assign(rows, r.data);
         }
-        if (!r?.data || r.error) throw Error();
-        if (live && seq === turn) set({ key, rows: r.data, failed: false });
+        if (live && seq === turn) set({ key, revision, rows, failed: false });
       } catch {
-        if (live && seq === turn) set({ key, rows: {}, failed: true });
+        if (live && seq === turn) set({ key, revision, rows: {}, failed: true });
       }
     }
     void check();
@@ -53,8 +59,8 @@ export function usePrices(ids: number[], history = false) {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", check);
     };
-  }, [key, history]);
-  return result?.key === key ? result : undefined;
+  }, [key, history, revision]);
+  return result?.key === key && result.revision === revision ? result : undefined;
 }
 export const priceOf = (r?: Estimate) =>
   (r?.locked ? r.staff : r?.suggested) ?? null;

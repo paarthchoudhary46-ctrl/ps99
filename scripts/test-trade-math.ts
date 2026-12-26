@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {totalTrade,totalInventory,tradeDifference,formatGems,isWholeGemAmount} from '../lib/supabase/trade-math';
+import {averageDemand,tradeVerdict,totalTrade,totalInventory,tradeDifference,formatGems,isWholeGemAmount} from '../lib/supabase/trade-math';
 assert.equal(totalTrade([{unit:'99999999999999999999',quantity:1000000}], '1').value,99999999999999999999000001n);
 assert.equal(totalTrade([{unit:'0',quantity:1}], '0').value,0n);
 assert.equal(totalTrade([{unit:null,quantity:3}], '50').value,null);
@@ -19,3 +19,15 @@ assert.equal(totalInventory([{unit:null,quantity:2},{unit:'5',quantity:3}]).know
 assert.equal(totalInventory([{unit:null,quantity:2}]).value,null);
 assert.throws(()=>totalInventory(Array.from({length:501},()=>({unit:'0',quantity:1}))));
 console.log('PASS inventory totals and collection size limit');
+assert.equal(tradeVerdict(95n,100n,5),'Fair');
+assert.equal(tradeVerdict(100n,95n,5),'Fair');
+assert.equal(tradeVerdict(100n,94n,5),'Loss');
+assert.equal(tradeVerdict(94n,100n,5),'Win');
+assert.equal(tradeVerdict(0n,100n,5),null);
+assert.equal(tradeVerdict(100n,null,5),null);
+assert.equal(tradeVerdict(100n,100n,0),'Fair');
+assert.equal(tradeVerdict(10000000000000000000n,10000000000000000001n,0),'Win');
+assert.equal(averageDemand([{demand:'8/10',qty:3},{demand:'4/10',qty:1}]),'7/10');
+assert.equal(averageDemand([{demand:'Unknown',qty:1}]),'—');
+assert.equal(averageDemand([]),'—');
+console.log('PASS verdicts, swap symmetry, missing prices, demand weighting');

@@ -1,9 +1,9 @@
-import { GameArt } from "@/components/ui/GameArt";
+import { TrendingUp, TrendingDown, PlusCircle, MessagesSquare } from "lucide-react";
 const intents = [
-  ["Upgrade", "titanic", "Fewer, bigger pets"],
-  ["Downgrade", "huge", "More, smaller pets"],
-  ["Adds", "diamonds", "Extras on top"],
-  ["Offers", "present", "All offers welcome"],
+  ["Upgrade", TrendingUp, "Fewer, bigger pets"],
+  ["Downgrade", TrendingDown, "More, smaller pets"],
+  ["Adds", PlusCircle, "Extras on top"],
+  ["Offers", MessagesSquare, "All offers welcome"],
 ] as const;
 export function preference(text: string) {
   return intents.find(([label]) => text.startsWith("[" + label + "]"));
@@ -15,30 +15,25 @@ export function Preferences({
   value: string;
   onPick?: (v: string) => void;
 }) {
+  if (!onPick) {
+    const entry = intents.find(([label]) => label === value);
+    if (!entry) return null;
+    const [label, Icon, hint] = entry;
+    return <span title={hint} className="inline-flex items-center gap-1 rounded-full bg-violet-500/15 px-2 py-1 text-xs font-bold text-violet-700 dark:text-violet-300"><Icon size={14}/>{label}</span>;
+  }
   return (
     <div className="flex flex-wrap gap-2">
-      {intents.map(([label, art, hint]) => {
+      {intents.map(([label, Icon, hint]) => {
         const selected = value === label;
         const block = (
           <>
-            <GameArt name={art} className="h-10 w-10 object-contain" />
+            <Icon size={18} aria-hidden />
             <span>
               {label}
-              {onPick && (
-                <small className="block font-normal text-muted">{hint}</small>
-              )}
+              <small className="block font-normal text-muted">{hint}</small>
             </span>
           </>
         );
-        if (!onPick)
-          return selected ? (
-            <span
-              key={label}
-              className="inline-flex items-center gap-2 rounded-xl bg-violet-500/10 px-3 text-sm font-bold"
-            >
-              {block}
-            </span>
-          ) : null;
         return (
           <button
             key={label}
