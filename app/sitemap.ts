@@ -35,6 +35,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }));
 
   const pages = [
+    "/privacy/",
     "/tools/booth/",
     "/tools/compare/",
     "/tools/converter/",

@@ -87,14 +87,10 @@ async function main() {
     const second = success(await fetchPublicItems({limit: 2, after: first.nextCursor!}));
     assert.deepEqual(second.rows.map(row => row.id), [3]);
     assert.equal(second.nextCursor, null);
-    assert.equal(requests[0].url.searchParams.get('limit'), '3');
-    assert.equal(requests[0].url.searchParams.get('order'), 'id.asc');
-    assert.equal(requests[0].url.searchParams.get('game_category'), 'eq.pet');
-    assert.equal(requests[1].url.searchParams.get('id'), 'gt.2');
-    for (const request of requests) {
-      const columns = request.url.searchParams.get('select');
-      assert.ok(columns && !columns.includes('*') && !columns.includes('source_id'));
-    }
+    assert.ok(requests[0].url.pathname.endsWith('/rpc/market_page'));
+    assert.deepEqual(requests[0].body,{dataset:'items',cursor_id:0,page_size:3,filters:{category:'pet'}});
+    assert.equal((requests[1].body as {cursor_id:number}).cursor_id,2);
+    const filtersAt = (i:number)=>(requests.at(i)?.body as {filters:Record<string,unknown>}).filters;
     queue.push({data: [item(2), item(1)]}, {data: [{...item(1), tier: 'bad'}]});
     failure(await fetchPublicItems(), 'malformed_response');
     failure(await fetchPublicItems(), 'malformed_response');
@@ -110,11 +106,11 @@ async function main() {
     assert.equal(requests.length,beforeFilters);
     queue.push({data:[{...item(1),kind:'Huge'}]}, {data:[variant]}, {data:[item(2)]});
     success(await fetchPublicItems({category:'pet',kind:'Huge',search:'Syn_th%',slug:'synthetic-1'}));
-    assert.equal(requests[beforeFilters].url.searchParams.get('display_name'), 'ilike.%Syn\\_th\\%%');
-    assert.equal(requests[beforeFilters].url.searchParams.get('slug'),'eq.synthetic-1');
-    assert.equal(requests[beforeFilters].url.searchParams.get('kind'),'eq.Huge');
+    assert.deepEqual(filtersAt(beforeFilters).search,'Syn_th%');
+    assert.deepEqual(filtersAt(beforeFilters).slug,'synthetic-1');
+    assert.deepEqual(filtersAt(beforeFilters).kind,'Huge');
     success(await fetchPublicItemVariants({itemIds:[1,2]}));
-    assert.equal(requests[beforeFilters+1].url.searchParams.get('item_id'),'in.(1,2)');
+    assert.deepEqual(filtersAt(beforeFilters+1).itemIds,[1,2]);
     failure(await fetchPublicItems({slug:'synthetic-1'}),'malformed_response');
 
     assert.equal(exactValue('99999999999999999999'),'99,999,999,999,999,999,999');
@@ -135,8 +131,8 @@ async function main() {
     queue.push({data:[variant]},{data:[item(1)]},{data:[]},{data:[]});
     const byId = await loadCatalogueByVariantIds([1,2]);
     assert.deepEqual(byId.items.flatMap(i=>i.variants.map(v=>v.variant.id)),[1]);
-    assert.equal(requests.at(-4)?.url.searchParams.get('id'),'in.(1,2)');
-    assert.equal(requests.at(-3)?.url.searchParams.get('id'),'in.(1)');
+    assert.deepEqual(filtersAt(-4).ids,[1,2]);
+    assert.deepEqual(filtersAt(-3).ids,[1]);
     assert.equal((await loadCatalogueByVariantIds([])).items.length,0);
     await assert.rejects(()=>loadCatalogueByVariantIds(Array(501).fill(1)));
     failure(await fetchPublicItemVariants({variantIds:[1],itemIds:[1]}),'invalid_input');
@@ -162,7 +158,7 @@ async function main() {
       market(4, 'source_b', 'exists', null),
     ]});
     const latest = success(await fetchMarketLatest({variantIds: [1, 1]}));
-    assert.equal(requests.at(-1)?.url.searchParams.get('variant_id'), 'in.(1)');
+    assert.deepEqual(filtersAt(-1).ids,[1]);
     const grouped = groupMarketLatestByVariant(latest.rows).get(1)!;
     assert.equal(grouped[0].rap?.value_text, '99999999999999999999');
     assert.equal(grouped[0].exists?.value_text, '0');

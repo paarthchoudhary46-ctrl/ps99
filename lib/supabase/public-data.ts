@@ -143,16 +143,6 @@ export interface PublicSourceAttribution {
 // Internals
 // ---------------------------------------------------------------------------------------------
 
-/** Minimal structural view of the PostgREST builder, so this file does not depend on its generics. */
-interface FilterQuery
-  extends PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }> {
-  eq(column: string, value: string | number): FilterQuery;
-  ilike(column: string, pattern: string): FilterQuery;
-  in(column: string, values: readonly (string | number)[]): FilterQuery;
-  gt(column: string, value: number): FilterQuery;
-  order(column: string, options: { ascending: boolean }): FilterQuery;
-  limit(count: number): FilterQuery;
-}
 
 type RpcResponse = PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>;
 
@@ -188,7 +178,7 @@ async function fetchPage<Row extends { id: number }>(args: {
   table: keyof Tables;
   columns: readonly string[];
   options: PageOptions | undefined;
-  refine?: (query: FilterQuery) => FilterQuery;
+  filters?: Record<string, unknown>;
   parseRow: (raw: unknown) => Row | null;
 }): Promise<PublicDataResult<Page<Row>>> {
   const page = resolvePage(args.options);
@@ -201,12 +191,9 @@ async function fetchPage<Row extends { id: number }>(args: {
     if (!client) {
       return fail('client_unavailable', 'Supabase is not configured or not available in this context.');
     }
-    let query = client.from(args.table).select(args.columns.join(',')) as unknown as FilterQuery;
-    if (args.refine) query = args.refine(query);
-    if (after > 0) query = query.gt('id', after);
-    // Keyset pagination: fetch one extra row to learn whether another page exists.
-    query = query.order('id', { ascending: true }).limit(limit + 1);
-    const response = await query;
+    const response = await client.rpc('market_page', {
+      dataset: args.table, cursor_id: after, page_size: limit + 1, filters: args.filters ?? {},
+    });
     if (response.error) {
       return fail('request_failed', response.error.message, response.error.code);
     }
@@ -330,20 +317,11 @@ export async function fetchPublicItems(filters: ItemFilters = {}): Promise<Publi
   if (ids !== undefined && (!Array.isArray(ids) || ids.length < 1 || ids.length > MAX_VARIANT_IDS || !Array.from(ids).every(isPositiveInt))) {
     return fail('invalid_input', 'ids must contain 1 to 100 positive integers.');
   }
-  const pattern = search === undefined ? undefined : '%' + search.replace(/[\\%_]/g, (character) => '\\' + character) + '%';
   return fetchPage<PublicItem>({
     table: 'items',
     columns: ITEM_COLUMNS,
     options: filters,
-    refine: (q) => {
-      let query = q;
-      if (ids !== undefined) query = query.in('id', ids);
-      if (typeof category === 'string') query = query.eq('game_category', category);
-      if (typeof kind === 'string') query = query.eq('kind', kind);
-      if (typeof slug === 'string') query = query.eq('slug', slug);
-      if (pattern !== undefined) query = query.ilike('display_name', pattern);
-      return query;
-    },
+    filters: { ids, category, kind, slug, search },
     parseRow: (raw) => {
       const row = parseItem(raw);
       return row && (category === undefined || row.game_category === category)
@@ -384,8 +362,7 @@ export async function fetchPublicItemVariants(
     table: 'item_variants',
     columns: ITEM_VARIANT_COLUMNS,
     options: filters,
-    refine: itemId !== undefined ? (q) => q.eq('item_id', itemId)
-      : itemIds !== undefined ? (q) => q.in('item_id', itemIds) : variantIds !== undefined ? (q) => q.in('id', variantIds) : undefined,
+    filters: { ids: variantIds, itemIds: itemId === undefined ? itemIds : [itemId] },
     parseRow: (raw) => {
       const row = parseItemVariant(raw);
       return row && (itemId === undefined || row.item_id === itemId)
@@ -430,12 +407,7 @@ export async function fetchMarketLatest(
     table: 'market_latest',
     columns: MARKET_LATEST_COLUMNS,
     options: filters,
-    refine: (q) => {
-      let query = q.in('variant_id', variantIds);
-      if (metric !== undefined) query = query.eq('metric', metric);
-      if (sourceKey !== undefined) query = query.eq('source_key', sourceKey);
-      return query;
-    },
+    filters: { ids: variantIds, metric, sourceKey },
     parseRow: parseMarketLatest,
   });
 }

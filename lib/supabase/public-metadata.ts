@@ -93,15 +93,6 @@ function validHttpsUrl(value: unknown, requirePath = false): string | null {
 // Internals
 // ---------------------------------------------------------------------------------------------
 
-/** Minimal structural view of the PostgREST builder, so this file does not depend on its generics. */
-interface FilterQuery
-  extends PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }> {
-  eq(column: string, value: string | number): FilterQuery;
-  in(column: string, values: readonly (string | number)[]): FilterQuery;
-  gt(column: string, value: number): FilterQuery;
-  order(column: string, options: { ascending: boolean }): FilterQuery;
-  limit(count: number): FilterQuery;
-}
 
 function fail<T = never>(kind: PublicDataErrorKind, message: string, code?: string): PublicDataResult<T> {
   return { ok: false, error: code ? { kind, message, code } : { kind, message } };
@@ -140,7 +131,7 @@ async function fetchPage<Row extends { id: number }>(args: {
   table: 'item_images' | 'game_releases';
   columns: readonly string[];
   options: PageOptions | undefined;
-  refine?: (query: FilterQuery) => FilterQuery;
+  filters?: Record<string, unknown>;
   parseRow: (raw: unknown) => Row | null;
 }): Promise<PublicDataResult<Page<Row>>> {
   const page = resolvePage(args.options);
@@ -153,12 +144,9 @@ async function fetchPage<Row extends { id: number }>(args: {
     if (!client) {
       return fail('client_unavailable', 'Supabase is not configured or not available in this context.');
     }
-    let query = client.from(args.table).select(args.columns.join(',')) as unknown as FilterQuery;
-    if (args.refine) query = args.refine(query);
-    if (after > 0) query = query.gt('id', after);
-    // Fetch one extra row to learn whether another page exists.
-    query = query.order('id', { ascending: true }).limit(limit + 1);
-    const response = await query;
+    const response = await client.rpc('market_page', {
+      dataset: args.table, cursor_id: after, page_size: limit + 1, filters: args.filters ?? {},
+    });
     if (response.error) {
       return fail('request_failed', response.error.message, response.error.code);
     }
@@ -225,7 +213,7 @@ export async function fetchPublicItemImages(
     table: 'item_images',
     columns: ITEM_IMAGE_COLUMNS,
     options: filters,
-    refine: variantIds === undefined ? undefined : (q) => q.in('variant_id', variantIds),
+    filters: { ids: variantIds },
     parseRow: (raw) => {
       const row = parseItemImage(raw);
       return row && (variantIds === undefined || variantIds.includes(row.variant_id)) ? row : null;
@@ -241,7 +229,7 @@ export async function fetchAttributedItemImages(filters: ItemImageFilters & {var
   if (!Array.isArray(ids) || ids.length<1 || ids.length>MAX_VARIANT_IDS || !Array.from(ids).every(isPositiveInt)) return fail('invalid_input','Expected bounded variant IDs.');
   return fetchPage<AttributedItemImage>({
     table:'item_images',columns:[...ITEM_IMAGE_COLUMNS,'source_key'],options:filters,
-    refine:q=>q.in('variant_id',ids),
+    filters: { ids },
     parseRow:raw=>{
       const row=parseItemImage(raw);
       if (!row || !ids.includes(row.variant_id) || !isRecord(raw) || typeof raw.source_key!=='string' || !/^[a-z0-9]+(_[a-z0-9]+)*$/.test(raw.source_key) || raw.source_key.length>100) return null;

@@ -114,7 +114,7 @@ async function main() {
     const page=ok(await fetchPublicItemImages({limit:2,variantIds:[1]}));
     assert.equal(page.nextCursor,2);
     assert.equal(page.rows[0].asset_id,'rbxassetid://12345');
-    assert.equal(requests.at(-1)?.url.searchParams.get('variant_id'),'in.(1)');
+    assert.deepEqual((requests.at(-1)?.body as {filters:unknown}).filters,{ids:[1]});
     assert.equal(ok(await fetchPublicItemImages({limit:2,after:2})).nextCursor,null);
     for (const url of ['http://example.invalid/x','https://localhost/x','https://127.0.0.1/x',
       'https://user@example.invalid/x','https://example.invalid/x?token=secret',
@@ -139,12 +139,11 @@ async function main() {
     bad(await fetchPublicGameReleases(),'malformed_response');
 
     for (const req of requests) {
-      if (req.url.pathname.includes('/rpc/')) {
-        assert.ok(/\/rpc\/(get_market_history|get_current_community_values|get_community_value_history)$/.test(req.url.pathname));
-      } else {
-        assert.ok(/\/(item_images|game_releases)$/.test(req.url.pathname));
-        const cols=req.url.searchParams.get('select')!.split(',');
-        assert.ok(cols.every(col=>!['*','source_id','import_run_id','permission_evidence','created_at'].includes(col)));
+      assert.ok(/\/rpc\/(market_page|get_market_history|get_current_community_values|get_community_value_history)$/.test(req.url.pathname));
+      if(req.url.pathname.endsWith('/market_page')){
+        const args=req.body as {dataset:string;page_size:number};
+        assert.ok(['item_images','game_releases'].includes(args.dataset));
+        assert.ok(args.page_size<=201);
       }
     }
     assert.equal(queue.length,0);

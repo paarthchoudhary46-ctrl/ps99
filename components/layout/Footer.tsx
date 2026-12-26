@@ -56,7 +56,7 @@ export function Footer() {
           </div>
         </div>
         <div className="mt-6 border-t border-border pt-4 text-xs leading-relaxed text-muted">
-          <p>© {new Date().getFullYear()} {SITE_NAME}</p>
+          <p>© {new Date().getFullYear()} {SITE_NAME} · <Link href="/privacy/" className="underline hover:text-accent">Privacy policy</Link></p>
           <p>Market data from <a className="hover:underline" href="https://ps99rap.com/">PS99RAP</a>. Pet Simulator 99 artwork and hatch data from <a className="hover:underline" href="https://www.biggames.io/">BIG Games</a>. All trademarks and images belong to their respective owners.</p>
         </div>
       </div>

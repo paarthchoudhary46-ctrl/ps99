@@ -73,6 +73,13 @@ export function FeedStatus({ owner }: { owner: boolean }) {
     const timer = setTimeout(() => { void load(); }, collector?.state==="running"?30000:60000);
     return () => clearTimeout(timer);
   }, [collector, busy, feed?.key, error,load]);
+  useEffect(() => {
+    if (!feed?.key) return;
+    const clear = () => setFeed(current => current ? { ...current, key: undefined } : current);
+    const timer = window.setTimeout(clear, 60000);
+    window.addEventListener("pagehide", clear);
+    return () => { window.clearTimeout(timer); window.removeEventListener("pagehide", clear); };
+  }, [feed?.key]);
   const day=86400000;
   const due=Math.floor((Date.now()-4*3600000)/day)*day+3*3600000;
   const ist=(stamp:string)=>new Date(stamp).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" IST";
@@ -124,8 +131,13 @@ export function FeedStatus({ owner }: { owner: boolean }) {
         <p>Store the key as COSMIC_API_KEY on the updater server. Keep it private.</p>
         <button disabled={busy} onClick={()=>load("rotate")}>{feed.enabled ? "Replace feed key" : "Create feed key"}</button>
         {feed.enabled && <button disabled={busy} onClick={()=>load("disable")}>Disable external key</button>}
-        {feed.key && <label>Copy now. This key is shown once.
-          <input readOnly autoComplete="off" value={feed.key} onFocus={e=>e.target.select()} />
+        {feed.key && <label>Copy within 60 seconds. This key is shown once.
+          <input type="password" readOnly autoComplete="off" value={feed.key} onFocus={e=>e.target.select()} />
+          <button type="button" onClick={async e=>{
+            const button=e.currentTarget;
+            try { await navigator.clipboard.writeText(feed.key!); button.textContent="Copied"; }
+            catch { button.textContent="Select the field and copy manually"; }
+          }}>Copy key</button>
         </label>}
       </details>}
     </>}

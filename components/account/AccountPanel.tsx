@@ -142,7 +142,7 @@ export function AccountPanel() {
           <p className="mt-3 text-xs leading-5 text-muted">
             Discord shares your basic profile and email for sign-in. Posting a
             listing makes your Discord profile available to other Discord
-            traders.
+            traders. <Link className="underline" href="/privacy/">Privacy policy</Link>
           </p>
           <Link
             href="/trading/"

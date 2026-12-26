@@ -591,7 +591,7 @@ export function TradeBoard() {
           <p className="mx-auto max-w-md text-sm text-muted">
             Your first sign-in creates your trader account. Signed-in traders
             can open your Discord profile from your ads. No posts are sent to
-            Discord.
+            Discord. <Link className="underline" href="/privacy/">Privacy policy</Link>
           </p>
           <Button
             onClick={() =>
