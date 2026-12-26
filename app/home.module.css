@@ -88,3 +88,53 @@
   .links a{gap:4px}
   .links svg{width:14px}
 }
+
+/* Light mode uses the Summer Obby sky from BIG Games' PS99 update 14. */
+:global(.light) .hero {
+  color:#0a3056;
+  background:linear-gradient(110deg,#edfaff 5%,#c3edff 50%,#67dafa);
+  box-shadow:inset 0 0 0 1px #8ec8e8;
+}
+:global(.light) .scene::before {
+  background:
+    linear-gradient(180deg,#31bdff 0%,#69d6ffdb 26%,#a4e8ff70 60%,#edfbff22 100%),
+    url(/brand/summer-obby.webp) center 68% / cover no-repeat;
+  mask-image:linear-gradient(90deg,transparent 4%,#000 37%);
+}
+:global(.light) .copy h1 span {color:#095fcd}
+:global(.light) .copy p {color:#214c70}
+:global(.light) .copy form {box-shadow:0 3px 10px #0558891c,0 0 0 1px #8ebfdf}
+:global(.light) .links,:global(.light) .links svg {color:#064ba1}
+:global(.light) .links a:hover {color:#072d59}
+:global(.light) .stage :is(.kitsune,.penguin,.unicorn) {display:none}
+:global(.light) .stage :is(.axolotl,.hippomelon,.shiba) {
+  position:absolute;
+  aspect-ratio:1;
+  background-size:contain;
+  background-position:center;
+  background-repeat:no-repeat;
+  filter:drop-shadow(0 5px 4px #21539138);
+}
+:global(.light) .axolotl {
+  background-image:url(https://ps99.biggamesapi.io/image/14968178095);
+  width:29%;right:2%;top:0;transform:rotate(13deg);
+}
+:global(.light) .hippomelon {
+  background-image:url(https://ps99.biggamesapi.io/image/14968257890);
+  width:28%;left:2%;top:13%;transform:rotate(-13deg);
+}
+:global(.light) .shiba {
+  background-image:url(https://ps99.biggamesapi.io/image/14968187503);
+  width:38%;left:31%;bottom:5%;transform:rotate(8deg);
+}
+:global(.light) .coinC {left:60%;top:2%;width:8%}
+:global(.light) .gemA {left:29%;top:5%}
+:global(.light) .gemB {right:18%;bottom:7%}
+:global(.light) .stage::after {top:6%;right:52%}
+@media(max-width:760px){
+  :global(.light) .scene::before{mask-image:none;background-position:center bottom}
+  :global(.light) .copy{
+    background:linear-gradient(180deg,#e3f7ff,#cdefff);
+    border-color:#fff;
+  }
+}

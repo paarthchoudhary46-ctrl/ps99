@@ -31,6 +31,10 @@ export default function HomePage() {
             <Image src="/brand/kitsune.webp" alt="" priority unoptimized width={512} height={512} className={styles.kitsune} />
             <Image src="/brand/penguin.webp" alt="" priority unoptimized width={512} height={512} className={styles.penguin} />
             <Image src="/brand/unicorn-kitty.webp" alt="" priority unoptimized width={1024} height={1024} className={styles.unicorn} />
+            {/* Daytime artwork from BIG Games. CSS only requests these in light mode. */}
+            <span className={styles.axolotl} />
+            <span className={styles.hippomelon} />
+            <span className={styles.shiba} />
           </div>
         </div>
         <div className={styles.copy}>
