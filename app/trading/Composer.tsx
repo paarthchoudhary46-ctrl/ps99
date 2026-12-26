@@ -1,3 +1,5 @@
+import tiles from '@/components/catalogue/TradeCard.module.css';
+import { usePrices } from '@/components/catalogue/PriceInfo';
 import { TrendingUp, TrendingDown, PlusCircle, MessagesSquare } from "lucide-react";
 const intents = [
   ["Upgrade", TrendingUp, "Fewer, bigger pets"],
@@ -19,11 +21,12 @@ export function Preferences({
     const entry = intents.find(([label]) => label === value);
     if (!entry) return null;
     const [label, Icon, hint] = entry;
-    return <div title={hint} className="flex min-h-28 w-[6.5rem] flex-col items-center justify-center gap-2 rounded-xl border border-violet-400/50 bg-gradient-to-br from-violet-500/25 to-indigo-500/5 text-xs font-bold shadow-sm">
-      <span className="grid h-12 w-12 place-items-center rounded-2xl border border-white/40 bg-gradient-to-br from-violet-400 to-indigo-700 text-white shadow-md ring-4 ring-violet-400/15">
-        <Icon size={28} strokeWidth={2.6} aria-hidden/>
+    return <div title={hint} className={tiles.action+" border border-violet-400/50 bg-gradient-to-br from-violet-500/25 to-indigo-500/5 shadow-sm"}>
+      <span className="grid h-16 w-16 place-items-center rounded-2xl border border-white/40 bg-gradient-to-br from-violet-400 to-indigo-700 text-white shadow-md ring-4 ring-violet-400/15">
+        <Icon size={36} strokeWidth={2.6} aria-hidden/>
       </span>
       {label}
+      <small>{hint}</small>
     </div>;
   }
   return (
@@ -262,6 +265,7 @@ export function Composer({
       ]
     ).map((s) => ({ ...s, gems: s.gems === "0" ? "" : s.gems })),
   );
+  const prices=usePrices(sides.flatMap(side=>side.items.map(item=>item.id)));
   const [intent, chooseIntent] = useState(
     (preference(initial.description)?.[0] as string) || "",
   );
@@ -326,7 +330,7 @@ export function Composer({
           Swap
         </Button>
       </div>
-      <Offer items={items} sides={sides} editor={{ update: change, pick }}
+      <Offer items={items} sides={sides} prices={prices?.rows} editor={{ update: change, pick }}
         request={!reply && <Preferences value={intent} onPick={chooseIntent}/>}
         intentSelected={!reply && !!intent}/>
       {!reply && (

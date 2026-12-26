@@ -1,0 +1,94 @@
+.grid {
+  container-type: inline-size;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:10px;
+  margin-block:12px;
+}
+.grid > * {
+  flex: 0 0 min(178px,calc((100% - 10px)/2));
+  min-width:0;
+}
+.grid > :only-child {flex-basis:min(190px,100%)}
+@container (min-width: 440px) {
+  .grid > *:first-child:nth-last-child(n+3),
+  .grid > *:first-child:nth-last-child(n+3) ~ * {
+    flex-basis:min(178px,calc((100% - 20px)/3));
+  }
+}
+@container (max-width: 245px) {
+  .grid > * {flex-basis:min(168px,100%)}
+}
+.grid .card {
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  padding:8px;
+  container-type:inline-size;
+}
+.card .art {aspect-ratio:1.3;overflow:hidden}
+.card .art > div {width:65%}
+.corner {
+  position:absolute;
+  right:5px;
+  top:5px;
+  z-index:2;
+  display:flex;
+  align-items:center;
+  padding:4px 7px;
+  border-radius:10px;
+  background:rgb(var(--ps-surface)/.94);
+  box-shadow:0 2px 8px #0002;
+  font-size:12px;
+  font-weight:800;
+}
+.corner:has(button) {padding:0}
+.corner button {display:grid;place-items:center;width:32px;height:32px}
+.corner button:hover {color:rgb(var(--ps-danger))}
+.name {
+  margin:9px 1px 3px;
+  font-size:clamp(13px,9cqi,15px);
+  line-height:1.2;
+  font-weight:750;
+  overflow-wrap:anywhere;
+}
+.stats {
+  border-top:1px dashed rgb(var(--right)/.38);
+  margin-top:9px;
+  padding:6px 1px 0;
+  display:grid;
+  gap:4px;
+  font-size:12px;
+  font-variant-numeric:tabular-nums;
+}
+.stats > div {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:2px}
+.stats dt {color:rgb(var(--ps-muted));font-weight:500}
+.stats dd {font-weight:750;overflow-wrap:anywhere}
+.stats .value {font-size:clamp(15px,12cqi,20px);letter-spacing:-.03em}
+.controls {
+  margin-top:9px;
+  display:flex;
+  align-items:center;
+  border-radius:10px;
+  justify-content:center;
+  background:rgb(var(--ps-bg));
+  border:1px solid rgb(var(--ps-border));
+}
+.controls input {min-width:0;width:100%;background:transparent;text-align:center;font-weight:700;padding-block:6px}
+.controls button {font-size:18px}
+.grid .action {
+  min-height:176px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  font-size:14px;
+  font-weight:700;
+  padding:8px;
+  border-radius:16px;
+}
+.grid button.action {min-height:184px;border-radius:16px}
+.action small {max-width:14ch;font-weight:500;line-height:1.35;color:rgb(var(--ps-muted))}

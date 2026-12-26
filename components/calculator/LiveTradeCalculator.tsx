@@ -1,11 +1,13 @@
 'use client';
+import { TradeCard } from '@/components/catalogue/TradeCard';
+import tiles from '@/components/catalogue/TradeCard.module.css';
 import Link from 'next/link';
 import {parseOffer,encodeOffer} from '@/lib/trade-link';
 import {buttonVariants} from '@/components/ui/Button';
 import {Diamond} from '@/components/ui/GameArt';
 import { useEffect, useState, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { ArrowLeftRight, Plus, RefreshCw, Trash2, X, RotateCcw } from 'lucide-react';
+import { ArrowLeftRight, Plus, RefreshCw, X, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { ItemArt, compactValue, VariantPicker, DataNotice, inputClass } from '@/components/catalogue/Shared';
 import { loadCatalogue, loadCatalogueByVariantIds, dataErrorMessage, variantLabel, variantValue, type CataloguePage, type ItemView, type VariantView } from '@/lib/supabase/catalogue-view';
@@ -186,24 +188,21 @@ export function LiveTradeCalculator() {
           </div>;
         })}
       </div>
-      <div className="my-2 grid gap-2">
+      <div className={tiles.grid}>
         {lines.map(l=>{
           const v=selectedVariant(l), name=l.item.item.display_name;
-          return <div key={l.variantId} className="flex flex-wrap items-center gap-2 rounded-xl bg-surface-2 p-2">
-            <ItemArt compact image={v?.image} itemName={name} category={l.item.item.game_category} variant={v?.variant.variant_key}/>
-            <div className="min-w-0 flex-[1_1_130px] break-words text-sm font-semibold">{name}
-              <p className="text-xs font-normal text-muted">{v?variantLabel(v.variant)+' · Each':'Unavailable'}</p>
-              <UnitPrices v={v} row={prices?.rows[l.variantId]} loading={waiting}/>
-            </div>
-            <div className="flex items-center gap-1">
-              <button aria-label={'Decrease '+name} disabled={l.qty===1} onClick={()=>qty(key,l.variantId,l.qty-1)}>−</button>
-              <input aria-label={'Quantity of '+name} className="w-16 rounded-lg bg-surface py-2 text-center text-sm" inputMode="numeric" value={l.qty} onFocus={e=>e.target.select()} onChange={e=>qty(key,l.variantId,Number(e.target.value))}/>
-              <button aria-label={'Increase '+name} disabled={l.qty===MAX_QUANTITY} onClick={()=>qty(key,l.variantId,l.qty+1)}>+</button>
-              <button aria-label={'Remove '+name} onClick={()=>{setNotice('');setTrade(t=>({...t,[key]:t[key].filter(x=>x.variantId!==l.variantId)}));}}><Trash2 size={16}/></button>
-            </div>
-          </div>;
+          return <TradeCard key={l.variantId} name={name} category={l.item.item.game_category}
+            variant={v} estimate={prices?.rows[l.variantId]} loading={waiting} quantity={l.qty}
+            remove={<button aria-label={'Remove '+name} onClick={()=>{setNotice('');setTrade(t=>({...t,[key]:t[key].filter(x=>x.variantId!==l.variantId)}));}}><X size={16}/></button>}>
+            <button aria-label={'Decrease '+name} disabled={l.qty===1} onClick={()=>qty(key,l.variantId,l.qty-1)}>−</button>
+            <input aria-label={'Quantity of '+name} inputMode="numeric" value={l.qty} onFocus={e=>e.target.select()} onChange={e=>qty(key,l.variantId,Number(e.target.value))}/>
+            <button aria-label={'Increase '+name} disabled={l.qty===MAX_QUANTITY} onClick={()=>qty(key,l.variantId,l.qty+1)}>+</button>
+          </TradeCard>;
         })}
-        <button className="pick-item" disabled={busy} onClick={()=>openPicker(key)}><Plus size={23}/> Add item</button>
+        <button className={'pick-item '+tiles.action} disabled={busy||lines.length>=MAX_TRADE_LINES} onClick={()=>openPicker(key)}>
+          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-surface shadow-sm"><Plus size={25}/></span>
+          {lines.length>=MAX_TRADE_LINES?'Limit reached':'Add item'}
+        </button>
       </div>
       <label className="flex items-center gap-3 rounded-xl border border-border bg-background px-3 py-2 font-semibold">
         <span className="whitespace-nowrap"><Diamond/>Gems</span>
