@@ -4,12 +4,28 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useContent, type Content } from "@/components/SiteContent";
 import { getSupabaseClient } from "@/lib/supabase/client";
-import { VIDEO_CATEGORY_LABELS, thumbnailUrl } from "@/components/youtube/video-utils";
+import { VIDEO_CATEGORIES, VIDEO_CATEGORY_LABELS, thumbnailUrl, type VideoCategory } from "@/components/youtube/video-utils";
 import type { VideoEntry } from "@/lib/types";
 import { VIDEOS } from "@/data/videos";
 import styles from "./panel.module.css";
 
 import { lookupVideo, videoId } from "@/components/youtube/lookup";
+
+function CategoryPicker({ video, disabled, onChange }: {
+  video: VideoEntry;
+  disabled?: boolean;
+  onChange: (category: VideoCategory) => void;
+}) {
+  return (
+    <label className="inline-flex items-center gap-2">
+      Category
+      <select aria-label={"Category for " + video.title} value={video.category} disabled={disabled}
+        onChange={e => onChange(e.target.value as VideoCategory)}>
+        {VIDEO_CATEGORIES.map(key => <option key={key} value={key}>{VIDEO_CATEGORY_LABELS[key]}</option>)}
+      </select>
+    </label>
+  );
+}
 
 export function ContentEditor(){
   const {content,ready}=useContent();
@@ -31,11 +47,13 @@ function Editor({initial}:{initial:Content}){
   const id=videoId(link);
   const duplicate=!!id && videos.some((v,i)=>i!==index && v.youtubeId===id);
   const full=index<0 && videos.length>=80;
+  const existing=videos[index]?.youtubeId===id ? videos[index] : null;
   const item=preview && preview.youtubeId===id && !duplicate && !full ? preview : null;
 
   useEffect(()=>{
-    show(null);fail(false);
-    if(!id || duplicate || full)return;
+    // A category edit should work even when YouTube is unavailable.
+    show(existing);fail(false);
+    if(existing || !id || duplicate || full)return;
     const controller=new AbortController();
     let active=true;
     const timer=setTimeout(()=>controller.abort(),10000);
@@ -43,7 +61,7 @@ function Editor({initial}:{initial:Content}){
       if(active)show(video);
     }).catch(()=>{if(active)fail(true)}).finally(()=>clearTimeout(timer));
     return ()=>{active=false;clearTimeout(timer);controller.abort()};
-  },[id,duplicate,full,attempt]);
+  },[id,duplicate,full,attempt,existing]);
 
   function load(i:number){
     edit(i);url(i<0?"":"https://www.youtube.com/watch?v="+videos[i].youtubeId);
@@ -97,7 +115,7 @@ function Editor({initial}:{initial:Content}){
     </article>
     <article>
       <h2><YouTubeIcon width={28}/> YouTube · {videos.length}/80</h2>
-      <p>Paste a link to preview the video. Publish changes to show it on the site. The first video is featured.</p>
+      <p>Paste a link to preview a video. You can change its suggested category before publishing or in the list below. The first video is featured.</p>
       <form onSubmit={e=>{e.preventDefault();stage()}}>
         <label>YouTube link<input required inputMode="url" placeholder="https://www.youtube.com/watch?v=…" value={link} onChange={e=>{url(e.target.value);say("")}}/></label>
         <div role="status" className="my-3">
@@ -105,9 +123,10 @@ function Editor({initial}:{initial:Content}){
             duplicate ? "That video is already listed." : item ?
             <div className="flex items-center gap-3 rounded-xl border border-border bg-surface-2 p-3">
               <Image unoptimized width={128} height={96} src={thumbnailUrl(item.youtubeId)} alt="" className="w-1/3 max-w-32 rounded-lg aspect-video object-cover"/>
-              <div className="min-w-0 break-words"><b>{item.title}</b><p>{item.channel} · {VIDEO_CATEGORY_LABELS[item.category]}</p></div>
+              <div className="min-w-0 break-words"><b>{item.title}</b><p>{item.channel}</p></div>
             </div> : failed ? <>Couldn’t load this video. Check that it’s public and allows embedding. <button type="button" onClick={()=>retry(n=>n+1)}>Retry</button></> : "Loading video details…"}
         </div>
+        {item && <CategoryPicker video={item} onChange={category=>show({...item,category})}/>}
         <div className={styles.line}><button disabled={!item}>{index<0?"Add to draft":"Apply edit"}</button>
           <button type="button" onClick={()=>load(-1)}>Clear</button></div>
       </form>
@@ -115,6 +134,10 @@ function Editor({initial}:{initial:Content}){
         <Image unoptimized width={96} height={72} src={thumbnailUrl(v.youtubeId)} alt="" className="rounded-lg"/>
         <div className="min-w-0 flex-1"><b>{i===0?"★ ":""}{v.title}</b><p>{v.channel}</p></div>
         <div className={styles.line}>
+          <CategoryPicker video={v} disabled={dirty} onChange={category=>{
+            list(current=>current.map((entry,j)=>i===j ? {...entry,category} : entry));
+            say("Category updated in draft. Publish changes to update the site.");
+          }}/>
           {i>0 && <button disabled={dirty} onClick={()=>move(i,0)}>Feature</button>}
           {i>0 && <button disabled={dirty} aria-label={"Move up "+v.title} onClick={()=>move(i,i-1)}>↑</button>}
           {i<videos.length-1 && <button disabled={dirty} aria-label={"Move down "+v.title} onClick={()=>move(i,i+1)}>↓</button>}
