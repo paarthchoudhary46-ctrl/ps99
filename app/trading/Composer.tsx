@@ -19,38 +19,22 @@ export function Preferences({
     const entry = intents.find(([label]) => label === value);
     if (!entry) return null;
     const [label, Icon, hint] = entry;
-    return <span title={hint} className="inline-flex items-center gap-1 rounded-full bg-violet-500/15 px-2 py-1 text-xs font-bold text-violet-700 dark:text-violet-300"><Icon size={14}/>{label}</span>;
+    return <div title={hint} className="flex min-h-28 w-[6.5rem] flex-col items-center justify-center gap-2 rounded-xl border border-violet-400/50 bg-gradient-to-br from-violet-500/25 to-indigo-500/5 text-xs font-bold shadow-sm">
+      <span className="grid h-12 w-12 place-items-center rounded-2xl border border-white/40 bg-gradient-to-br from-violet-400 to-indigo-700 text-white shadow-md ring-4 ring-violet-400/15">
+        <Icon size={28} strokeWidth={2.6} aria-hidden/>
+      </span>
+      {label}
+    </div>;
   }
   return (
-    <div className="flex flex-wrap gap-2">
-      {intents.map(([label, Icon, hint]) => {
-        const selected = value === label;
-        const block = (
-          <>
-            <Icon size={18} aria-hidden />
-            <span>
-              {label}
-              <small className="block font-normal text-muted">{hint}</small>
-            </span>
-          </>
-        );
-        return (
-          <button
-            key={label}
-            type="button"
-            aria-pressed={selected}
-            className={
-              "flex flex-1 basis-32 items-center gap-2 rounded-xl border p-2 text-left text-sm font-bold " +
-              (selected
-                ? "border-violet-500 bg-violet-500/15"
-                : "border-border hover:border-accent")
-            }
-            onClick={() => onPick(selected ? "" : label)}
-          >
-            {block}
-          </button>
-        );
-      })}
+    <div className="mt-3 grid grid-cols-2 gap-1.5 border-t border-border pt-3 xl:grid-cols-4" role="group" aria-label="Request type">
+      {intents.map(([label,Icon,hint])=>(
+        <button key={label} type="button" title={hint} aria-pressed={value===label}
+          className="flex min-w-0 flex-col items-center gap-1 rounded-xl border border-border bg-surface p-2 text-xs font-bold hover:border-accent aria-pressed:border-violet-400 aria-pressed:bg-violet-500/20"
+          onClick={()=>onPick(value===label?"":label)}>
+          <Icon size={19} className="text-violet-400" aria-hidden/>{label}
+        </button>
+      ))}
     </div>
   );
 }
@@ -342,16 +326,11 @@ export function Composer({
           Swap
         </Button>
       </div>
-      <Offer items={items} sides={sides} editor={{ update: change, pick }} />
+      <Offer items={items} sides={sides} editor={{ update: change, pick }}
+        request={!reply && <Preferences value={intent} onPick={chooseIntent}/>}
+        intentSelected={!reply && !!intent}/>
       {!reply && (
         <>
-          <div className="space-y-2">
-            <p className="text-sm font-bold">
-              What are you looking for?{" "}
-              <span className="font-normal text-muted">· optional</span>
-            </p>
-            <Preferences value={intent} onPick={chooseIntent} />
-          </div>
           <label className="block text-sm font-bold">
             Description{" "}
             <span className="font-normal text-muted">· optional</span>

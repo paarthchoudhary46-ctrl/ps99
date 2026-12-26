@@ -19,6 +19,10 @@ type Tabs = {give: string; receive: string};
 const EMPTY: Trade = {give:[],receive:[]};
 function selectedVariant(line: Line): VariantView | undefined {return line.item.variants.find(v=>v.variant.id===line.variantId);}
 
+function shortAmount(amount: bigint | null) {
+  if (amount===null) return '—';
+  return (amount<0n?'−':'')+compactValue((amount<0n?-amount:amount).toString());
+}
 function price(v: VariantView | undefined, row: Estimate | undefined, metric: 'value'|'rap') {
   if(!v) return null;
   const amount=metric==='rap'?variantValue(v,'ps99rap','rap'):priceOf(row);
@@ -66,7 +70,6 @@ export function LiveTradeCalculator() {
   const [trade,setTrade]=useState<Trade>(EMPTY);
   const [gems,setGems]=useState<Tabs>({give:'',receive:''});
   const [metric,setMetric]=useState<'value'|'rap'>('value');
-  const [range,setRange]=useState(5);
   const [revision,setRevision]=useState(0);
   const [selected,setSelected]=useState<Record<number,number>>({});
   const [notice,setNotice]=useState('');
@@ -153,7 +156,7 @@ export function LiveTradeCalculator() {
   }
   const summaries={give:summary('give'),receive:summary('receive')};
   const give=summaries.give[metric],receive=summaries.receive[metric],diff=tradeDifference(give,receive);
-  const verdict=tradeVerdict(give.value,receive.value,range);
+  const verdict=tradeVerdict(give.value,receive.value,5);
   const basis=metric==='value'?'Value':'RAP';
   const filled=(k:Side)=>trade[k].length>0||BigInt(gems[k]||0)>0n;
   const pack=(k:Side)=>({gems:gems[k],items:trade[k].map(l=>({id:l.variantId,qty:l.qty}))});
@@ -169,7 +172,7 @@ export function LiveTradeCalculator() {
     return <section className="offer" aria-label={title}>
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-xl font-bold">{title}</h2>
-        <span className="text-sm text-muted">{lines.reduce((n,l)=>n+l.qty,0).toLocaleString()} items</span>
+        <span className="text-sm text-muted">{lines.reduce((n,l)=>n+l.qty,0).toLocaleString()} {lines.length===1&&lines[0].qty===1?'item':'items'}</span>
       </div>
       <div className="mt-2 grid grid-cols-3 gap-1 text-xs font-semibold">
         {(['value','rap','demand'] as const).map(k=>{
@@ -219,9 +222,6 @@ export function LiveTradeCalculator() {
         <div className="flex rounded-xl border border-border bg-surface p-1 text-sm font-bold" aria-label="Compare by" role="group">
           {(['value','rap'] as const).map(k=><button key={k} aria-pressed={metric===k} className={'rounded-lg px-3 py-1 '+(metric===k?'bg-accent/15 text-accent':'text-muted')} onClick={()=>setMetric(k)}>{k==='value'?'Value':'RAP'}</button>)}
         </div>
-        <label className="text-sm font-semibold">Fair within <select className="rounded-lg border border-border bg-surface p-1.5" value={range} onChange={e=>setRange(Number(e.target.value))}>
-          {[0,1,3,5,10].map(n=><option key={n} value={n}>{n}%</option>)}
-        </select></label>
         <Button size="sm" variant="secondary" disabled={!active||busy} onClick={refreshPrices}><RefreshCw size={15}/>{refreshing?'Updating':'Refresh'}</Button>
         <Button size="sm" variant="secondary" disabled={busy} onClick={()=>{setTrade(EMPTY);setGems({give:'',receive:''});setNotice('');setTerm('');setCategory('');}}><RotateCcw size={15}/>Reset</Button>
       </div>
@@ -238,10 +238,10 @@ export function LiveTradeCalculator() {
        <>
         <h2 className="flex flex-wrap items-center justify-center gap-2 font-bold">
           <span className={'rounded-full px-4 py-1 text-lg '+(verdict==='Win'?'bg-success/10 text-success':verdict==='Loss'?'bg-danger/10 text-danger':'bg-accent/10 text-accent')}>{verdict}</span>
-          <span className="break-all">{basis} {diff>0n?'+':''}{formatGems(diff)}</span>
+          <span className="break-all" title={formatGems(diff)}>{basis} {diff>0n?'+':''}{shortAmount(diff)}</span>
         </h2>
         <div className="my-2 flex h-2 overflow-hidden rounded-full bg-violet-400"><div className="bg-sky-400 transition-all" style={{width:balance+'%'}}/></div>
-        <div className="flex justify-between gap-3 break-all text-sm font-semibold"><span>You give · {formatGems(give.value)}</span><span>You receive · {formatGems(receive.value)}</span></div>
+        <div className="flex justify-between gap-3 break-all text-sm font-semibold"><span title={formatGems(give.value)}>You give · {shortAmount(give.value)}</span><span title={formatGems(receive.value)}>You receive · {shortAmount(receive.value)}</span></div>
        </>}
       {prices?.failed&&<p className="text-sm text-danger">Value and Demand failed to load. Try Refresh.</p>}
       {notice&&<p className="mt-1 text-sm text-muted">{notice}</p>}

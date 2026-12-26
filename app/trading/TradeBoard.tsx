@@ -21,6 +21,8 @@ import {
   loadCatalogueByVariantIds,
   type ItemView,
 } from "@/lib/supabase/catalogue-view";
+import { timeAgo } from "@/lib/format";
+import { usePrices } from "@/components/catalogue/PriceInfo";
 import { Composer, preference, Preferences, type Draft } from "./Composer";
 import { Offer, lookup } from "./Offer";
 
@@ -33,6 +35,7 @@ type Listing = Draft & {
   reply_status?: string;
   listing_id: number;
   expires_at: string;
+  sent_at?: string;
   mine: boolean;
   discord_id: string | null;
 };
@@ -67,6 +70,20 @@ export function TradeBoard() {
     [items, setItems] = useState<ItemView[]>([]);
   const [status, setStatus] = useState("Loading ads…"),
     [note, notify] = useState("");
+  const prices = usePrices(items.flatMap(i=>i.variants.map(v=>v.variant.id)));
+  const [delay,setDelay] = useState<number|null>(null);
+  useEffect(()=>{
+    let live=true;
+    async function readDelay(){
+      if(document.hidden) return;
+      const r=await getSupabaseClient()?.rpc("trade_slowmode");
+      if(live && Number.isInteger(r?.data)) setDelay(r?.data);
+    }
+    void readDelay();
+    const timer=setInterval(readDelay,60000);
+    document.addEventListener("visibilitychange",readDelay);
+    return ()=>{live=false;clearInterval(timer);document.removeEventListener("visibilitychange",readDelay);};
+  },[version]);
   const [now, tick] = useState(() => Date.now());
   useEffect(() => {
     const c = getSupabaseClient();
@@ -139,7 +156,7 @@ export function TradeBoard() {
       if (inbox) {
         const c = getSupabaseClient();
         if (!c) throw Error();
-        const { data, error } = await c.rpc("trade_inbox", {
+        const { data, error } = await c.rpc("trade_inbox_with_time", {
           p_before: before,
         });
         if (error || !Array.isArray(data)) throw Error();
@@ -267,8 +284,10 @@ export function TradeBoard() {
       });
       if (error || !data) {
         notify(
-          error?.message.includes("limit")
-            ? "Check for a duplicate ad or a posting limit. Wait a minute between posts."
+          error?.message.match(/^Slowmode [0-9]+$/)
+            ? "Slowmode · You can post again in " + Number(error.message.split(" ")[1]) + "s."
+            : error?.message.includes("limit")
+            ? "Check for a duplicate ad or a posting limit."
             : "Could not post. Check your Discord login, note and items.",
         );
         return;
@@ -636,6 +655,8 @@ export function TradeBoard() {
       ) : (
         visible.map((l) => {
           const sides = parseAd(l.offer)!;
+          // The public board returns the exact 24-hour expiry. Inbox replies have their own send time.
+          const sent = inbox ? l.sent_at : l.expires_at ? new Date(Date.parse(l.expires_at)-86400000).toISOString() : undefined;
           const ad = l;
           const url = "/trading/?ad=" + (l.ad_id ?? l.listing_id);
           const intent = preference(l.description)?.[0] || "";
@@ -646,21 +667,20 @@ export function TradeBoard() {
           return (
             <article
               key={l.listing_id}
-              className={"space-y-2 rounded-2xl border border-border bg-surface p-3"}
+              className="space-y-2.5 rounded-2xl border border-border bg-surface p-3 shadow-sm"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-3">
                   <Avatar url={l.trader?.avatar} label={l.trader?.name || ad.alias} />
                   <div className="min-w-0 break-all">
                     <h2 className="flex flex-wrap items-center gap-1.5 text-sm font-bold">
-                      {intent && <Preferences value={intent} />}
                       {l.trader?.name ? <><bdi>{l.trader.name}</bdi> · {ad.alias}</> : ad.alias || "Your offer"}
                       {inbox && l.reply_status && unread.get(l.listing_id) === l.reply_status && (
                         <span className="ml-2 rounded-full bg-violet-600 px-2 py-1 text-xs text-white">Unread</span>
                       )}
                       {l.mine && !inbox ? " · You" : ""}
                     </h2>
-                    {l.trader?.profile && <Link className="text-xs font-bold text-accent" href={"/trader/?id="+l.trader.profile}>Trader profile →</Link>}
+                    {l.trader?.profile && <Link className="mr-2 text-xs font-bold text-accent" href={"/trader/?id="+l.trader.profile}>Trader profile →</Link>}
                     {l.trader && (
                       <span className="mr-2 text-xs text-muted">
                         {l.trader.positive + l.trader.negative
@@ -670,9 +690,8 @@ export function TradeBoard() {
                     )}
                     <span className="inline-flex items-center gap-1 text-xs text-muted">
                       <Link href={url}>
-                        {inbox
-                          ? "Original ad #" + l.ad_id + " · " + l.reply_status
-                          : "Ad #" + l.listing_id}
+                        {sent && <time dateTime={sent}>{timeAgo(sent)}</time>}
+                        {inbox && " · " + l.reply_status}
                       </Link>
                     </span>
                   </div>
@@ -720,7 +739,8 @@ export function TradeBoard() {
                     : "The sender offers the left side and wants the right side from you."}
                 </p>
               )}
-              <Offer items={items} sides={sides} />
+              <Offer items={items} sides={sides} prices={prices?.rows}
+                request={intent ? <Preferences value={intent}/> : null} />
               {detail && (
                 <div className="rounded-xl border border-border p-3">
                   <h3 className="mb-1 text-xs font-bold text-muted">
@@ -879,7 +899,8 @@ export function TradeBoard() {
           >
             Join Discord ↗</DiscordLink>
         </p>
-        <p>Posting limits · Up to 3 active ads per trader · 10 posts per 24 hours · 1 minute apart.</p>
+        <p>Up to 3 active ads per trader · 10 posts per 24 hours
+          {delay!==null && delay>0 && <> · Slowmode {delay} min</>}</p>
       </aside>
     </div>
   );

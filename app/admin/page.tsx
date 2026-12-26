@@ -81,6 +81,7 @@ type Row = {
   notice: string;
   alerts: boolean;
   paused: boolean;
+  slowmode_minutes: number;
   connected: boolean;
 };
 type Data = Record<string, unknown>;
@@ -609,6 +610,12 @@ function Desk({ role, personal }: { role: string; personal: boolean }) {
                 { paused: false, alerts: false },
                 "Save settings",
                 <>
+                  <label>
+                    Trading slowmode (minutes)
+                    <input name="slowmode_minutes" type="number" min={0} max={1440}
+                      step={1} required defaultValue={options.slowmode_minutes} />
+                  </label>
+                  <p>Time between new ads per trader. Set 0 to turn off. Counteroffers are unaffected.</p>
                   <label>
                     Site announcement
                     <input
