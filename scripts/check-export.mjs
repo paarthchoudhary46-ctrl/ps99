@@ -16,7 +16,7 @@ assert.equal(new Set(urls.map(u=>u.pathname)).size,urls.length,'Repeated sitemap
 const missing = new Set();
 function check(path) {
   if (!path.startsWith('/') || path.startsWith('//')) return;
-  const file = join('out',new URL(path,'https://example.org').pathname);
+  const file = join('out',decodeURIComponent(new URL(path,'https://example.org').pathname));
   if (!existsSync(file) && !existsSync(join(file,'index.html'))) missing.add(path);
 }
 for (const url of urls) check(url.pathname);
