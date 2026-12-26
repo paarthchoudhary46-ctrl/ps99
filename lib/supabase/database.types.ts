@@ -483,6 +483,7 @@ export type Database = {
       }
       items: {
         Row: {
+          catalogue_art?: string | null
           canonical_key: string
           created_at: string
           description: string | null

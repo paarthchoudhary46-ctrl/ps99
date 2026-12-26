@@ -152,6 +152,7 @@ export function LiveExplorer({
       const request = privateList
         ? loadWatchlist(savedKey ? savedKey.split(",").map(Number) : [])
         : loadRankedCatalogue({
+            budget,
             search,
             category,
             kind,

@@ -3,6 +3,7 @@ import { compactValue } from "./Shared";
 import { useEffect, useState } from "react";
 import { getSupabaseClient } from "@/lib/supabase/client";
 export type Estimate = {
+  preview?:boolean;
   status?: string;
   previous?: string;
   suggested?: string;
@@ -16,7 +17,8 @@ export type Estimate = {
   history?: { amount: string; sampled: string }[];
 };
 type Results = Record<number, Estimate>;
-export function usePrices(ids: number[], history = false, revision = 0) {
+export type PriceCache = Map<number,{expires:number; row:Estimate}>;
+export function usePrices(ids: number[], history = false, revision = 0, cache?:PriceCache) {
   const key = [...new Set(ids)].join(",");
   const [result, set] = useState<{
     key: string;
@@ -33,8 +35,13 @@ export function usePrices(ids: number[], history = false, revision = 0) {
       const turn = ++seq;
       try {
         const client = getSupabaseClient();
-        const all = key.split(",").map(Number);
         const rows: Results = {};
+        const all = key.split(",").map(Number).filter(id=>{
+          const hit = !history && cache?.get(id);
+          if(!hit || hit.expires<=Date.now()) return true;
+          rows[id]=hit.row;
+          return false;
+        });
         for (let i = 0; i < all.length; i += 60) {
           const ids = all.slice(i, i + 60);
           let r = await client?.rpc("development_prices", { ids, with_history: history });
@@ -46,7 +53,13 @@ export function usePrices(ids: number[], history = false, revision = 0) {
           if (!r?.data || r.error) throw Error();
           Object.assign(rows, r.data);
         }
-        if (live && seq === turn) set({ key, revision, rows, failed: false });
+        if (live && seq === turn) {
+          if(cache && !history){
+            if(cache.size>240) cache.clear();
+            for(const id of all) if(rows[id] && !rows[id].preview) cache.set(id,{row:rows[id],expires:Date.now()+60000});
+          }
+          set({ key, revision, rows, failed: false });
+        }
       } catch {
         if (live && seq === turn) set({ key, revision, rows: {}, failed: true });
       }
@@ -59,7 +72,7 @@ export function usePrices(ids: number[], history = false, revision = 0) {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", check);
     };
-  }, [key, history, revision]);
+  }, [key, history, revision,cache]);
   return result?.key === key && result.revision === revision ? result : undefined;
 }
 export const priceOf = (r?: Estimate) =>

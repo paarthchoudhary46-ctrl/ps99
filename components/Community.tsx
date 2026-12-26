@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
+import {TraderSettings} from "@/app/trading/TraderSocial";
+import {GameArt} from "./ui/GameArt";
 import Link from "next/link";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { useSite } from "@/components/SiteStaff";
@@ -108,6 +110,57 @@ function Draws({ eligible, signed }: { eligible: boolean; signed: boolean }) {
     })}
   </div>;
 }
+const mascots=["cat","huge","titanic","egg","gem","booth"] as const;
+const preferences=["Open to offers","Upgrading","Downgrading","Looking for gems","Collecting pets"];
+function Identity({profile}:{profile:PublicTrader}){
+  return <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-gradient-to-r from-sky-400/15 to-violet-400/10 p-4">
+    <GameArt name={profile.mascot} className="w-20"/>
+    <div><strong className="text-xl">{profile.alias}</strong>
+      <p className="font-semibold text-accent">{profile.intent}</p>
+      <p className="text-sm">Feedback · {profile.positive} positive · {profile.negative} negative</p>
+    </div>
+  </div>;
+}
+function StyleEditor({token}:{token:string}){
+  const [profile,set]=useState<PublicTrader>();
+  const [message,say]=useState("");
+  const [busy,lock]=useState(false);
+  useEffect(()=>{
+    let live=true;
+    call("trader_page",{profile:token}).then(r=>{
+      if(!r)throw Error();
+      if(live)set(r);
+    }).catch(()=>{if(live)say("Profile unavailable. Reload to retry.")});
+    return ()=>{live=false};
+  },[token]);
+  if(!profile)return <p>{message||"Loading preview…"}</p>;
+  const url="/trader/?id="+token;
+  return <div className="space-y-3">
+    <Identity profile={profile}/>
+    <div className="flex flex-wrap gap-2">
+      {mascots.map(m=><button type="button" key={m} aria-label={m} disabled={busy} aria-pressed={profile.mascot===m}
+        className={"rounded-xl border p-1 "+(profile.mascot===m?"border-accent bg-sky-400/20":"border-border")}
+        onClick={()=>{set({...profile,mascot:m});say("Unsaved changes")}}><GameArt name={m} className="w-11"/></button>)}
+    </div>
+    <div className="flex flex-wrap items-center gap-3">
+      <select className="rounded-xl border border-border bg-surface p-2" aria-label="Trading preference" disabled={busy}
+        value={profile.intent} onChange={e=>{set({...profile,intent:e.target.value});say("Unsaved changes")}}>
+        {preferences.map(p=><option key={p}>{p}</option>)}
+      </select>
+      <Button disabled={busy} onClick={async()=>{
+        lock(true);
+        try{if(!await call("set_trader_style",{avatar:profile.mascot,preference:profile.intent}))throw Error();say("Profile saved.")}
+        catch{say("Could not save. Reload to retry.")}finally{lock(false)}
+      }}>Save profile</Button>
+      <Button variant="secondary" onClick={async()=>{
+        try{await navigator.clipboard.writeText(location.origin+url);say("Profile link copied.")}
+        catch{say(location.origin+url)}
+      }}>Copy link</Button>
+      <Link className="font-semibold text-accent" href={url}>View profile →</Link>
+    </div>
+    <p role="status" className="break-all text-sm">{message}</p>
+  </div>;
+}
 export function ProfileSwitch() {
   const [token, set] = useState<string | null>(),
     [busy, lock] = useState(false),
@@ -144,24 +197,20 @@ export function ProfileSwitch() {
         Inventory, wishlist and Discord identity stay off this page.
         Unpublishing invalidates the link.
       </p>
+      {token && <StyleEditor key={token} token={token}/>}
+      <TraderSettings reload={()=>{}}/>
       {token !== undefined && (
         <Button variant="secondary" disabled={busy} onClick={save}>
           {token ? "Unpublish profile" : "Publish profile"}
         </Button>
       )}
-      {token && (
-        <Link
-          className="ml-3 font-semibold text-accent"
-          href={"/trader/?id=" + token}
-        >
-          View profile →
-        </Link>
-      )}
+
       {error && <p role="alert">Could not update profile. Reload and retry.</p>}
     </section>
   );
 }
 type PublicTrader = {
+  mascot:typeof mascots[number]; intent:string;
   alias: string;
   positive: number;
   negative: number;
@@ -186,12 +235,10 @@ export function Trader({ id }: { id: string }) {
   if (!data) return <p>Trader profile unavailable.</p>;
   return (
     <section className="space-y-4">
-      <h1 className="text-3xl font-bold">{data.alias}</h1>
-      <p>
-        Trader feedback · {data.positive} positive · {data.negative} negative
-      </p>
+      <h1 className="sr-only">{data.alias}</h1>
+      <Identity profile={data}/>
       <p className="text-sm text-muted">
-        Feedback reflects interactions. Completed trades are unverified.
+        Traders can rate each other after a counteroffer is marked Interested. Ratings do not confirm a completed trade.
       </p>
       <h2 className="text-xl font-bold">Active trade ads</h2>
       {!data.ads.length && <p>No active ads.</p>}
@@ -201,7 +248,8 @@ export function Trader({ id }: { id: string }) {
           className="block rounded-2xl border border-border bg-surface p-4"
           href={"/trading/?ad=" + a.id}
         >
-          <strong>Ad #{a.id} →</strong> {a.description}
+          <strong>{a.description || "View offer"} →</strong>
+          <span className="block text-sm text-muted">Expires in {Math.max(1,Math.ceil((Date.parse(a.expires)-Date.now())/60000))} min</span>
         </Link>
       ))}
       <Link className="block text-accent" href="/trading/">

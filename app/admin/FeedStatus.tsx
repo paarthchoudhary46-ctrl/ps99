@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { getSupabaseClient } from "@/lib/supabase/client";
 
 type Study = {
@@ -31,6 +31,7 @@ type Feed = {
   matched: number;
   pending: number;
   updated: string;
+  received?:string;
   enabled: boolean;
   key?: string;
 };
@@ -41,10 +42,10 @@ export function FeedStatus({ owner }: { owner: boolean }) {
   const [feed, setFeed] = useState<Feed>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  async function load(action = "status") {
+  const load=useCallback(async(action = "status")=>{
     if (action !== "status" && !window.confirm(
       action === "pause" ? "Stop the current run and pause scheduled imports? Existing prices will stay in place." :
-      action === "resume" ? "Resume daily imports at 08:30 India time?" :
+      action === "resume" ? "Resume the daily backup at 13:00 India time?" :
       action === "disable" ? "Disable the external feed key? The hosted schedule will keep running." :
       "Create a new feed key? Any existing key will stop working immediately."
     )) return;
@@ -65,26 +66,32 @@ export function FeedStatus({ owner }: { owner: boolean }) {
       }
     } catch { setError(true); }
     finally { setBusy(false); }
-  }
-  useEffect(() => { void load(); }, []);
+  },[owner]);
+  useEffect(() => { void load(); }, [load]);
   useEffect(() => {
-    if (collector?.state !== "running" || busy || feed?.key || error) return;
-    const timer = setTimeout(() => { void load(); }, 30000);
+    if (busy || feed?.key) return;
+    const timer = setTimeout(() => { void load(); }, collector?.state==="running"?30000:60000);
     return () => clearTimeout(timer);
-  }, [collector, busy, feed?.key, error]);
+  }, [collector, busy, feed?.key, error,load]);
+  const day=86400000;
+  const due=Math.floor((Date.now()-4*3600000)/day)*day+3*3600000;
+  const ist=(stamp:string)=>new Date(stamp).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" IST";
   return <article className="space-y-3">
-    <h3 className="font-bold">Value feed · Development</h3>
+    <h3 className="font-bold">Cosmic Values · V4 · 08:30 IST</h3>
     {error && <p role="alert">Could not confirm feed status. Refresh to check.</p>}
     {feed && <>
+      <p className="font-semibold">{Date.parse(feed.updated)>=due?"Current catalogue":"Update overdue · using the last complete catalogue"}</p>
+      <p>Last published snapshot · {ist(feed.updated)}</p>
+      <p>V4 delivery · {feed.received?ist(feed.received):"No completed delivery since tracking began"}{!feed.enabled && " · Key disabled"}</p>
       <p>{feed.matched.toLocaleString()} of {feed.total.toLocaleString()} variants matched · {feed.total-feed.matched} awaiting a match</p>
-      <p>Last snapshot {new Date(feed.updated).toLocaleString()} · {feed.pending} pending batches</p>
+      {feed.pending>0 && <p>{feed.pending} unpublished batches</p>}
       {collector && <section className="space-y-2 rounded-xl border border-border p-4">
-        <h4 className="font-semibold">Hosted updates · {collector.scheduled ? "Daily at 08:30 IST" : "Paused"}</h4>
-        <p role="status">{collector.state === "held" ? "Held for review" :
+        <h4 className="font-semibold">Backup · {collector.scheduled ? "13:00 IST if no delivery" : "Paused"}</h4>
+        <p role="status">Last backup · {collector.state === "held" ? "Held for review" :
           collector.state === "running" ? "Checking catalogue" :
           collector.state === "complete" ? "Published" :
           collector.state === "paused" ? "Stopped" : "Waiting for first run"}
-          {collector.started && " · " + new Date(collector.finished ?? collector.started).toLocaleString()}
+          {collector.started && " · " + ist(collector.finished ?? collector.started)}
         </p>
         {collector.total > 0 && <>
           <progress aria-label="Pages checked" className="w-full" max={collector.total} value={collector.pages} />
@@ -93,25 +100,25 @@ export function FeedStatus({ owner }: { owner: boolean }) {
           </p>
         </>}
         {collector.note && <p>{collector.note}</p>}
-        {collector.state === "held" && <p className="text-warning">The last complete catalogue remains in use.</p>}
+        {collector.state === "held" && Date.parse(feed.updated)<due && <p className="text-warning">The last complete catalogue remains in use.</p>}
         {owner && <button disabled={busy} onClick={()=>load(collector.scheduled ? "pause" : "resume")}>
-          {collector.scheduled ? "Pause hosted updates" : "Resume daily updates"}
+          {collector.scheduled ? "Pause backup" : "Resume backup"}
         </button>}
       </section>}
       {Date.now() - Date.parse(feed.updated) > 36 * 3600000 && (
         <p role="status" className="text-warning">Reference snapshot is over 36 hours old. Check delivery before relying on these values.</p>
       )}
-      {owner && study && <section className="rounded-xl border border-border p-4 space-y-2">
-        <h4 className="font-semibold">Independent estimates · Private review</h4>
+      {owner && study && <details className="rounded-xl border border-border p-4 space-y-2">
+        <summary className="font-semibold cursor-pointer">Internal estimate accuracy</summary>
         <p>{study.days} daily snapshots · Latest market sample {new Date(study.sampled).toLocaleString()}</p>
         <p>{study.priced.toLocaleString()} estimated · {study.held.toLocaleString()} withheld</p>
         {study.comparisons > 0 ? (
           <p>Across {study.comparisons.toLocaleString()} comparisons, our estimate was closer to next-day RAP than the prior RAP for {study.wins.toLocaleString()} variants and farther away for {study.losses.toLocaleString()}. The rest tied.</p>
         ) : <p>Waiting for comparable observations on consecutive days.</p>}
         <p className="text-sm text-muted">These tests do not change published prices. RAP is a benchmark, not a confirmed sale.</p>
-      </section>}
+      </details>}
       {owner && <details>
-        <summary className="cursor-pointer font-semibold">Optional external updater</summary>
+        <summary className="cursor-pointer font-semibold">V4 connection settings</summary>
         <p>Use full mode, POST and batches of up to 500 items. Set api_url to</p>
         <code className="break-all">{process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/dev-values-sync</code>
         <p>Store the key as COSMIC_API_KEY on the updater server. Keep it private.</p>

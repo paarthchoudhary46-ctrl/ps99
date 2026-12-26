@@ -404,24 +404,7 @@ function History({
               </LineChart>
             </ResponsiveContainer>
           </div>
-          <details className="mt-3 rounded-xl border border-border p-3">
-            <summary className="cursor-pointer text-sm font-medium">
-              Exact historical observations ({filtered.length})
-            </summary>
-            <ul className="mt-2 max-h-72 divide-y divide-border overflow-y-auto">
-              {filtered.map((p, i) => (
-                <li
-                  key={i}
-                  className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs"
-                >
-                  <span>{dayLabel(p.date)}</span>
-                  <strong className="tabular-nums">
-                    {exactValue(p.value)}
-                  </strong>
-                </li>
-              ))}
-            </ul>
-          </details>
+
         </>
       )}
     </section>

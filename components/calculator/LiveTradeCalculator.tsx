@@ -11,7 +11,7 @@ import { ArrowLeftRight, Plus, RefreshCw, X, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { ItemArt, compactValue, VariantPicker, DataNotice, inputClass } from '@/components/catalogue/Shared';
 import { loadCatalogue, loadCatalogueByVariantIds, dataErrorMessage, variantLabel, variantValue, type CataloguePage, type ItemView, type VariantView } from '@/lib/supabase/catalogue-view';
-import { usePrices, priceOf, demandOf, type Estimate } from '@/components/catalogue/PriceInfo';
+import { usePrices, priceOf, demandOf, type Estimate, type PriceCache } from '@/components/catalogue/PriceInfo';
 import { averageDemand, tradeVerdict, MAX_QUANTITY, MAX_TRADE_LINES, formatGems, isWholeGemAmount, totalTrade, tradeDifference } from '@/lib/supabase/trade-math';
 
 type Side = 'give' | 'receive';
@@ -87,6 +87,8 @@ export function LiveTradeCalculator() {
   }
   function resetPage(){setHistory([]);setCursor(null);setPage(null);setSearchAfter(0);}
 
+  const [priceCache]=useState<PriceCache>(()=>new Map());
+  const recent=useRef(new Map<string,{expires:number;page:CataloguePage}>());
   const [searchRequest,setSearchRequest]=useState(0);
   const [searchAfter,setSearchAfter]=useState(0);
 
@@ -107,19 +109,27 @@ export function LiveTradeCalculator() {
   useEffect(()=>{
     if(!searchRequest)return;
     let alive=true;
-    setSearching(true);setSearchError(null);setPage(null);
+    const key=JSON.stringify([term.trim(),category,searchAfter]);
+    const hit=recent.current.get(key);
+    setSearchError(null);
+    if(hit && hit.expires>Date.now()){
+      setSearching(false);setPage(hit.page);setCursor(hit.page.nextCursor);setSelected({});return;
+    }
+    setSearching(true);setPage(null);
     const timer=setTimeout(()=>loadCatalogue({search:term.trim()||undefined,category:category||undefined,after:searchAfter,limit:12}).then(p=>{
       if(!alive)return;
+      if(recent.current.size>=8) recent.current.delete(recent.current.keys().next().value!);
+      recent.current.set(key,{page:p,expires:Date.now()+60000});
       setPage(p);setCursor(p.nextCursor);setSelected({});
-    }).catch(e=>{if(alive)setSearchError(dataErrorMessage(e));}).finally(()=>{if(alive)setSearching(false);}),220);
+    }).catch(e=>{if(alive)setSearchError(dataErrorMessage(e));}).finally(()=>{if(alive)setSearching(false);}),term.trim()?140:0);
     return ()=>{alive=false;clearTimeout(timer);};
   },[term,category,searchRequest,searchAfter]);
 
-  const prices=usePrices([...trade.give,...trade.receive].map(l=>l.variantId),false,revision);
+  const prices=usePrices([...trade.give,...trade.receive].map(l=>l.variantId),false,revision,priceCache);
   const pickerPrices=usePrices(searchRequest ? (page?.items??[]).flatMap(i=>{
     const v=i.variants.find(x=>x.variant.id===selected[i.item.id])??i.variants[0];
     return v?[v.variant.id]:[];
-  }) : []);
+  }) : [],false,revision,priceCache);
 
   function add(item:ItemView, variantId:number, side:Side) {
     const v=item.variants.find(v=>v.variant.id===variantId);
@@ -145,7 +155,7 @@ export function LiveTradeCalculator() {
     const update=(lines:Line[])=>lines.map(l=>({...l,item:items.get(l.item.item.id)??{...l.item,variants:l.item.variants.map(v=>({...v,market:[],community:[]}))}}));
     setTrade(t=>({give:update(t.give),receive:update(t.receive)}));
     setPage(null);setCursor(null);
-    setRevision(n=>n+1);
+    recent.current.clear();priceCache.clear();setRevision(n=>n+1);
     setRefreshing(false);
   }
   function summary(side:Side) {

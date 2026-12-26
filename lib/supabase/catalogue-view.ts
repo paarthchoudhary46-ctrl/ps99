@@ -13,7 +13,7 @@ export const COLLECTIONS = ['Pets','Eggs','Booths','Hoverboards','Enchants','Pot
 export const PAGE_SIZE = 18;
 // Deliberately distinct from RAP. Only a separately approved curated source supplies values.
 export const COMMUNITY_SOURCE = 'staff_values';
-export type CreditedImage = { preview?: boolean; artworkKey?: string; image: AttributedItemImage; credit: PublicSourceAttribution};
+export type CreditedImage = { preview?: boolean; artworkKey?: string; image: Pick<AttributedItemImage,'source_key'|'image_url'>; credit?: PublicSourceAttribution};
 // Keep raw reads exact. Only this feed's zero RAP is excluded from valuations.
 export function usableMarket(rows: SourceMarketLatest[]) {
   const zeroRap = rows.some(row => row.source_key === 'ps99rap' && row.rap?.value_text === '0');
@@ -71,6 +71,9 @@ export async function loadCatalogueByVariantIds(ids: readonly number[], includeI
 }
 async function hydrateCatalogue(page: Page<PublicItem>, variants: PublicItemVariant[], includeImages: boolean): Promise<CataloguePage> {
   const market: PublicMarketLatest[] = [], community: PublicCommunityValue[] = [];
+  const artworkVariants = [...variants];
+  const images: AttributedItemImage[] = [];
+  await Promise.all([ (async()=>{
   // Small batches keep RPC row caps and URL sizes well within bounds. No unbounded market query.
   for (const ids of chunks(variants.map(v => v.id), 40)) {
     const [latest, values] = await Promise.all([
@@ -81,8 +84,8 @@ async function hydrateCatalogue(page: Page<PublicItem>, variants: PublicItemVari
   }
   // Approved image migration is present. Missing schema or a failed read withholds
   // images only; the catalogue remains usable. Never load an uncredited third-party picture.
-  const images: AttributedItemImage[] = [];
-  const artworkVariants = [...variants];
+  })(),(async()=>{
+
   if (includeImages) {
     // Ranked pages only load one variant per item. Fetch sibling IDs for artwork
     // in batches, keeping prices and supply strictly on the selected variant.
@@ -102,6 +105,7 @@ async function hydrateCatalogue(page: Page<PublicItem>, variants: PublicItemVari
       catch { /* fail closed, no fallback external URL */ }
     }
   }
+  })() ]);
   const sources = new Map<string, PublicSourceAttribution>();
   const keys = Array.from(new Set([...market, ...community, ...images].map(row => row.source_key)));
   for (const keysBatch of chunks(keys, 100)) {
@@ -127,8 +131,11 @@ async function hydrateCatalogue(page: Page<PublicItem>, variants: PublicItemVari
         if (image) { artworkKey=key; break; }
       }
     }
+    const art = page.rows.find(i=>i.id===variant.item_id)?.catalogue_art;
+    const custom = art && /^[a-f0-9-]{36}[.](png|jpeg|webp)$/.test(art) && process.env.NEXT_PUBLIC_SUPABASE_URL
+      ? {image:{image_url:process.env.NEXT_PUBLIC_SUPABASE_URL+'/storage/v1/object/public/catalogue-art/'+art,source_key:'staff_art'},artworkKey:'normal',preview:variant.variant_key!=='normal'} : null;
     list.push({ variant, ...usableMarket(groupedMarket.get(variant.id) ?? []), community: groupedCommunity.get(variant.id) ?? [],
-      ...(image ? {image:{image,artworkKey,preview:image.variant_id!==variant.id,credit:sources.get(image.source_key)!}} : {}) });
+      ...(custom ? {image:custom} : image ? {image:{image,artworkKey,preview:image.variant_id!==variant.id,credit:sources.get(image.source_key)!}} : {}) });
     itemMap.set(variant.item_id, list);
   }
   return { items: page.rows.map(item => ({item, variants: (itemMap.get(item.id) ?? []).sort((a,b)=>variantOrder(a.variant.variant_key,b.variant.variant_key))})), nextCursor: page.nextCursor, sources: new Map([...sources].filter(([key])=>market.some(r=>r.source_key===key)||community.some(r=>r.source_key===key))) };

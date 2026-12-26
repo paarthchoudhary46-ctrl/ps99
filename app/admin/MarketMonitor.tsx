@@ -29,18 +29,24 @@ export function MarketMonitor(){
   },[retry]);
   return <section className="my-5 space-y-3 rounded-xl border border-border p-4">
     <div className="flex flex-wrap justify-between items-center gap-2">
-      <h2 className="font-bold">Market updates</h2>
+      <h2 className="font-bold">PS99 RAP · every 4 hours</h2>
       <button type="button" onClick={()=>refresh(n=>n+1)}>Refresh status</button>
     </div>
-    <p className="text-xs text-muted">Current records and daily snapshots (UTC). Recovery checks run 23 and 43 minutes after each scheduled RAP import.</p>
+    <p className="text-xs text-muted">Recent average prices from PS99RAP. Automatic retries follow missed imports.</p>
     {!data?<p role="status">{error?"Status unavailable. Try again.":"Checking updates…"}</p>:<>
+      {data.feeds.filter(f=>f.name==="RAP").map(f=><div key={f.name}>
+        <strong>{!f.stamp||Date.now()-Date.parse(f.stamp)>5*3600000?"Check import":"Current"} · {f.records.toLocaleString()} records</strong>
+        <Freshness stamp={f.stamp} label="Last import"/>
+      </div>)}
+      <details><summary className="cursor-pointer font-semibold">Graph history &amp; internal estimates</summary>
+      <p className="my-2 text-sm">Daily counts are saved observations for today (UTC). Value is our estimate based on market history, separate from Cosmic.</p>
       <div className="grid gap-2 sm:grid-cols-2">
-        {data.feeds.map(f=><div key={f.name} className="rounded-lg bg-surface-2 p-3">
-          <strong className="block">{f.name} · {f.records.toLocaleString()}</strong>
+        {data.feeds.filter(f=>f.name!=="RAP").map(f=><div key={f.name} className="rounded-lg bg-surface-2 p-3">
+          <strong className="block">{f.name.replace("Value","estimate")} · {f.records.toLocaleString()}</strong>
           {f.name.startsWith("Daily")?<span className="text-xs">{f.stamp?new Date(f.stamp).toLocaleString():"Awaiting snapshot"}</span>:
             <Freshness label="Data from" stamp={f.stamp}/>}
         </div>)}
-      </div>
+      </div></details>
       <details>
         <summary className="cursor-pointer font-semibold">Recent jobs · {data.runs?.filter(r=>r.status==="failed").length??0} failed</summary>
         <p className="text-xs text-muted">Successful checks can skip an import. See data times above for freshness.</p>

@@ -12,6 +12,7 @@ import { Avatar } from "../trading/TraderSocial";
 import styles from "./panel.module.css";
 
 type Row = {
+  catalogue_art?:string; tradeable?:boolean;
   suggestion: string | null;
   rap: string | null;
   flag: string | null;
@@ -125,6 +126,27 @@ const reason: Record<string, string> = {
   spam: "Spam",
   impersonation: "Impersonation",
 };
+function Artwork({path}:{path?:string}){
+  const [file,setFile]=useState<File>();
+  const [preview,setPreview]=useState("");
+  useEffect(()=>{
+    if(!file){setPreview("");return;}
+    const url=URL.createObjectURL(file);
+    setPreview(url);
+    return ()=>URL.revokeObjectURL(url);
+  },[file]);
+  const src=preview||(path && process.env.NEXT_PUBLIC_SUPABASE_URL+"/storage/v1/object/public/catalogue-art/"+path);
+  return <div>
+    <label>Public image for all variants · PNG, JPEG or WebP up to 2 MB
+      <input name="file" type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setFile(e.target.files?.[0])}/>
+    </label>
+    {src && (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={src} alt="Item preview" width={96} height={96} className="object-contain"/>
+    )}
+    {path && !file && <label><input type="checkbox" name="remove_art" value="true"/> Remove custom image</label>}
+  </div>;
+}
 function Menu({
   name,
   items,
@@ -327,13 +349,19 @@ function Desk({ role, personal }: { role: string; personal: boolean }) {
         say("Use a JPEG, PNG or WebP image up to 2 MB.");
         return;
       }
+      if (file?.size && (op==="add" || op==="edit")) {
+        const art=crypto.randomUUID()+"."+file.type.split("/")[1];
+        const upload=await c.storage.from("catalogue-art").upload(art,file,{upsert:false});
+        if(upload.error){say("Image upload failed. No item changes saved.");return;}
+        p.art=art;
+      }
       const r =
         op === "lock"
           ? await c.rpc("set_value_lock", p)
           : await c.rpc("staff_console", { op, p });
       if (r.error || !r.data) throw Error();
       saved = true;
-      if (file?.size) {
+      if (op==="evidence" && file?.size) {
         const upload = await c.storage
           .from("ticket-proof")
           .upload(String(p.id) + "/" + p.slot, file, { upsert: false });
@@ -422,7 +450,7 @@ function Desk({ role, personal }: { role: string; personal: boolean }) {
       <Box title={r ? "Edit item and publication" : "Add pet or item"}>
         {form(
           r ? "edit" : "add",
-          { id: r?.id, published: false },
+          { id: r?.id, published: false, tradeable:false },
           r ? "Save item" : "Add item",
           <>
             {!r && (
@@ -434,8 +462,16 @@ function Desk({ role, personal }: { role: string; personal: boolean }) {
                   maxLength={90}
                 />
                 <Menu name="category" items={cats} />
+                <label>Starting value · normal or base only
+                  <input name="amount" inputMode="numeric" pattern="0|[1-9][0-9]{0,19}" placeholder="Optional · locks this price in gems"/>
+                </label>
+                <label>Demand with starting value<Menu name="demand" items={["Unknown","Low","Medium","High"]}/></label>
+                <label>Trend with starting value<Menu name="trend" items={["Unknown","Rising","Stable","Falling"]}/></label>
               </>
             )}
+            <Artwork key={r?.id??"new"} path={r?.catalogue_art}/>
+            {(!r || r.category==="Pets") && <label>Type for pets<Menu name="pet_kind" items={["Pet","Huge","Titanic","Gargantuan","Uncategorized"]} value={r?.kind}/></label>}
+            <label><input type="checkbox" name="tradeable" value="true" defaultChecked={r?.tradeable??true}/> Tradeable</label>
             <input
               name="rarity"
               placeholder="Rarity"

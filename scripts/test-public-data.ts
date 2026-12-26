@@ -123,7 +123,7 @@ async function main() {
     assert.ok(compareExact('99999999999999999999','99999999999999999998') < 0);
     assert.equal(compareExact(null,'0'),1);
     // A synthetic complete catalogue page with no market observations is not a fake price.
-    queue.push({data:[item(1)]},{data:[variant]},{data:[]},{data:[]});
+    queue.push({data:[item(1)]},{data:[variant]},{data:[]},{data:[]},{data:[]});
     const emptyMarket = await loadCatalogue({limit:1});
     assert.equal(emptyMarket.items[0].variants[0].market.length,0);
     assert.equal(emptyMarket.items[0].variants[0].community.length,0);

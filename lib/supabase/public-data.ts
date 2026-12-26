@@ -76,6 +76,7 @@ const ITEM_COLUMNS = [
   'slug',
   'display_name',
   'game_category',
+  'catalogue_art',
   'rarity',
   'kind',
   'tier',
@@ -260,7 +261,7 @@ function parseItem(raw: unknown): PublicItem | null {
   return {
     id: raw.id, canonical_key: raw.canonical_key, slug: raw.slug,
     display_name: raw.display_name, game_category: raw.game_category,
-    rarity: raw.rarity, kind: raw.kind, tier: raw.tier, tradeable: raw.tradeable,
+    catalogue_art: typeof raw.catalogue_art==='string' ? raw.catalogue_art : null, rarity: raw.rarity, kind: raw.kind, tier: raw.tier, tradeable: raw.tradeable,
     description: raw.description, first_seen_at: raw.first_seen_at, last_seen_at: raw.last_seen_at,
   };
 }
