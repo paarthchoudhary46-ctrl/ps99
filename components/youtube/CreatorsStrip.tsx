@@ -1,13 +1,6 @@
+import { YouTubeIcon } from "@/components/youtube/YouTubeIcon";
 import { cn } from '@/lib/utils';
 import type { Creator } from './video-utils';
-
-const AVATAR_TONES = ['bg-primary/20 text-primary', 'bg-accent/20 text-accent', 'bg-success/20 text-success', 'bg-warning/20 text-warning'];
-
-function toneFor(name: string): string {
-  let sum = 0;
-  for (let i = 0; i < name.length; i += 1) sum += name.charCodeAt(i);
-  return AVATAR_TONES[sum % AVATAR_TONES.length];
-}
 
 interface CreatorsStripProps {
   creators: Creator[];
@@ -35,12 +28,7 @@ export function CreatorsStrip({ creators, active, onSelect }: CreatorsStripProps
                   selected ? 'border-primary bg-primary/10' : 'border-border bg-surface hover:border-primary/40 hover:bg-surface-2',
                 )}
               >
-                <span
-                  aria-hidden="true"
-                  className={cn('flex h-10 w-10 items-center justify-center rounded-full font-display text-base font-semibold', toneFor(creator.name))}
-                >
-                  {creator.name.charAt(0).toUpperCase()}
-                </span>
+                <YouTubeIcon width={34} />
                 <span>
                   <span className="block text-sm font-medium">{creator.name}</span>
                   <span className="block text-xs text-muted">

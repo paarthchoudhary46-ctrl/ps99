@@ -1,25 +1,15 @@
 "use client";
-import { useState } from "react";
+import { YouTubeIcon } from "@/components/youtube/YouTubeIcon";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useContent, type Content } from "@/components/SiteContent";
 import { getSupabaseClient } from "@/lib/supabase/client";
-import { VIDEO_CATEGORIES, VIDEO_CATEGORY_LABELS, thumbnailUrl } from "@/components/youtube/video-utils";
+import { VIDEO_CATEGORY_LABELS, thumbnailUrl } from "@/components/youtube/video-utils";
 import type { VideoEntry } from "@/lib/types";
 import { VIDEOS } from "@/data/videos";
 import styles from "./panel.module.css";
 
-function videoId(raw:string){
-  const input=raw.trim();
-  if(/^[\w-]{11}$/.test(input))return input;
-  try{
-    const url=new URL(input);
-    const [part,id]=url.pathname.slice(1).split("/");
-    if(url.hostname==="youtu.be")return part;
-    if(["youtube.com","www.youtube.com","m.youtube.com"].includes(url.hostname))
-      return part==="watch"?url.searchParams.get("v"):["shorts","live","embed"].includes(part)?id:null;
-  }catch{}
-  return null;
-}
+import { lookupVideo, videoId } from "@/components/youtube/lookup";
 
 export function ContentEditor(){
   const {content,ready}=useContent();
@@ -33,34 +23,53 @@ function Editor({initial}:{initial:Content}){
   const [videos,list]=useState(initial.videos??VIDEOS);
   const [message,say]=useState(""),[busy,lock]=useState(false);
   const [index,edit]=useState(-1);
-  const [link,url]=useState(""),[title,name]=useState(""),[channel,creator]=useState("");
-  const [category,group]=useState<VideoEntry["category"]>("guide");
-  const dirty=index>=0||!!link||!!title||!!channel;
+  const [link,url]=useState("");
+  const [preview,show]=useState<VideoEntry|null>(null);
+  const [failed,fail]=useState(false);
+  const [attempt,retry]=useState(0);
+  const dirty=index>=0||!!link.trim();
+  const id=videoId(link);
+  const duplicate=!!id && videos.some((v,i)=>i!==index && v.youtubeId===id);
+  const full=index<0 && videos.length>=80;
+  const item=preview && preview.youtubeId===id && !duplicate && !full ? preview : null;
+
+  useEffect(()=>{
+    show(null);fail(false);
+    if(!id || duplicate || full)return;
+    const controller=new AbortController();
+    let active=true;
+    const timer=setTimeout(()=>controller.abort(),10000);
+    lookupVideo(id,controller.signal).then(video=>{
+      if(active)show(video);
+    }).catch(()=>{if(active)fail(true)}).finally(()=>clearTimeout(timer));
+    return ()=>{active=false;clearTimeout(timer);controller.abort()};
+  },[id,duplicate,full,attempt]);
+
   function load(i:number){
-    const v=videos[i];
-    edit(i);url(v?.youtubeId??"");name(v?.title??"");creator(v?.channel??"");group(v?.category??"guide");
+    edit(i);url(i<0?"":"https://www.youtube.com/watch?v="+videos[i].youtubeId);
+  }
+  function withPreview(){
+    const next=videos.slice();
+    if(item)next[index<0?next.length:index]=item;
+    return next;
   }
   function stage(){
-    const id=videoId(link);
-    if(!id || !/^[\w-]{11}$/.test(id) || !title.trim() || !channel.trim()){say("Enter a valid YouTube link, video title and channel.");return}
-    if(videos.some((v,i)=>i!==index && v.youtubeId===id)){say("That video is already listed.");return}
-    const item={id,youtubeId:id,title:title.trim(),channel:channel.trim(),category,featured:false,isSample:false,publishedAt:""};
-    const next=videos.slice();
-    if(index===-1) next.push(item);else next[index]=item;
-    list(next);load(-1);say("Video ready. Publish changes to update the site.");
+    if(!item)return;
+    list(withPreview());load(-1);say("Video ready. Publish changes to update the site.");
   }
   function move(i:number,to:number){
     const next=videos.slice();
     next.splice(to,0,next.splice(i,1)[0]);list(next);
   }
   async function save(){
-    if(dirty){say("Finish adding or editing the video first, or clear the video fields.");return}
-    if(!videos.length && !window.confirm("Publish an empty video page?"))return;
+    if(dirty && !item){say("Check the YouTube preview or clear the link before publishing.");return}
+    const pending=withPreview();
+    if(!pending.length && !window.confirm("Publish an empty video page?"))return;
     lock(true);
     try{
-      const r=await getSupabaseClient()?.rpc("save_site_content",{p:{...draft,invite:draft.invite.trim().replace(/\/$/,""),videos}});
+      const r=await getSupabaseClient()?.rpc("save_site_content",{p:{...draft,invite:draft.invite.trim().replace(/\/$/,""),videos:pending}});
       if(!r?.data||r.error){say(r?.error?.code==="P0001"?r.error.message:"Could not publish. Check your permissions and try again.");return}
-      set(r.data);update(r.data);list(r.data.videos);say("Published. Existing pages refresh within two minutes.");
+      load(-1);set(r.data);update(r.data);list(r.data.videos);say("Published. Existing pages refresh within two minutes.");
     }finally{lock(false)}
   }
   return <fieldset disabled={busy}>
@@ -87,14 +96,19 @@ function Editor({initial}:{initial:Content}){
       <p>Visitors keep their own saved sound, volume and motion choices.</p>
     </article>
     <article>
-      <h2>YouTube · {videos.length}/80</h2>
-      <p>The first video is featured. Add a video or edit a row, then publish your changes.</p>
+      <h2><YouTubeIcon width={28}/> YouTube · {videos.length}/80</h2>
+      <p>Paste a link to preview the video. Publish changes to show it on the site. The first video is featured.</p>
       <form onSubmit={e=>{e.preventDefault();stage()}}>
-        <label>YouTube link or video ID<input required value={link} onChange={e=>url(e.target.value)}/></label>
-        <label>Title<input required maxLength={150} value={title} onChange={e=>name(e.target.value)}/></label>
-        <label>Channel<input required maxLength={80} value={channel} onChange={e=>creator(e.target.value)}/></label>
-        <label>Category<select value={category} onChange={e=>group(e.target.value as VideoEntry["category"])}>{VIDEO_CATEGORIES.map(k=><option key={k} value={k}>{VIDEO_CATEGORY_LABELS[k]}</option>)}</select></label>
-        <div className={styles.line}><button disabled={videos.length>=80 && index<0}>{index<0?"Add video":"Apply edit"}</button>
+        <label>YouTube link<input required inputMode="url" placeholder="https://www.youtube.com/watch?v=…" value={link} onChange={e=>{url(e.target.value);say("")}}/></label>
+        <div role="status" className="my-3">
+          {full ? "Remove a video to add another." : !dirty ? null : !id ? "Paste a YouTube video, Shorts or live link." :
+            duplicate ? "That video is already listed." : item ?
+            <div className="flex items-center gap-3 rounded-xl border border-border bg-surface-2 p-3">
+              <Image unoptimized width={128} height={96} src={thumbnailUrl(item.youtubeId)} alt="" className="w-1/3 max-w-32 rounded-lg aspect-video object-cover"/>
+              <div className="min-w-0 break-words"><b>{item.title}</b><p>{item.channel} · {VIDEO_CATEGORY_LABELS[item.category]}</p></div>
+            </div> : failed ? <>Couldn’t load this video. Check that it’s public and allows embedding. <button type="button" onClick={()=>retry(n=>n+1)}>Retry</button></> : "Loading video details…"}
+        </div>
+        <div className={styles.line}><button disabled={!item}>{index<0?"Add to draft":"Apply edit"}</button>
           <button type="button" onClick={()=>load(-1)}>Clear</button></div>
       </form>
       {videos.map((v,i)=><div key={v.youtubeId} className="flex flex-wrap items-center gap-3 border-t border-border pt-3">

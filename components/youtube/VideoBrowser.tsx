@@ -22,11 +22,10 @@ import {
 
 interface VideoBrowserProps {
   videos: VideoEntry[];
-  /** The featured video is hidden from the grid until a filter or search is active. */
-  featuredId: string | null;
+
 }
 
-export function VideoBrowser({ videos, featuredId }: VideoBrowserProps) {
+export function VideoBrowser({ videos }: VideoBrowserProps) {
   const [category, setCategory] = useState<VideoCategory | 'all'>('all');
   const [channel, setChannel] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -46,12 +45,11 @@ export function VideoBrowser({ videos, featuredId }: VideoBrowserProps) {
   const visible = useMemo(
     () =>
       videos.filter((v) => {
-        if (!hasFilter && v.id === featuredId) return false;
         if (category !== 'all' && v.category !== category) return false;
         if (channel !== null && v.channel !== channel) return false;
         return query === '' || v.title.toLowerCase().includes(query) || v.channel.toLowerCase().includes(query);
       }),
-    [videos, featuredId, hasFilter, category, channel, query],
+    [videos, category, channel, query],
   );
 
   const openVideo = useCallback((video: VideoEntry, trigger: HTMLElement) => {

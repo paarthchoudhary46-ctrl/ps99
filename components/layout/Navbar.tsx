@@ -1,5 +1,6 @@
 'use client';
 
+import { YouTubeIcon } from "@/components/youtube/YouTubeIcon";
 import { GameArt } from "@/components/ui/GameArt";
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -112,7 +113,7 @@ export function Navbar() {
               <li key={link.href}>
                 <Link href={link.href} aria-current={active ? 'page' : undefined} className={cn(linkClass(active), "inline-flex items-center gap-1.5")}>
                   <Icon size={16} aria-hidden />
-                  {link.label}
+                  {link.href === '/youtube' && <><YouTubeIcon />{' '}</>}{link.label}
                 </Link>
               </li>
             );
@@ -143,7 +144,7 @@ export function Navbar() {
                       aria-current={active ? 'page' : undefined}
                       className={cn('block', linkClass(active))}
                     >
-                      {link.label}
+                      {link.href === '/youtube' && <><YouTubeIcon />{' '}</>}{link.label}
                     </Link>
                   );
                 })}
@@ -201,7 +202,7 @@ export function Navbar() {
                     aria-current={active ? 'page' : undefined}
                     className={cn('block px-4 py-3 text-base', linkClass(active))}
                   >
-                    {link.label}
+                    {link.href === '/youtube' && <><YouTubeIcon />{' '}</>}{link.label}
                   </Link>
                 </li>
               );

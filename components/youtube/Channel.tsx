@@ -11,5 +11,5 @@ export function Channel(){
   const videos=content.videos ?? VIDEOS;
   const featured=videos[0];
   if(!featured) return <p>No videos published yet.</p>;
-  return <><FeaturedVideo video={featured}/><VideoBrowser videos={videos} featuredId={featured.id}/></>;
+  return <><FeaturedVideo video={featured}/><VideoBrowser videos={videos}/></>;
 }
